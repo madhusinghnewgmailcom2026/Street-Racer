@@ -145,7 +145,7 @@ function makeHyundaiCreta(){
  const lampMat=new THREE.MeshStandardMaterial({color:0xeaf8ff,emissive:0x9bcfff,emissiveIntensity:1.5,roughness:.18});
  const redLamp=new THREE.MeshStandardMaterial({color:0xa71920,emissive:0x58080b,emissiveIntensity:.65});
  const indicatorMat=new THREE.MeshStandardMaterial({color:0xffa52b,emissive:0x000000,emissiveIntensity:0});
- const indicators=[],tailLights=[];
+ const indicators=[],tailLights=[],headBeams=[];
  function part(geo,material,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
  // Sculpted lower body, bonnet and raised SUV cabin.
  part(new THREE.BoxGeometry(2.02,.66,4.28),paint,0,.82,0);
@@ -176,7 +176,7 @@ function makeHyundaiCreta(){
   const frontIndicator=part(new THREE.BoxGeometry(.16,.1,.13),indicatorMat,x*1.17,1.16,-2.18);
   const rearIndicator=part(new THREE.BoxGeometry(.16,.1,.13),indicatorMat,x*1.17,1.02,2.18);
   indicators.push(frontIndicator,rearIndicator);
-  const headBeam=new THREE.PointLight(0xd8edff,3.2,27,2);headBeam.position.set(x,1.08,-2.24);g.add(headBeam);
+  const headBeam=new THREE.SpotLight(0xd8edff,0,34,Math.PI/7,.42,1.4);headBeam.position.set(x,1.08,-2.24);headBeam.target.position.set(x,0,-19);g.add(headBeam);g.add(headBeam.target);headBeams.push(headBeam);
   // Wheel-arch cladding and side mirrors.
   part(new THREE.BoxGeometry(.22,.58,.14),trim,x*1.03,.72,-1.42);
   part(new THREE.BoxGeometry(.22,.58,.14),trim,x*1.03,.72,1.42);
@@ -201,7 +201,7 @@ function makeHyundaiCreta(){
  // Small front emblem, rear roof spoiler and high-mounted brake light.
  part(new THREE.BoxGeometry(.22,.1,.035),chrome,0,1.05,-2.26);
  part(new THREE.BoxGeometry(1.18,.09,.28),dark,0,1.95,1.23);
- g.userData={wheels,frontWheels,tailLights,indicators};
+ g.userData={wheels,frontWheels,tailLights,indicators,headBeams};
  return g;
 }
 const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
@@ -243,6 +243,10 @@ for(const x of [-.86,.86]){
 }
 let cameraMode='chase';
 const cameraModeButton=document.createElement('button');cameraModeButton.id='camera-mode-toggle';cameraModeButton.type='button';cameraModeButton.textContent='DRIVER VIEW';cameraModeButton.setAttribute('aria-label','Switch camera view');document.body.appendChild(cameraModeButton);
+let headlightsOn=false;
+const lightButton=document.createElement('button');lightButton.id='headlight-toggle';lightButton.type='button';lightButton.textContent='HEADLIGHTS OFF';lightButton.setAttribute('aria-label','Toggle headlights');document.body.appendChild(lightButton);
+function setHeadlights(on){headlightsOn=on;player.userData.headBeams.forEach(light=>{light.intensity=on?3.2:0});lightButton.textContent=on?'HEADLIGHTS ON':'HEADLIGHTS OFF';}
+lightButton.addEventListener('click',()=>setHeadlights(!headlightsOn));
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
@@ -283,7 +287,7 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
  const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true);el.setPointerCapture(e.pointerId)});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>setKey(k,false));
 }
-addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start()});
+addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start();if(e.key.toLowerCase()==='l')setHeadlights(!headlightsOn)});
 addEventListener('keyup',e=>setKey(e.key,false));
 const startButton=$('start');
 const menuElement=$('menu');
