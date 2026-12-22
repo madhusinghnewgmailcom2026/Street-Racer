@@ -350,10 +350,13 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const rawDt=cloc
  const reverseForce=engineTorque*reverseGearRatio*finalDrive*drivetrainEfficiency/wheelRadius*.48;
  const engineForce=accelerating?driveForce*(1-speedFactor*.12):reversing?-reverseForce*(1-speedFactor*.2):0;
  // Longitudinal force balance: engine/brake force, aerodynamic drag and rolling resistance.
- const brakeForce=braking?10500*Math.sign(speed):0;
+ const tyreLongitudinalLimit=vehiclePhysics.mass*9.81*vehiclePhysics.tyreMu*.94;
+ const tractionLimitedEngineForce=THREE.MathUtils.clamp(engineForce,-tyreLongitudinalLimit*.72,tyreLongitudinalLimit*.72);
+ // Brake force is capped by available tyre-road grip to avoid impossible stopping forces.
+ const brakeForce=braking?Math.min(10500,tyreLongitudinalLimit*.88)*Math.sign(speed):0;
  const dragForce=vehiclePhysics.drag*speed*Math.abs(speed);
  const rollingForce=Math.abs(speed)>.12?vehiclePhysics.rollingResistance*Math.sign(speed):0;
- const longitudinalAcceleration=(engineForce-brakeForce-dragForce-rollingForce)/vehiclePhysics.mass;
+ const longitudinalAcceleration=(tractionLimitedEngineForce-brakeForce-dragForce-rollingForce)/vehiclePhysics.mass;
  speed+=longitudinalAcceleration*dt;
  if(!accelerating&&!braking&&Math.abs(speed)<.18)speed=0;
  speed=THREE.MathUtils.clamp(speed,-8,42);
