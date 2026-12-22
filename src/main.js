@@ -54,12 +54,34 @@ function makeCar(color=0x167ac0,player=false){
  for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.4,.18,.08),mat(0xfff4d1,.1,.2));lamp.position.set(x,.94,-2.2);g.add(lamp);let tail=new THREE.Mesh(new THREE.BoxGeometry(.4,.18,.08),mat(0xff1d25));tail.position.set(x,.92,2.2);g.add(tail)}
  return g;
 }
+
+// Working traffic signal at the central junction. Green phases alternate by road.
+const signalGroup=new THREE.Group();scene.add(signalGroup);
+const signalBulbs=[];
+function signal(x,z,rotation=0){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,5,8),mat(0x343b40));pole.position.set(x,2.5,z);signalGroup.add(pole);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.8,2,.65),mat(0x171d22));head.position.set(x,5.4,z);head.rotation.y=rotation;signalGroup.add(head);
+ for(let i=0;i<3;i++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat(0x252a2d));bulb.position.set(x,6.05-i*.62,z);signalGroup.add(bulb);signalBulbs.push({mesh:bulb,index:i})}
+}
+signal(-10,-10);signal(10,10,Math.PI);signal(10,-10,Math.PI/2);signal(-10,10,-Math.PI/2);
+let signalClock=0,verticalGreen=true;
+function updateSignals(dt){
+ signalClock=(signalClock+dt)%24;verticalGreen=signalClock<10;
+ const active=verticalGreen?2:0;
+ for(const b of signalBulbs){const on=b.index===active;b.mesh.material=mat(on?(b.index===2?0x20e56b:0xff3c32):0x252a2d,.1,.25);b.mesh.scale.setScalar(on?1.08:1)}
+}
+let audioCtx=null,engineOsc=null,engineGain=null;
+function startEngineAudio(){
+ if(audioCtx)return;
+ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineGain=audioCtx.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain.gain.value=.018;engineOsc.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}catch(e){audioCtx=null}
+}
+
 const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 for(let i=0;i<24;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z', lane=i%4<2?-4:4, pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='x'?Math.PI/2:0;scene.add(car);traffic.push({mesh:car,axis,lane,speed:8+Math.random()*13,phase:Math.random()*6.28})}
 const keys={};let steer=0,speed=0,heading=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
-function start(){started=true;$('menu').classList.add('hidden');clock.getDelta();requestAnimationFrame(loop)}
+function start(){started=true;$('menu').classList.add('hidden');startEngineAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();clock.getDelta();requestAnimationFrame(loop)}
 function setKey(k,v){keys[k]=v}
 for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']]){
  const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true);el.setPointerCapture(e.pointerId)});
@@ -79,8 +101,13 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const dx=Math.abs(player.position.x-nearestX),dz=Math.abs(player.position.z-nearestZ);
  const onVertical=dx<7.5,onHorizontal=dz<7.5;
  if(!onVertical&&!onHorizontal){speed*=.975;}
- // traffic follows streets and avoids frozen movement
+ // Traffic obeys the central junction's alternating signal.
+ updateSignals(dt);
+ // traffic follows streets and stops at red lights
  for(const t of traffic){const p=t.mesh.position;t.phase+=dt*.35;
+  const redForThisRoad=t.axis==='z'?!verticalGreen:verticalGreen;
+  const approach=t.axis==='z'?(p.z< -14&&p.z> -22):(p.x< -14&&p.x> -22);
+  if(redForThisRoad&&approach){continue}
   if(t.axis==='z'){p.z+=t.speed*dt;if(p.z>player.position.z+430)p.z=player.position.z-430-Math.random()*120;p.x=t.lane+Math.sin(t.phase)*.35;}
   else{p.x+=t.speed*dt;if(p.x>player.position.x+430)p.x=player.position.x-430-Math.random()*120;p.z=t.lane+Math.sin(t.phase)*.35;}
   const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4){speed*=-.35;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}
@@ -90,6 +117,7 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const desired=player.position.clone().add(behind);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
  const look=player.position.clone().add(new THREE.Vector3(Math.sin(heading)*8,1.6,-Math.cos(heading)*8));camera.lookAt(look);
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
+ if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(42+Math.abs(speed)*2.15,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(Math.abs(speed)/55,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':speed<1?'N':Math.min(5,Math.floor(speed/9)+1);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
  renderer.render(scene,camera);requestAnimationFrame(loop);
