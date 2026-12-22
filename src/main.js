@@ -19,6 +19,32 @@ function showStartupError(error){
 addEventListener('error',event=>showStartupError(event.error||event.message||'Unknown browser error'));
 addEventListener('unhandledrejection',event=>showStartupError(event.reason||'An unexpected loading error occurred'));
 const canvas=$('game');
+let cameraYaw=0,cameraPitch=.48,lookPointer=null,lastLookX=0,lastLookY=0,lastTapAt=0;
+const lookHint=document.createElement('div');
+lookHint.id='camera-look-hint';
+lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
+document.body.appendChild(lookHint);
+canvas.addEventListener('pointerdown',event=>{
+ if(event.pointerType==='mouse'&&event.button!==0)return;
+ lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;
+ try{canvas.setPointerCapture(event.pointerId)}catch{}
+ const now=Date.now();
+ if(now-lastTapAt<320){cameraYaw=0;cameraPitch=.48;lookHint.textContent='CAMERA RESET'}
+ lastTapAt=now;
+});
+canvas.addEventListener('pointermove',event=>{
+ if(lookPointer!==event.pointerId)return;
+ const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;
+ lastLookX=event.clientX;lastLookY=event.clientY;
+ cameraYaw-=dx*.006;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,.12,1.18);
+ lookHint.textContent='360° FREE LOOK';
+});
+const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
+canvas.addEventListener('pointerup',stopCameraLook);
+canvas.addEventListener('pointercancel',stopCameraLook);
+canvas.addEventListener('lostpointercapture',stopCameraLook);
+
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0x9fc9e4,90,430);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
 const isMobile=matchMedia('(max-width: 700px)').matches;
@@ -222,10 +248,12 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
   t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
   const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
  }
- // Camera follows smoothly with a look-ahead view and gentle speed-based FOV
- const behind=new THREE.Vector3(Math.sin(heading)*-13,7.2,Math.cos(heading)*13);
+ // Orbit camera: swipe any direction to look freely around the moving car.
+ const viewHeading=heading+cameraYaw;
+ const orbitRadius=15,horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
+ const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
  const desired=player.position.clone().add(behind);desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/900,.045);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
- const look=player.position.clone().add(new THREE.Vector3(Math.sin(heading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(heading)*8));camera.lookAt(look);
+ const look=player.position.clone().add(new THREE.Vector3(Math.sin(viewHeading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(viewHeading)*8));camera.lookAt(look);
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(42+Math.abs(speed)*2.15,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(Math.abs(speed)/55,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':speed<1?'N':Math.min(5,Math.floor(speed/9)+1);
