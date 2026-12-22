@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import './style.css';
 
 const $=id=>document.getElementById(id);
+// Suppress the Android browser/WebView long-press context menu while driving.
+document.addEventListener('contextmenu',event=>event.preventDefault(),{capture:true});
+document.addEventListener('selectstart',event=>event.preventDefault(),{capture:true});
+
 // Surface startup failures instead of leaving the player with an unresponsive menu.
 function showStartupError(error){
  console.error('Street Racer startup failed:',error);
