@@ -65,10 +65,10 @@ export async function loadDamohCity(scene,THREE){
  const elements=await getOSM();const group=new THREE.Group();group.name='Damoh OpenStreetMap city';
  const roads=roadMaterial(THREE,0x34383d),buildings=new THREE.Group();buildings.name='Damoh OSM buildings';
  const labels=new THREE.Group();labels.name='Damoh street and landmark labels';
- let roadCount=0,buildingCount=0,placeCount=0,roadLabels=0;
+ let roadCount=0,buildingCount=0,placeCount=0,roadLabels=0;const roadNetwork=[];
  for(const way of elements){
   if(way.type==='way'&&way.geometry){
-   if(way.tags?.highway){addRoad(THREE,group,way,roads);roadCount++;
+   if(way.tags?.highway){addRoad(THREE,group,way,roads);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1)roadNetwork.push(route);
     if(way.tags.name&&roadLabels<45&&way.geometry.length>3){const mid=way.geometry[Math.floor(way.geometry.length/2)],p=project(mid.lat,mid.lon);addTextLabel(THREE,labels,way.tags.name,p.x,p.z,'road');roadLabels++;}
    }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
   }
@@ -83,5 +83,5 @@ export async function loadDamohCity(scene,THREE){
  }
  group.add(buildings);group.add(labels);scene.add(group);
  const attribution=document.createElement('div');attribution.id='osm-attribution';attribution.textContent='© OpenStreetMap contributors';document.body.appendChild(attribution);
- return {roads:roadCount,buildings:buildingCount,places:placeCount,streetLabels:roadLabels,bbox:BBOX,center:CENTER};
+ return {roads:roadCount,buildings:buildingCount,places:placeCount,streetLabels:roadLabels,roadNetwork,bbox:BBOX,center:CENTER};
 }
