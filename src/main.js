@@ -92,7 +92,19 @@ const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b
 for(let i=0;i<32;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z',direction=i%4<2?1:-1,lane=direction>0?-4:4,pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='z'?(direction>0?Math.PI:0):(direction>0?-Math.PI/2:Math.PI/2);scene.add(car);traffic.push({mesh:car,axis,direction,lane,speed:8+Math.random()*13,currentSpeed:8+Math.random()*13,phase:Math.random()*6.28})}
 const keys={};let steer=0,speed=0,heading=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
-function start(){started=true;$('menu').classList.add('hidden');startEngineAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();clock.getDelta();requestAnimationFrame(loop)}
+function start(e){
+ if(e){e.preventDefault();e.stopPropagation()}
+ if(started)return;
+ started=true;
+ const menu=$('menu');
+ menu.classList.add('hidden');
+ menu.style.display='none';
+ menu.setAttribute('aria-hidden','true');
+ try{startEngineAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}catch(error){console.warn('Audio could not start:',error)}
+ clock.start();
+ clock.getDelta();
+ requestAnimationFrame(loop);
+}
 function setKey(k,v){keys[k]=v}
 for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']]){
  const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true);el.setPointerCapture(e.pointerId)});
@@ -100,8 +112,10 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
 }
 addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start()});
 addEventListener('keyup',e=>setKey(e.key,false));
-$('start').onclick=start;
-function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
+const startButton=$('start');
+startButton.addEventListener('pointerup',start,{passive:false});
+startButton.addEventListener('click',start);
+function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const forward=keys.ArrowUp||keys.w, back=keys.ArrowDown||keys.s, left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward?1:0, braking=back?1:0;
  speed=THREE.MathUtils.damp(speed,accelerating?42:braking?-8:0,accelerating?1.35:braking?3.5:0.7,dt);
@@ -142,6 +156,18 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':speed<1?'N':Math.min(5,Math.floor(speed/9)+1);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
  renderer.render(scene,camera);requestAnimationFrame(loop);
+ }catch(error){
+  console.error('Street Racer game loop failed:',error);
+  started=false;
+  const menu=$('menu');
+  menu.style.display='grid';
+  menu.classList.remove('hidden');
+  menu.removeAttribute('aria-hidden');
+  const panel=menu.querySelector('.panel');
+  if(panel)panel.innerHTML='<p class="eyebrow">GAME ERROR</p><h1>COULD NOT START</h1><p id="game-error-message"></p><button id="retry-start">TRY AGAIN</button>';
+  const msg=$('game-error-message');if(msg)msg.textContent=error?.message||String(error);
+  const retry=$('retry-start');if(retry)retry.addEventListener('click',()=>location.reload());
+ }
 }
 camera.position.set(0,7.2,13);camera.lookAt(0,1,-8);renderer.render(scene,camera);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
