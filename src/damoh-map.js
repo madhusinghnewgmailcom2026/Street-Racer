@@ -22,15 +22,32 @@ async function getOSM(){
  }
  throw last||new Error('OpenStreetMap data unavailable');
 }
-function addRoad(THREE,group,way,material){
+function addRoad(THREE,group,way,material,markings){
  const points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<2)return;
- const width=roadWidth(way.tags?.highway);
+ const kind=way.tags?.highway,width=roadWidth(kind);
  for(let i=1;i<points.length;i++){
   const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);if(len<.5)continue;
   const nx=-dz/len*width/2,nz=dx/len*width/2;
   const vertices=[p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz];
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh);
+  // Markings are limited to wider streets so narrow residential lanes stay uncluttered.
+  if(width>=7){
+   const angle=Math.atan2(dx,dz),dashLength=3.2,spacing=10;
+   const centerMat=kind==='primary'||kind==='secondary'||kind==='trunk'?markings.yellow:markings.white;
+   for(let d=5;d<len-1;d+=spacing){
+    const x=p.x+dx*d/len,z=p.z+dz*d/len;
+    const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,dashLength),centerMat);
+    dash.position.set(x,.045,z);dash.rotation.y=angle;group.add(dash);
+   }
+   if(width>=9){
+    for(const side of [-1,1]){
+     const edge=new THREE.Mesh(new THREE.BoxGeometry(.10,.02,len),markings.edge);
+     edge.position.set((p.x+q.x)/2+(-dz/len)*side*(width/2-.35),.04,(p.z+q.z)/2+(dx/len)*side*(width/2-.35));
+     edge.rotation.y=angle;group.add(edge);
+    }
+   }
+  }
  }
 }
 function addBuilding(THREE,group,way,index){
@@ -64,11 +81,12 @@ function addTextLabel(THREE,group,text,x,z,kind='place'){
 export async function loadDamohCity(scene,THREE){
  const elements=await getOSM();const group=new THREE.Group();group.name='Damoh OpenStreetMap city';
  const roads=roadMaterial(THREE,0x34383d),buildings=new THREE.Group();buildings.name='Damoh OSM buildings';
+ const markings={yellow:new THREE.MeshBasicMaterial({color:0xe8c34e}),white:new THREE.MeshBasicMaterial({color:0xe8e8df}),edge:new THREE.MeshBasicMaterial({color:0xcbd0d1})};
  const labels=new THREE.Group();labels.name='Damoh street and landmark labels';
  let roadCount=0,buildingCount=0,placeCount=0,roadLabels=0;const roadNetwork=[];
  for(const way of elements){
   if(way.type==='way'&&way.geometry){
-   if(way.tags?.highway){addRoad(THREE,group,way,roads);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1)roadNetwork.push(route);
+   if(way.tags?.highway){addRoad(THREE,group,way,roads,markings);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1)roadNetwork.push(route);
     if(way.tags.name&&roadLabels<45&&way.geometry.length>3){const mid=way.geometry[Math.floor(way.geometry.length/2)],p=project(mid.lat,mid.lon);addTextLabel(THREE,labels,way.tags.name,p.x,p.z,'road');roadLabels++;}
    }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
   }
