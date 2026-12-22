@@ -344,7 +344,7 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
   if(front&&Math.abs(steeringAngle)>.0001){
    const radius=vehiclePhysics.wheelbase/Math.tan(Math.abs(steeringAngle));
    const inside=Math.sign(steeringAngle)===Math.sign(x);
-   wheelSteer=-Math.sign(steeringAngle)*Math.atan(vehiclePhysics.wheelbase/Math.max(1.1,radius+(inside?-vehiclePhysics.track/2:vehiclePhysics.track/2)));
+   wheelSteer=Math.sign(steeringAngle)*Math.atan(vehiclePhysics.wheelbase/Math.max(1.1,radius+(inside?-vehiclePhysics.track/2:vehiclePhysics.track/2)));
   }
   const wheelLateralVelocity=vy+axleDistance*r;
   const slipAngle=wheelSteer-Math.atan2(wheelLateralVelocity,safeVx);
