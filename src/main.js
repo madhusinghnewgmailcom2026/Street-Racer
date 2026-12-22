@@ -36,11 +36,12 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
-const damohMapState={loaded:false,error:null,roadNetwork:[],trafficSignals:[]};
+const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[]};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
  damohMapState.roadNetwork=result.roadNetwork||[];
+ damohMapState.roadConnections=result.roadConnections||[];
  damohMapState.trafficSignals=result.trafficSignals||[];
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
@@ -123,7 +124,7 @@ function spawnDamohTraffic(){
   car.position.set(a.x+dx*progress+(-dz/len)*offset,0,a.z+dz*progress+(dx/len)*offset);
   car.rotation.y=Math.atan2(-dx*direction,-dz*direction);
   scene.add(car);
-  traffic.push({mesh:car,route,segment,progress,direction,offset,speed:7+Math.random()*9,currentSpeed:7+Math.random()*9,phase:Math.random()*6.28});
+  traffic.push({mesh:car,route,routeIndex:damohMapState.roadNetwork.indexOf(route),segment,progress,direction,offset,speed:7+Math.random()*9,currentSpeed:7+Math.random()*9,phase:Math.random()*6.28});
  }
 }
 function roadWidthForTraffic(){return 2.2}
@@ -200,8 +201,18 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
     remaining-=step;
     if(t.progress>=.9999&&t.direction>0){t.segment++;t.progress=0}
     else if(t.progress<=.0001&&t.direction<0){t.segment--;t.progress=1}
-    if(t.segment>=t.route.length-1){t.direction=-1;t.segment=t.route.length-2;t.progress=1}
-    else if(t.segment<0){t.direction=1;t.segment=0;t.progress=0}
+    if(t.segment>=t.route.length-1||t.segment<0){
+     const endpoint=t.segment>=t.route.length-1?'end':'start';
+     const links=damohMapState.roadConnections[t.routeIndex]?.[endpoint]||[];
+     if(links.length){
+      const link=links[Math.floor(Math.random()*links.length)];
+      t.routeIndex=link.routeIndex;t.route=damohMapState.roadNetwork[link.routeIndex];
+      if(link.endpoint==='start'){t.direction=1;t.segment=0;t.progress=0}
+      else{t.direction=-1;t.segment=t.route.length-2;t.progress=1}
+      t.offset=(Math.random()<.5?-1:1)*2.0;
+     }else if(endpoint==='end'){t.direction=-1;t.segment=t.route.length-2;t.progress=1}
+     else{t.direction=1;t.segment=0;t.progress=0}
+    }
    }
    const next=t.route[Math.min(t.segment+1,t.route.length-1)],prev=t.route[t.segment];
    const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
