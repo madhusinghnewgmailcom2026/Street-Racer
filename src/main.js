@@ -1,3 +1,4 @@
+import { loadDamohCity } from './damoh-map.js';
 import * as THREE from 'three';
 import './style.css';
 
@@ -34,7 +35,6 @@ const roadGroup=new THREE.Group();scene.add(roadGroup);
 function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asphalt);m.position.set(x,-.06,z);m.receiveShadow=true;roadGroup.add(m)}
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
-import { loadDamohCity } from './damoh-map.js';
 const buildings=[];
 const damohMapState={loaded:false,error:null};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
