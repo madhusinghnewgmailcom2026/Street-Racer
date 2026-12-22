@@ -36,11 +36,12 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
-const damohMapState={loaded:false,error:null,roadNetwork:[]};
+const damohMapState={loaded:false,error:null,roadNetwork:[],trafficSignals:[]};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
  damohMapState.roadNetwork=result.roadNetwork||[];
+ damohMapState.trafficSignals=result.trafficSignals||[];
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
  mapNotice.classList.add('map-ready');
@@ -169,6 +170,19 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  // traffic follows streets and stops at red lights
  for(const t of traffic){const p=t.mesh.position;t.phase+=dt*.35;
   if(t.route){
+   // Mapped traffic lights: slow approaching vehicles and stop them during red phase.
+   const aNow=t.route[t.segment],bNow=t.route[t.segment+1];
+   const routeX=aNow.x+(bNow.x-aNow.x)*t.progress,routeZ=aNow.z+(bNow.z-aNow.z)*t.progress;
+   let targetSpeed=t.speed;
+   for(const light of damohMapState.trafficSignals){
+    const lightDistance=Math.hypot(light.x-routeX,light.z-routeZ);
+    if(lightDistance<15){
+     const redPhase=signalClock%24<10;
+     if(redPhase)targetSpeed=lightDistance<4?0:Math.min(targetSpeed,Math.max(0,(lightDistance-4)*1.8));
+     break;
+    }
+   }
+   t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed,targetSpeed,3.2,dt);
    let remaining=t.currentSpeed*dt;
    let guard=0;
    while(remaining>0.0001&&guard++<5){
