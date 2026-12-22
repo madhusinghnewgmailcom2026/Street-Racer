@@ -271,6 +271,9 @@ const keys={};let steer=0,steeringAngle=0,speed=0,heading=0,lateralVelocity=0,ya
 // Four-corner Creta-inspired vehicle parameters. Estimates for gameplay tuning, not OEM calibration.
 const vehiclePhysics={mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000};
 const suspensionCompression=[0,0,0,0],suspensionVelocity=[0,0,0,0],wheelNormalLoads=[0,0,0,0];
+// Six-speed automatic drivetrain: approximate Creta-class SUV ratios, not OEM calibration.
+const forwardGears=[3.60,2.09,1.48,1.00,.75,.62],reverseGearRatio=3.20,finalDrive=4.10,drivetrainEfficiency=.86,wheelRadius=.43;
+let currentGear=1,engineRPM=850,gearShiftTimer=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
 function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
@@ -310,9 +313,22 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const steeringInput=(right?1:0)-(left?1:0);
  const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/42,0,1);
  const maxSteerAngle=THREE.MathUtils.lerp(.48,.045,speedFactor);
+ gearShiftTimer=Math.max(0,gearShiftTimer-dt);
+ const throttle=accelerating||reversing?1:0;
+ const wheelRPM=Math.abs(speed)/wheelRadius*60/(2*Math.PI);
+ let selectedRatio=forwardGears[currentGear-1];
+ engineRPM=Math.max(850,wheelRPM*selectedRatio*finalDrive+throttle*950*(1-THREE.MathUtils.clamp(Math.abs(speed)/7,0,1)));
+ if(gearShiftTimer<=0&&speed>2&&engineRPM>5100&&currentGear<6){currentGear++;gearShiftTimer=.38}
+ else if(gearShiftTimer<=0&&currentGear>1&&engineRPM<1850){currentGear--;gearShiftTimer=.32}
+ selectedRatio=forwardGears[currentGear-1];
+ engineRPM=Math.max(850,wheelRPM*selectedRatio*finalDrive+throttle*950*(1-THREE.MathUtils.clamp(Math.abs(speed)/7,0,1)));
+ const engineTorque=engineRPM<2400?205+40*THREE.MathUtils.clamp((engineRPM-850)/1550,0,1):245-55*THREE.MathUtils.clamp((engineRPM-2400)/2800,0,1);
  steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,7.5,dt);
+ // Engine torque passes through the selected automatic gear and final drive.
+ const driveForce=engineTorque*selectedRatio*finalDrive*drivetrainEfficiency/wheelRadius;
+ const reverseForce=engineTorque*reverseGearRatio*finalDrive*drivetrainEfficiency/wheelRadius*.48;
+ const engineForce=accelerating?driveForce*(1-speedFactor*.12):reversing?-reverseForce*(1-speedFactor*.2):0;
  // Longitudinal force balance: engine/brake force, aerodynamic drag and rolling resistance.
- const engineForce=accelerating?6200*(1-speedFactor*.22):reversing?-2600*(1-speedFactor*.25):0;
  const brakeForce=braking?10500*Math.sign(speed):0;
  const dragForce=vehiclePhysics.drag*speed*Math.abs(speed);
  const rollingForce=Math.abs(speed)>.12?vehiclePhysics.rollingResistance*Math.sign(speed):0;
@@ -441,8 +457,8 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
   const look=player.position.clone().add(new THREE.Vector3(Math.sin(viewHeading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(viewHeading)*8));camera.lookAt(look);
  }
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
- if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(42+Math.abs(speed)*2.15,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(Math.abs(speed)/55,.035),audioCtx.currentTime,.1)}
- hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':speed<1?'N':Math.min(5,Math.floor(speed/9)+1);
+ if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
+ hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
  renderer.render(scene,camera);requestAnimationFrame(loop);
  }catch(error){
