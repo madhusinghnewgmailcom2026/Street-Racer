@@ -190,4 +190,6 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  }
 }
 camera.position.set(0,7.2,13);camera.lookAt(0,1,-8);renderer.render(scene,camera);
+// Honour a tap made while the city scene was still being constructed.
+if(window.__streetRacerPendingStart){window.__streetRacerPendingStart=false;start();}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
