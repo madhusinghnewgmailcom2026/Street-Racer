@@ -267,7 +267,9 @@ function spawnDamohTraffic(){
  }
 }
 function roadWidthForTraffic(){return 2.2}
-const keys={};let steer=0,steeringAngle=0,speed=0,heading=0,lateralVelocity=0,yawRate=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;\n// Creta baseline parameters for the dynamic bicycle model (tunable estimates, not OEM test data).\nconst vehiclePhysics={mass:1650, yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,frontCornering:76000,rearCornering:82000,tyreMu:0.92,drag:0.42,rollingResistance:180};
+const keys={};let steer=0,steeringAngle=0,speed=0,heading=0,lateralVelocity=0,yawRate=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
+// Creta baseline parameters for the dynamic bicycle model (tunable estimates, not OEM test data).
+const vehiclePhysics={mass:1650, yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,frontCornering:76000,rearCornering:82000,tyreMu:0.92,drag:0.42,rollingResistance:180};
 const hudSpeed=$('speed'), hudGear=$('gear');
 function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
@@ -301,15 +303,16 @@ menuElement.addEventListener('click',event=>{
 });
 function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const forward=keys.ArrowUp||keys.w, back=keys.ArrowDown||keys.s, left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
- const accelerating=forward?1:0, braking=back?1:0;
+ const accelerating=forward&&speed>-.8;
+ const reversing=back&&speed<.8;
+ const braking=(back&&speed>.8)||(forward&&speed<-.8);
  const steeringInput=(right?1:0)-(left?1:0);
  const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/42,0,1);
  const maxSteerAngle=THREE.MathUtils.lerp(.48,.045,speedFactor);
  steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,7.5,dt);
  // Longitudinal force balance: engine/brake force, aerodynamic drag and rolling resistance.
- const targetThrottle=accelerating?1:0, targetBrake=braking?1:0;
- const engineForce=targetThrottle*6200*(1-speedFactor*.22);
- const brakeForce=targetBrake*10500*Math.sign(speed);
+ const engineForce=accelerating?6200*(1-speedFactor*.22):reversing?-2600*(1-speedFactor*.25):0;
+ const brakeForce=braking?10500*Math.sign(speed):0;
  const dragForce=vehiclePhysics.drag*speed*Math.abs(speed);
  const rollingForce=Math.abs(speed)>.12?vehiclePhysics.rollingResistance*Math.sign(speed):0;
  const longitudinalAcceleration=(engineForce-brakeForce-dragForce-rollingForce)/vehiclePhysics.mass;
@@ -334,6 +337,7 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  lateralVelocity+=lateralAcceleration*dt;
  yawRate+=yawAcceleration*dt;
  yawRate=THREE.MathUtils.clamp(yawRate,-1.8,1.8);
+ if(Math.abs(vx)<1){lateralVelocity*=Math.exp(-3.8*dt);yawRate*=Math.exp(-4.5*dt)}
  heading+=yawRate*dt;
  const wheelbase=vehiclePhysics.wheelbase;
  const indicatorOn=Math.abs(steeringInput)>.1&&Math.sin(performance.now()*.012)>0;
