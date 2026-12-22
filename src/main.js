@@ -299,7 +299,7 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const forward=keys.ArrowUp||keys.w, back=keys.ArrowDown||keys.s, left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward?1:0, braking=back?1:0;
  speed=THREE.MathUtils.damp(speed,accelerating?42:braking?-8:0,accelerating?1.35:braking?3.5:0.7,dt);
- if(Math.abs(speed)>1){const turn=(right?1:0)-(left?1:0);heading+=turn*dt*(.85+Math.abs(speed)/45)*Math.sign(speed); }
+ if(Math.abs(speed)>.35){const turn=(right?1:0)-(left?1:0);const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/42,0,1);const steeringRate=.22+speedFactor*.58;heading+=turn*dt*steeringRate*Math.sign(speed); }
  const steeringInput=(right?1:0)-(left?1:0);
  const indicatorOn=Math.abs(steeringInput)>.1&&Math.sin(performance.now()*.012)>0;
  player.userData.indicators.forEach(light=>{light.material.emissive.setHex(indicatorOn?0xff8a12:0x000000);light.material.emissiveIntensity=indicatorOn?2.2:0});
@@ -309,7 +309,7 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const pitchTarget=braking?.035:accelerating?-.018:0;
  bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);
  suspensionPhase+=dt*(5+Math.abs(speed)*.22);
- player.rotation.y=heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.006;player.position.y= Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.025*Math.min(Math.abs(speed)/35,1):0;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=((right?1:0)-(left?1:0))*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
+ player.rotation.y=heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.006;const suspensionTravel=Math.min(Math.abs(speed)/42,1)*.055;player.position.y= Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.018*Math.min(Math.abs(speed)/35,1):0;player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;const wheelPhase=suspensionPhase+(index===0||index===3?0:Math.PI);w.position.y=.48+Math.sin(wheelPhase*1.7)*suspensionTravel});player.userData.frontWheels.forEach(w=>{const steering=(right?1:0)-(left?1:0);w.rotation.y=THREE.MathUtils.damp(w.rotation.y,steering*.34,8,dt)});player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
  // The player is free to explore the imported Damoh street network without an artificial grid lock.
  // Traffic obeys the central junction's alternating signal.
  updateSignals(dt);
