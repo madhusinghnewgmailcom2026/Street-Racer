@@ -67,13 +67,14 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
-const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[]};
+const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[]};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
  damohMapState.roadNetwork=result.roadNetwork||[];
  damohMapState.roadConnections=result.roadConnections||[];
  damohMapState.trafficSignals=result.trafficSignals||[];
+ damohMapState.buildingCollision=result.buildingCollision||[];
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
  mapNotice.classList.add('map-ready');
@@ -86,6 +87,15 @@ loadDamohCity(scene,THREE).then(result=>{
  for(let n=-3;n<=3;n++){const p=n*90;road(p,0,13,700);road(0,p,700,13)}
 });
 // trees, streetlights, signs
+function resolveBuildingCollision(){
+ const radius=1.25,px=player.position.x,pz=player.position.z;
+ for(const b of damohMapState.buildingCollision){if(px<b.minX-radius||px>b.maxX+radius||pz<b.minZ-radius||pz>b.maxZ+radius)continue;
+  let inside=false;for(let i=0,j=b.points.length-1;i<b.points.length;j=i++){const a=b.points[i],c=b.points[j];if(((a.z>pz)!==(c.z>pz))&&(px<(c.x-a.x)*(pz-a.z)/(c.z-a.z)+a.x))inside=!inside}
+  let best=Infinity,bx=0,bz=0;for(let i=0;i<b.points.length;i++){const a=b.points[i],c=b.points[(i+1)%b.points.length],dx=c.x-a.x,dz=c.z-a.z,len2=dx*dx+dz*dz,t=len2?THREE.MathUtils.clamp(((px-a.x)*dx+(pz-a.z)*dz)/len2,0,1):0,qx=a.x+dx*t,qz=a.z+dz*t,dist=Math.hypot(px-qx,pz-qz);if(dist<best){best=dist;bx=qx;bz=qz}}
+  if(inside||best<radius){let nx=px-bx,nz=pz-bz,n=Math.hypot(nx,nz);if(n<.001){nx=px-(b.minX+b.maxX)/2;nz=pz-(b.minZ+b.maxZ)/2;n=Math.hypot(nx,nz)||1}player.position.x=bx+nx/n*radius;player.position.z=bz+nz/n*radius;const impact=Math.abs(speed);if(impact>1.2){speed*= -.18;lateralVelocity*=.35;yawRate*=.45;collisions++;$('toast').textContent='BUILDING COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else speed=0;return true}
+ }
+ return false;
+}
 const props=[];
 function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.5,7),mat(0x60442b));trunk.position.y=1.25;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,9,8),mat(0x2f633c));crown.position.y=3.5;crown.scale.y=1.2;crown.castShadow=true;g.add(crown);scene.add(g);props.push(g)}
 for(let p=-360;p<=360;p+=30)for(let s of [-1,1]){tree(p+s*13,42);tree(42,p+s*13)}
@@ -117,10 +127,10 @@ function updateSignals(dt){
  signalClock=(signalClock+dt)%24;verticalGreen=signalClock<10;
  const active=verticalGreen?2:0;
  for(const b of signalBulbs){const on=b.index===active;b.mesh.material=on?(b.index===2?signalGreenMat:signalRedMat):signalOffMat;b.mesh.scale.setScalar(on?1.08:1)}
- const phase=signalClock<10?0:signalClock<20?2:1;
  const colors=[0xff332b,0xffc533,0x25df69];
  for(const light of damohMapState.trafficSignals){
   if(!light.lamps)continue;
+  const phaseClock=(signalClock+(light.phaseOffset||0))%24,phase=phaseClock<10?0:phaseClock<20?2:1;
   light.lamps.forEach((lamp,index)=>{const activeLamp=index===phase;lamp.material.color.setHex(activeLamp?colors[index]:0x292929);lamp.scale.setScalar(activeLamp?1.12:1)});
  }
 }
@@ -254,8 +264,8 @@ function setHeadlights(on){headlightsOn=on;player.userData.headBeams.forEach(lig
 lightButton.addEventListener('click',()=>setHeadlights(!headlightsOn));
 const pauseButton=document.createElement('button');pauseButton.id='pause-toggle';pauseButton.type='button';pauseButton.textContent='PAUSE';pauseButton.setAttribute('aria-label','Pause or resume driving');document.body.appendChild(pauseButton);
 const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
-pauseButton.addEventListener('click',()=>{if(!started){start();pauseButton.textContent='PAUSE';return}started=false;pauseButton.textContent='RESUME';if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
-recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;player.position.set(0,0,0);player.rotation.set(0,0,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;});
+pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';for(const key of Object.keys(keys))keys[key]=false;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
+recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(0,0,0);player.rotation.set(0,0,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
@@ -288,6 +298,7 @@ function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
  if(started)return;
  started=true;
+ if(typeof pauseButton!=='undefined')pauseButton.textContent='PAUSE';
  window.__streetRacerPendingStart=false;
  const menu=$('menu');
  menu.classList.add('hidden');
@@ -402,7 +413,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const rawDt=cloc
  const pitchTarget=braking?.035:accelerating?-.018:0;
  bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);
  suspensionPhase+=dt*(5+Math.abs(speed)*.22);
- player.rotation.y=-heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.003;player.position.y=THREE.MathUtils.damp(player.position.y,Math.max(0,(suspensionCompression[0]+suspensionCompression[1]+suspensionCompression[2]+suspensionCompression[3])*.22),7,dt);player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]});player.userData.frontWheels.forEach(w=>{if(Math.abs(steeringAngle)<.001){w.rotation.y=THREE.MathUtils.damp(w.rotation.y,0,8,dt);return;}const radius=wheelbase/Math.tan(Math.abs(steeringAngle));const inside=Math.sign(steeringAngle)===Math.sign(w.position.x);const track=2.08;const wheelAngle=Math.atan(wheelbase/Math.max(1.1,radius+(inside?-track/2:track/2)));const target=-Math.sign(steeringAngle)*wheelAngle;w.rotation.y=THREE.MathUtils.damp(w.rotation.y,target,9,dt)});player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;distance+=Math.hypot(speed,lateralVelocity)*dt;
+ player.rotation.y=-heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.003;player.position.y=THREE.MathUtils.damp(player.position.y,Math.max(0,(suspensionCompression[0]+suspensionCompression[1]+suspensionCompression[2]+suspensionCompression[3])*.22),7,dt);player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]});player.userData.frontWheels.forEach(w=>{if(Math.abs(steeringAngle)<.001){w.rotation.y=THREE.MathUtils.damp(w.rotation.y,0,8,dt);return;}const radius=wheelbase/Math.tan(Math.abs(steeringAngle));const inside=Math.sign(steeringAngle)===Math.sign(w.position.x);const track=2.08;const wheelAngle=Math.atan(wheelbase/Math.max(1.1,radius+(inside?-track/2:track/2)));const target=-Math.sign(steeringAngle)*wheelAngle;w.rotation.y=THREE.MathUtils.damp(w.rotation.y,target,9,dt)});player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;resolveBuildingCollision();distance+=Math.hypot(speed,lateralVelocity)*dt;
  // The player is free to explore the imported Damoh street network without an artificial grid lock.
  // Traffic obeys the central junction's alternating signal.
  updateSignals(dt);
@@ -415,10 +426,13 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const rawDt=cloc
    let targetSpeed=t.speed;
    for(const light of damohMapState.trafficSignals){
     const lightDistance=Math.hypot(light.x-routeX,light.z-routeZ);
-    if(lightDistance<15){
-     const redPhase=signalClock%24<10;
-     if(redPhase)targetSpeed=lightDistance<4?0:Math.min(targetSpeed,Math.max(0,(lightDistance-4)*1.8));
-     break;
+    if(lightDistance<18){
+     const segX=(bNow.x-aNow.x)*t.direction,segZ=(bNow.z-aNow.z)*t.direction;
+     const toward=(light.x-routeX)*segX+(light.z-routeZ)*segZ;
+     if(toward>0){const phase=(signalClock+(light.phaseOffset||0))%24,redPhase=phase<10;
+      if(redPhase)targetSpeed=lightDistance<4.5?0:Math.min(targetSpeed,Math.max(0,(lightDistance-4.5)*1.65));
+      break;
+     }
     }
    }
    t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed,targetSpeed,3.2,dt);
