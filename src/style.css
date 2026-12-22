@@ -22,3 +22,5 @@ button,canvas{
 #osm-attribution{position:absolute;z-index:2;right:7px;bottom:5px;padding:3px 6px;border-radius:4px;background:#101c28b8;color:#fff;font:9px system-ui;pointer-events:none}
 
 #camera-look-hint{position:absolute;z-index:3;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);padding:7px 12px;border:1px solid #ffffff65;border-radius:20px;background:#101c28b8;color:#e9f8ff;font:900 9px system-ui;letter-spacing:1px;white-space:nowrap;text-shadow:0 1px 4px #000;pointer-events:none;backdrop-filter:blur(6px)}
+
+#camera-mode-toggle{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 104px);right:14px;padding:10px 12px;border:1px solid #ffffff80;border-radius:11px;background:#102536dc;color:#fff;font:900 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0006;touch-action:manipulation}
