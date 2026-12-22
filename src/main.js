@@ -58,6 +58,7 @@ function makeCar(color=0x167ac0,player=false){
 // Working traffic signal at the central junction. Green phases alternate by road.
 const signalGroup=new THREE.Group();scene.add(signalGroup);
 const signalBulbs=[];
+const signalOffMat=mat(0x252a2d,.1,.25),signalRedMat=mat(0xff3c32,.1,.25),signalGreenMat=mat(0x20e56b,.1,.25);
 function signal(x,z,rotation=0){
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,5,8),mat(0x343b40));pole.position.set(x,2.5,z);signalGroup.add(pole);
  const head=new THREE.Mesh(new THREE.BoxGeometry(.8,2,.65),mat(0x171d22));head.position.set(x,5.4,z);head.rotation.y=rotation;signalGroup.add(head);
@@ -68,7 +69,7 @@ let signalClock=0,verticalGreen=true;
 function updateSignals(dt){
  signalClock=(signalClock+dt)%24;verticalGreen=signalClock<10;
  const active=verticalGreen?2:0;
- for(const b of signalBulbs){const on=b.index===active;b.mesh.material=mat(on?(b.index===2?0x20e56b:0xff3c32):0x252a2d,.1,.25);b.mesh.scale.setScalar(on?1.08:1)}
+ for(const b of signalBulbs){const on=b.index===active;b.mesh.material=on?(b.index===2?signalGreenMat:signalRedMat):signalOffMat;b.mesh.scale.setScalar(on?1.08:1)}
 }
 let audioCtx=null,engineOsc=null,engineGain=null;
 function startEngineAudio(){
@@ -124,8 +125,8 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  }
  // Camera follows smoothly with a look-ahead view and gentle speed-based FOV
  const behind=new THREE.Vector3(Math.sin(heading)*-13,7.2,Math.cos(heading)*13);
- const desired=player.position.clone().add(behind);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
- const look=player.position.clone().add(new THREE.Vector3(Math.sin(heading)*8,1.6,-Math.cos(heading)*8));camera.lookAt(look);
+ const desired=player.position.clone().add(behind);desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/900,.045);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
+ const look=player.position.clone().add(new THREE.Vector3(Math.sin(heading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(heading)*8));camera.lookAt(look);
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(42+Math.abs(speed)*2.15,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(Math.abs(speed)/55,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':speed<1?'N':Math.min(5,Math.floor(speed/9)+1);
