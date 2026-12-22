@@ -49,10 +49,10 @@ function makeCar(color=0x167ac0,player=false){
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.9,.22,1.2),bodyMat);hood.position.set(0,1.18,-1.35);g.add(hood);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.78,2.05),glass);cabin.position.set(0,1.48,.25);g.add(cabin);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.42,.12,1.5),mat(0x1b303c,.2,.3));roof.position.set(0,1.89,.25);g.add(roof);
- const wheelMat=mat(0x111315,.05,.9),rim=mat(0x9ca7aa,.75,.3);
- for(let x of [-1.04,1.04])for(let z of [-1.4,1.4]){let wh=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,16),wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);wh.castShadow=true;g.add(wh);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.25,12),rim);hub.rotation.z=Math.PI/2;hub.position.copy(wh.position);g.add(hub)}
- for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.4,.18,.08),mat(0xfff4d1,.1,.2));lamp.position.set(x,.94,-2.2);g.add(lamp);let tail=new THREE.Mesh(new THREE.BoxGeometry(.4,.18,.08),mat(0xff1d25));tail.position.set(x,.92,2.2);g.add(tail)}
- return g;
+ const wheelMat=mat(0x111315,.05,.9),rim=mat(0x9ca7aa,.75,.3),wheels=[],frontWheels=[],tailLights=[];
+ for(let x of [-1.04,1.04])for(let z of [-1.4,1.4]){let pivot=new THREE.Group();pivot.position.set(x,.48,z);g.add(pivot);let wh=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,20),wheelMat);wh.rotation.z=Math.PI/2;wh.castShadow=true;pivot.add(wh);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.25,16),rim);hub.rotation.z=Math.PI/2;pivot.add(hub);wheels.push(pivot);if(z<0)frontWheels.push(pivot)}
+ for(let x of [-.68,.68]){let lamp=new THREE.Mesh(new THREE.BoxGeometry(.4,.18,.08),mat(0xfff4d1,.1,.2));lamp.position.set(x,.94,-2.2);g.add(lamp);let tailMat=new THREE.MeshStandardMaterial({color:0x8c1018,emissive:0x240000,roughness:.35});let tail=new THREE.Mesh(new THREE.BoxGeometry(.4,.18,.08),tailMat);tail.position.set(x,.92,2.2);g.add(tail);tailLights.push(tail)}
+ g.userData={wheels,frontWheels,tailLights};return g;
 }
 
 // Working traffic signal at the central junction. Green phases alternate by road.
@@ -95,7 +95,7 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const accelerating=forward?1:0, braking=back?1:0;
  speed=THREE.MathUtils.damp(speed,accelerating?42:braking?-8:0,accelerating?1.35:braking?3.5:0.7,dt);
  if(Math.abs(speed)>1){const turn=(right?1:0)-(left?1:0);heading+=turn*dt*(.85+Math.abs(speed)/45)*Math.sign(speed); }
- player.rotation.y=heading;player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
+ player.rotation.y=heading;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=(right?1:0)-(left?1:0)*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
  // Soft road-edge guidance on the city grid
  const nearestX=Math.round(player.position.x/90)*90,nearestZ=Math.round(player.position.z/90)*90;
  const dx=Math.abs(player.position.x-nearestX),dz=Math.abs(player.position.z-nearestZ);
@@ -110,7 +110,7 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
   if(redForThisRoad&&approach){continue}
   if(t.axis==='z'){p.z+=t.speed*dt;if(p.z>player.position.z+430)p.z=player.position.z-430-Math.random()*120;p.x=t.lane+Math.sin(t.phase)*.35;}
   else{p.x+=t.speed*dt;if(p.x>player.position.x+430)p.x=player.position.x-430-Math.random()*120;p.z=t.lane+Math.sin(t.phase)*.35;}
-  const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4){speed*=-.35;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}
+  const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
  }
  // Camera follows smoothly with a look-ahead view and gentle speed-based FOV
  const behind=new THREE.Vector3(Math.sin(heading)*-13,7.2,Math.cos(heading)*13);
