@@ -48,8 +48,13 @@ canvas.addEventListener('lostpointercapture',stopCameraLook);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0x9fc9e4,90,430);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
 const isMobile=matchMedia('(max-width: 700px)').matches;
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'default',failIfMajorPerformanceCaveat:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
+let renderScale=isMobile?.85:1;
+function applyRenderSize(){renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile?1.15:1.5)*renderScale);renderer.setSize(innerWidth,innerHeight,false)}
+applyRenderSize();
+let contextLost=false,gameHidden=document.hidden,lastFpsCheck=performance.now(),fpsFrames=0;
+canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;started=false;mapNotice.textContent='GRAPHICS PAUSED • REOPEN GAME AFTER DEVICE RECOVERS';mapNotice.classList.remove('map-ready')});
+canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;mapNotice.textContent='GRAPHICS RESTORED • TAP START DRIVING';mapNotice.classList.remove('map-ready');renderer.setSize(innerWidth,innerHeight);renderer.render(scene,camera)});
 renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
 scene.add(new THREE.HemisphereLight(0xd9efff,0x59614b,2.1));
@@ -258,7 +263,7 @@ function spawnDamohTraffic(){
   const progress=Math.random();
   const a=route[segment],b=route[segment+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
   const direction=Math.random()<.5?1:-1;
-  const offset=(Math.random()<.5?-1:1)*Math.min(roadWidthForTraffic(route),2.2);
+  const offset=(direction>0?-1:1)*(Math.random()<.5?1.65:2.05);
   const car=makeCar(trafficColors[i%trafficColors.length]);
   car.position.set(a.x+dx*progress+(-dz/len)*offset,0,a.z+dz*progress+(dx/len)*offset);
   car.rotation.y=Math.atan2(-dx*direction,-dz*direction);
@@ -279,6 +284,7 @@ function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
  if(started)return;
  started=true;
+ window.__streetRacerPendingStart=false;
  const menu=$('menu');
  menu.classList.add('hidden');
  menu.style.display='none';
@@ -305,7 +311,7 @@ startButton.addEventListener('pointerup',start,{passive:false});
 menuElement.addEventListener('click',event=>{
  if(event.target.closest('#start'))start(event);
 });
-function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
+function loop(){try{if(!started||gameHidden||contextLost)return;const rawDt=clock.getDelta(),dt=Math.min(rawDt,.025);
  const forward=keys.ArrowUp||keys.w, back=keys.ArrowDown||keys.s, left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward&&speed>-.8;
  const reversing=back&&speed<.8;
@@ -316,11 +322,11 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  gearShiftTimer=Math.max(0,gearShiftTimer-dt);
  const throttle=accelerating||reversing?1:0;
  const wheelRPM=Math.abs(speed)/wheelRadius*60/(2*Math.PI);
- let selectedRatio=forwardGears[currentGear-1];
+ let selectedRatio=speed<-.5?reverseGearRatio:forwardGears[currentGear-1];
  engineRPM=Math.max(850,wheelRPM*selectedRatio*finalDrive+throttle*950*(1-THREE.MathUtils.clamp(Math.abs(speed)/7,0,1)));
  if(gearShiftTimer<=0&&speed>2&&engineRPM>5100&&currentGear<6){currentGear++;gearShiftTimer=.38}
  else if(gearShiftTimer<=0&&currentGear>1&&engineRPM<1850){currentGear--;gearShiftTimer=.32}
- selectedRatio=forwardGears[currentGear-1];
+ selectedRatio=speed<-.5?reverseGearRatio:forwardGears[currentGear-1];
  engineRPM=Math.max(850,wheelRPM*selectedRatio*finalDrive+throttle*950*(1-THREE.MathUtils.clamp(Math.abs(speed)/7,0,1)));
  const engineTorque=engineRPM<2400?205+40*THREE.MathUtils.clamp((engineRPM-850)/1550,0,1):245-55*THREE.MathUtils.clamp((engineRPM-2400)/2800,0,1);
  steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,7.5,dt);
@@ -460,7 +466,10 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
- renderer.render(scene,camera);requestAnimationFrame(loop);
+ renderer.render(scene,camera);
+ fpsFrames++;
+ const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(isMobile){if(fps<34&&renderScale>.62){renderScale=Math.max(.62,renderScale-.1);applyRenderSize()}else if(fps>54&&renderScale<.85){renderScale=Math.min(.85,renderScale+.05);applyRenderSize()}}fpsFrames=0;lastFpsCheck=fpsNow}
+ requestAnimationFrame(loop);
  }catch(error){
   console.error('Street Racer game loop failed:',error);
   started=false;
@@ -477,4 +486,5 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
 camera.position.set(0,7.2,13);camera.lookAt(0,1,-8);renderer.render(scene,camera);
 // Honour a tap made while the city scene was still being constructed.
 if(window.__streetRacerPendingStart){window.__streetRacerPendingStart=false;start();}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRenderSize()});
+document.addEventListener('visibilitychange',()=>{gameHidden=document.hidden;if(gameHidden){if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});return}if(started&&!contextLost){clock.start();lastFpsCheck=performance.now();fpsFrames=0;requestAnimationFrame(loop)}});
