@@ -8,11 +8,11 @@ function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER
 function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,service:3.5})[kind]||5}
 function roadMaterial(THREE,color){return new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0})}
 async function getOSM(){
- const query='[out:json][timeout:35];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+'););out geom;';
+ const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+'););out center geom;';
  let last;
  for(const endpoint of endpoints){
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),42000);
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),47000);
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:controller.signal});
    clearTimeout(timer);
    if(!response.ok)throw new Error('OpenStreetMap service returned '+response.status);
@@ -37,23 +37,51 @@ function addBuilding(THREE,group,way,index){
  const points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
  const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
  const levels=Number(way.tags?.['building:levels'])||0;
- const height=Math.max(3,Number(way.tags?.height)|| (levels?levels*3.1:5+(index%5)*1.5));
+ const height=Math.max(3,Number(way.tags?.height)||(levels?levels*3.1:5+(index%5)*1.5));
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});
- // Shape XY becomes world XZ; extrusion depth becomes world height.
  geometry.rotateX(Math.PI/2);geometry.translate(0,height,0);
  const palette=[0xc9b99e,0xb8c2c2,0xd5d0c3,0xa99a87,0xc4c8bb];
  const material=new THREE.MeshStandardMaterial({color:palette[index%palette.length],roughness:.9});
  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
+function addTextLabel(THREE,group,text,x,z,kind='place'){
+ if(!text||typeof document==='undefined')return;
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.fillStyle=kind==='road'?'rgba(25,42,52,.82)':'rgba(20,48,38,.88)';
+ ctx.beginPath();ctx.roundRect(8,8,496,112,22);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=4;ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+ let label=text.length>25?text.slice(0,23)+'…':text;ctx.fillText(label,256,64,460);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true}));
+ sprite.position.set(x,kind==='road'?3.2:6,z);sprite.scale.set(kind==='road'?13:16,kind==='road'?3.25:4,1);group.add(sprite);
+ if(kind!=='road'){
+  const marker=new THREE.Mesh(new THREE.CylinderGeometry(.32,.48,.7,8),new THREE.MeshStandardMaterial({color:0xf2b544,emissive:0x49300a}));
+  marker.position.set(x,.38,z);group.add(marker);
+ }
+}
 export async function loadDamohCity(scene,THREE){
  const elements=await getOSM();const group=new THREE.Group();group.name='Damoh OpenStreetMap city';
  const roads=roadMaterial(THREE,0x34383d),buildings=new THREE.Group();buildings.name='Damoh OSM buildings';
- let roadCount=0,buildingCount=0;
- for(const way of elements){if(way.type!=='way'||!way.geometry)continue;
-  if(way.tags?.highway){addRoad(THREE,group,way,roads);roadCount++;}
-  else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
+ const labels=new THREE.Group();labels.name='Damoh street and landmark labels';
+ let roadCount=0,buildingCount=0,placeCount=0,roadLabels=0;
+ for(const way of elements){
+  if(way.type==='way'&&way.geometry){
+   if(way.tags?.highway){addRoad(THREE,group,way,roads);roadCount++;
+    if(way.tags.name&&roadLabels<45&&way.geometry.length>3){const mid=way.geometry[Math.floor(way.geometry.length/2)],p=project(mid.lat,mid.lon);addTextLabel(THREE,labels,way.tags.name,p.x,p.z,'road');roadLabels++;}
+   }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
+  }
+  const tags=way.tags||{};
+  const isPlace=!!(tags.amenity||tags.shop||tags.tourism||tags.historic||tags.railway);
+  if(isPlace&&tags.name&&placeCount<65){
+   const point=way.center||(way.geometry?.length?way.geometry[Math.floor(way.geometry.length/2)]:null);
+   if(point){const p=project(point.lat,point.lon);addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');placeCount++;}
+  }else if(way.type==='node'&&tags.name&&isPlace&&placeCount<65){
+   const p=project(way.lat,way.lon);addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');placeCount++;
+  }
  }
- group.add(buildings);scene.add(group);
+ group.add(buildings);group.add(labels);scene.add(group);
  const attribution=document.createElement('div');attribution.id='osm-attribution';attribution.textContent='© OpenStreetMap contributors';document.body.appendChild(attribution);
- return {roads:roadCount,buildings:buildingCount,bbox:BBOX,center:CENTER};
+ return {roads:roadCount,buildings:buildingCount,places:placeCount,streetLabels:roadLabels,bbox:BBOX,center:CENTER};
 }
