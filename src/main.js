@@ -126,8 +126,15 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
 addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start()});
 addEventListener('keyup',e=>setKey(e.key,false));
 const startButton=$('start');
-startButton.addEventListener('pointerdown',start,{passive:false});
-startButton.addEventListener('click',start);
+const menuElement=$('menu');
+// Use native click/touch handlers as well as pointer events for mobile browsers/WebViews.
+window.__streetRacerStart=start;
+startButton.onclick=start;
+startButton.ontouchend=start;
+startButton.addEventListener('pointerup',start,{passive:false});
+menuElement.addEventListener('click',event=>{
+ if(event.target.closest('#start'))start(event);
+});
 function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const forward=keys.ArrowUp||keys.w, back=keys.ArrowDown||keys.s, left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward?1:0, braking=back?1:0;
