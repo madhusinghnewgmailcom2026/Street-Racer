@@ -268,8 +268,9 @@ function spawnDamohTraffic(){
 }
 function roadWidthForTraffic(){return 2.2}
 const keys={};let steer=0,steeringAngle=0,speed=0,heading=0,lateralVelocity=0,yawRate=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
-// Creta baseline parameters for the dynamic bicycle model (tunable estimates, not OEM test data).
-const vehiclePhysics={mass:1650, yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,frontCornering:76000,rearCornering:82000,tyreMu:0.92,drag:0.42,rollingResistance:180};
+// Four-corner Creta-inspired vehicle parameters. Estimates for gameplay tuning, not OEM calibration.
+const vehiclePhysics={mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000};
+const suspensionCompression=[0,0,0,0],suspensionVelocity=[0,0,0,0],wheelNormalLoads=[0,0,0,0];
 const hudSpeed=$('speed'), hudGear=$('gear');
 function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
@@ -319,21 +320,48 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  speed+=longitudinalAcceleration*dt;
  if(!accelerating&&!braking&&Math.abs(speed)<.18)speed=0;
  speed=THREE.MathUtils.clamp(speed,-8,42);
- // Nonlinear dynamic bicycle model: front/rear slip angles create tyre forces,
- // which drive lateral acceleration and yaw moment (Newton's second law).
+ // Four independent tyre contact patches: each wheel gets its own slip angle,
+ // vertical load, friction limit and suspension response.
  const vx=speed,vy=lateralVelocity,r=yawRate;
- const safeVx=Math.max(2.2,Math.abs(vx))*Math.sign(vx||1);
- const alphaFront=steeringAngle-Math.atan2(vy+vehiclePhysics.frontAxle*r,safeVx);
- const alphaRear=-Math.atan2(vy-vehiclePhysics.rearAxle*r,safeVx);
+ const safeVx=Math.abs(vx)<2.2?Math.sign(vx||1)*2.2:vx;
  const staticFrontLoad=vehiclePhysics.mass*9.81*vehiclePhysics.rearAxle/vehiclePhysics.wheelbase;
  const staticRearLoad=vehiclePhysics.mass*9.81*vehiclePhysics.frontAxle/vehiclePhysics.wheelbase;
- const longitudinalLoadTransfer=vehiclePhysics.mass*longitudinalAcceleration*.54/vehiclePhysics.wheelbase;
- const frontNormal=Math.max(900,staticFrontLoad-longitudinalLoadTransfer);
- const rearNormal=Math.max(900,staticRearLoad+longitudinalLoadTransfer);
- const frontForce=THREE.MathUtils.clamp(vehiclePhysics.frontCornering*alphaFront,-vehiclePhysics.tyreMu*frontNormal,vehiclePhysics.tyreMu*frontNormal);
- const rearForce=THREE.MathUtils.clamp(vehiclePhysics.rearCornering*alphaRear,-vehiclePhysics.tyreMu*rearNormal,vehiclePhysics.tyreMu*rearNormal);
- const lateralAcceleration=(frontForce+rearForce)/vehiclePhysics.mass-yawRate*vx;
- const yawAcceleration=(vehiclePhysics.frontAxle*frontForce-vehiclePhysics.rearAxle*rearForce)/vehiclePhysics.yawInertia;
+ const longitudinalLoadTransfer=vehiclePhysics.mass*longitudinalAcceleration*vehiclePhysics.cgHeight/vehiclePhysics.wheelbase;
+ const frontAxleLoad=Math.max(500,staticFrontLoad-longitudinalLoadTransfer);
+ const rearAxleLoad=Math.max(500,staticRearLoad+longitudinalLoadTransfer);
+ const lateralLoadTransfer=vehiclePhysics.mass*(yawRate*vx)*vehiclePhysics.cgHeight/vehiclePhysics.track;
+ const frontWheelForces=[],rearWheelForces=[];
+ let totalLateralForce=0,yawMoment=0;
+ for(let i=0;i<4;i++){
+  const front=(i===0||i===2),left=(i===0||i===1);
+  const x=left?-vehiclePhysics.track/2:vehiclePhysics.track/2;
+  const axleDistance=front?vehiclePhysics.frontAxle:-vehiclePhysics.rearAxle;
+  const axleBase=(front?frontAxleLoad:rearAxleLoad)/2;
+  const axleTransfer=lateralLoadTransfer*(front?.55:.45)*.5;
+  const normalLoad=Math.max(180,axleBase+(left?axleTransfer:-axleTransfer));
+  wheelNormalLoads[i]=normalLoad;
+  let wheelSteer=0;
+  if(front&&Math.abs(steeringAngle)>.0001){
+   const radius=vehiclePhysics.wheelbase/Math.tan(Math.abs(steeringAngle));
+   const inside=Math.sign(steeringAngle)===Math.sign(x);
+   wheelSteer=-Math.sign(steeringAngle)*Math.atan(vehiclePhysics.wheelbase/Math.max(1.1,radius+(inside?-vehiclePhysics.track/2:vehiclePhysics.track/2)));
+  }
+  const wheelLateralVelocity=vy+axleDistance*r;
+  const slipAngle=wheelSteer-Math.atan2(wheelLateralVelocity,safeVx);
+  const cornering=front?vehiclePhysics.frontCorneringPerWheel:vehiclePhysics.rearCorneringPerWheel;
+  const lateralForce=THREE.MathUtils.clamp(cornering*slipAngle,-vehiclePhysics.tyreMu*normalLoad,vehiclePhysics.tyreMu*normalLoad);
+  if(front)frontWheelForces.push(lateralForce);else rearWheelForces.push(lateralForce);
+  totalLateralForce+=lateralForce;
+  yawMoment+=axleDistance*lateralForce;
+  // A spring-damper response converts each corner's changing tyre load into suspension travel.
+  const staticCornerLoad=(front?staticFrontLoad:staticRearLoad)/2;
+  const targetCompression=THREE.MathUtils.clamp((normalLoad-staticCornerLoad)/vehiclePhysics.springRate,-.035,.055);
+  const springAcceleration=(targetCompression-suspensionCompression[i])*115-suspensionVelocity[i]*17;
+  suspensionVelocity[i]+=springAcceleration*dt;
+  suspensionCompression[i]=THREE.MathUtils.clamp(suspensionCompression[i]+suspensionVelocity[i]*dt,-.04,.06);
+ }
+ const lateralAcceleration=totalLateralForce/vehiclePhysics.mass-yawRate*vx;
+ const yawAcceleration=yawMoment/vehiclePhysics.yawInertia;
  lateralVelocity+=lateralAcceleration*dt;
  yawRate+=yawAcceleration*dt;
  yawRate=THREE.MathUtils.clamp(yawRate,-1.8,1.8);
@@ -348,7 +376,7 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const pitchTarget=braking?.035:accelerating?-.018:0;
  bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);
  suspensionPhase+=dt*(5+Math.abs(speed)*.22);
- player.rotation.y=heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.006;const suspensionTravel=Math.min(Math.abs(speed)/42,1)*.055;player.position.y= Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.018*Math.min(Math.abs(speed)/35,1):0;player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;const wheelPhase=suspensionPhase+(index===0||index===3?0:Math.PI);w.position.y=.48+Math.sin(wheelPhase*1.7)*suspensionTravel});player.userData.frontWheels.forEach(w=>{if(Math.abs(steeringAngle)<.001){w.rotation.y=THREE.MathUtils.damp(w.rotation.y,0,8,dt);return;}const radius=wheelbase/Math.tan(Math.abs(steeringAngle));const inside=Math.sign(steeringAngle)===Math.sign(w.position.x);const track=2.08;const wheelAngle=Math.atan(wheelbase/Math.max(1.1,radius+(inside?-track/2:track/2)));const target=-Math.sign(steeringAngle)*wheelAngle;w.rotation.y=THREE.MathUtils.damp(w.rotation.y,target,9,dt)});player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;distance+=Math.hypot(speed,lateralVelocity)*dt;
+ player.rotation.y=-heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.003;player.position.y=THREE.MathUtils.damp(player.position.y,Math.max(0,(suspensionCompression[0]+suspensionCompression[1]+suspensionCompression[2]+suspensionCompression[3])*.22),7,dt);player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]});player.userData.frontWheels.forEach(w=>{if(Math.abs(steeringAngle)<.001){w.rotation.y=THREE.MathUtils.damp(w.rotation.y,0,8,dt);return;}const radius=wheelbase/Math.tan(Math.abs(steeringAngle));const inside=Math.sign(steeringAngle)===Math.sign(w.position.x);const track=2.08;const wheelAngle=Math.atan(wheelbase/Math.max(1.1,radius+(inside?-track/2:track/2)));const target=-Math.sign(steeringAngle)*wheelAngle;w.rotation.y=THREE.MathUtils.damp(w.rotation.y,target,9,dt)});player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;distance+=Math.hypot(speed,lateralVelocity)*dt;
  // The player is free to explore the imported Damoh street network without an artificial grid lock.
  // Traffic obeys the central junction's alternating signal.
  updateSignals(dt);
