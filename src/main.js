@@ -1,12 +1,25 @@
 import * as THREE from 'three';
 import './style.css';
 
-const $=id=>document.getElementById(id), canvas=$('game');
+const $=id=>document.getElementById(id);
+// Surface startup failures instead of leaving the player with an unresponsive menu.
+function showStartupError(error){
+ console.error('Street Racer startup failed:',error);
+ const menu=$('menu'),panel=menu?.querySelector('.panel');
+ if(!menu||!panel)return;
+ menu.style.display='grid';menu.classList.remove('hidden');menu.removeAttribute('aria-hidden');
+ panel.innerHTML='<p class="eyebrow">STARTUP ERROR</p><h1>GAME COULD NOT LOAD</h1><p id="startup-error-message"></p><p>Please reopen the game. If this repeats, share this error message.</p>';
+ const message=$('startup-error-message');if(message)message.textContent=error?.message||String(error);
+}
+addEventListener('error',event=>showStartupError(event.error||event.message||'Unknown browser error'));
+addEventListener('unhandledrejection',event=>showStartupError(event.reason||'An unexpected loading error occurred'));
+const canvas=$('game');
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0x9fc9e4,90,430);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const isMobile=matchMedia('(max-width: 700px)').matches;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'default',failIfMajorPerformanceCaveat:false});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
 scene.add(new THREE.HemisphereLight(0xd9efff,0x59614b,2.1));
 const sun=new THREE.DirectionalLight(0xfff0d6,2.7); sun.position.set(-80,140,80); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
@@ -113,7 +126,7 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
 addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start()});
 addEventListener('keyup',e=>setKey(e.key,false));
 const startButton=$('start');
-startButton.addEventListener('pointerup',start,{passive:false});
+startButton.addEventListener('pointerdown',start,{passive:false});
 startButton.addEventListener('click',start);
 function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const forward=keys.ArrowUp||keys.w, back=keys.ArrowDown||keys.s, left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
