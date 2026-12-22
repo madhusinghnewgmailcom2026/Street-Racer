@@ -11,6 +11,7 @@ async function getOSM(){
  const cacheKey='street-racer-damoh-osm-v2';
  let cached=null;
  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch{}
+ if(cached&&Array.isArray(cached.elements)&&cached.elements.length&&Date.now()-(cached.savedAt||0)<86400000)return cached.elements;
  const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');node["highway"="traffic_signals"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+'););out body geom;';
  let last;
  for(const endpoint of endpoints){
@@ -98,7 +99,7 @@ export async function loadDamohCity(scene,THREE){
    const head=new THREE.Mesh(new THREE.BoxGeometry(.65,1.65,.55),new THREE.MeshStandardMaterial({color:0x171d22}));
    head.position.set(p.x,5.05,p.z);group.add(head);
    for(let i=0;i<3;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshBasicMaterial({color:0x292929}));lamp.position.set(p.x,5.55-i*.5,p.z+.29);group.add(lamp);lamps.push(lamp);}
-   trafficSignals.push({...p,lamps});
+   trafficSignals.push({...p,lamps,phaseOffset:((Math.abs(Math.round(p.x*7+p.z*11))%8)*1.7)});
   }
   if(way.type==='way'&&way.geometry){
    if(way.tags?.highway){addRoad(THREE,group,way,roads,markings);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1){roadNetwork.push(route);const refs=way.nodes||[];roadEndpoints.push({start:refs[0]!=null?String(refs[0]):null,end:refs.length?String(refs[refs.length-1]):null});}
@@ -114,6 +115,8 @@ export async function loadDamohCity(scene,THREE){
    const p=project(way.lat,way.lon);addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');placeCount++;
   }
  }
+ const buildingCollision=[];
+ for(const way of elements){if(way.type!=='way'||!way.tags?.building||!Array.isArray(way.geometry)||way.geometry.length<4)continue;const points=way.geometry.map(p=>project(p.lat,p.lon));let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(const p of points){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z)}buildingCollision.push({points,minX,maxX,minZ,maxZ})}
  const nodeRoutes=new Map();
  roadEndpoints.forEach((ends,routeIndex)=>{
   for(const endpoint of ['start','end']){
@@ -132,5 +135,5 @@ export async function loadDamohCity(scene,THREE){
  });
  group.add(buildings);group.add(labels);scene.add(group);
  const attribution=document.createElement('div');attribution.id='osm-attribution';attribution.textContent='© OpenStreetMap contributors';document.body.appendChild(attribution);
- return {roads:roadCount,buildings:buildingCount,places:placeCount,streetLabels:roadLabels,roadNetwork,roadConnections,trafficSignals,bbox:BBOX,center:CENTER};
+ return {roads:roadCount,buildings:buildingCount,places:placeCount,streetLabels:roadLabels,roadNetwork,roadConnections,trafficSignals,buildingCollision,bbox:BBOX,center:CENTER};
 }
