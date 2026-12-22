@@ -86,12 +86,13 @@ export async function loadDamohCity(scene,THREE){
  let roadCount=0,buildingCount=0,placeCount=0,roadLabels=0;const roadNetwork=[],trafficSignals=[];
  for(const way of elements){
   if(way.type==='node'&&way.tags?.highway==='traffic_signals'){
-   const p=project(way.lat,way.lon);trafficSignals.push(p);
+   const p=project(way.lat,way.lon),lamps=[];
    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,4.8,7),new THREE.MeshStandardMaterial({color:0x343b40}));
    pole.position.set(p.x,2.4,p.z);group.add(pole);
    const head=new THREE.Mesh(new THREE.BoxGeometry(.65,1.65,.55),new THREE.MeshStandardMaterial({color:0x171d22}));
    head.position.set(p.x,5.05,p.z);group.add(head);
-   for(let i=0;i<3;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshBasicMaterial({color:[0xff332b,0xffc533,0x25df69][i]}));lamp.position.set(p.x,5.55-i*.5,p.z+.29);group.add(lamp);}
+   for(let i=0;i<3;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),new THREE.MeshBasicMaterial({color:0x292929}));lamp.position.set(p.x,5.55-i*.5,p.z+.29);group.add(lamp);lamps.push(lamp);}
+   trafficSignals.push({...p,lamps});
   }
   if(way.type==='way'&&way.geometry){
    if(way.tags?.highway){addRoad(THREE,group,way,roads,markings);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1)roadNetwork.push(route);
