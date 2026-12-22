@@ -1,0 +1,6 @@
+{
+  "appId": "com.madhusingh.streetracerx",
+  "appName": "Street Racer X",
+  "webDir": "dist",
+  "server": { "androidScheme": "https" }
+}
