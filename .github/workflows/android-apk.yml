@@ -1,14 +1,6 @@
 name: Build Street Racer X Android APK
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "src/**"
-      - "index.html"
-      - "package.json"
-      - "capacitor.config.json"
-      - ".github/workflows/android-apk.yml"
-    branches: ["main"]
 permissions:
   contents: read
 jobs:
