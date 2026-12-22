@@ -89,7 +89,7 @@ $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
 
 const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
-for(let i=0;i<24;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z', lane=i%4<2?-4:4, pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='x'?Math.PI/2:0;scene.add(car);traffic.push({mesh:car,axis,lane,speed:8+Math.random()*13,phase:Math.random()*6.28})}
+for(let i=0;i<24;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z', lane=i%4<2?-4:4, pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='x'?Math.PI/2:0;scene.add(car);traffic.push({mesh:car,axis,lane,speed:8+Math.random()*13,currentSpeed:8+Math.random()*13,phase:Math.random()*6.28})}
 const keys={};let steer=0,speed=0,heading=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
 function start(){started=true;$('menu').classList.add('hidden');startEngineAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();clock.getDelta();requestAnimationFrame(loop)}
@@ -122,10 +122,14 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  // traffic follows streets and stops at red lights
  for(const t of traffic){const p=t.mesh.position;t.phase+=dt*.35;
   const redForThisRoad=t.axis==='z'?!verticalGreen:verticalGreen;
-  const approach=t.axis==='z'?(p.z< -14&&p.z> -22):(p.x< -14&&p.x> -22);
-  if(redForThisRoad&&approach){continue}
-  if(t.axis==='z'){p.z+=t.speed*dt;if(p.z>player.position.z+430)p.z=player.position.z-430-Math.random()*120;p.x=t.lane+Math.sin(t.phase)*.35;}
-  else{p.x+=t.speed*dt;if(p.x>player.position.x+430)p.x=player.position.x-430-Math.random()*120;p.z=t.lane+Math.sin(t.phase)*.35;}
+  const coordinate=t.axis==='z'?p.z:p.x;
+  const stopZone=coordinate>-34&&coordinate< -17;
+  const targetSpeed=redForThisRoad&&stopZone?0:t.speed;
+  t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed,targetSpeed,targetSpeed===0?5:2.2,dt);
+  if(redForThisRoad&&coordinate>=-19&&coordinate< -17){if(t.axis==='z')p.z=-19;else p.x=-19;t.currentSpeed=0}
+  if(t.axis==='z'){p.z+=t.currentSpeed*dt;if(p.z>player.position.z+430)p.z=player.position.z-430-Math.random()*120;p.x=t.lane+Math.sin(t.phase)*.22;}
+  else{p.x+=t.currentSpeed*dt;if(p.x>player.position.x+430)p.x=player.position.x-430-Math.random()*120;p.z=t.lane+Math.sin(t.phase)*.22;}
+  t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.currentSpeed*dt/.43);
   const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
  }
  // Camera follows smoothly with a look-ahead view and gentle speed-based FOV
