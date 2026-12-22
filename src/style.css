@@ -26,3 +26,5 @@ button,canvas{
 #camera-mode-toggle{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 104px);right:14px;padding:10px 12px;border:1px solid #ffffff80;border-radius:11px;background:#102536dc;color:#fff;font:900 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0006;touch-action:manipulation}
 
 #headlight-toggle{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 154px);right:14px;padding:10px 12px;border:1px solid #ffffff80;border-radius:11px;background:#102536dc;color:#fff;font:900 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0006;touch-action:manipulation}
+
+#pause-toggle,#recover-car{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 204px);right:14px;padding:9px 11px;border:1px solid #ffffff80;border-radius:10px;background:#102536dc;color:#fff;font:900 9px system-ui;letter-spacing:.7px;box-shadow:0 4px 14px #0006;touch-action:manipulation}#recover-car{top:calc(env(safe-area-inset-top) + 250px)}
