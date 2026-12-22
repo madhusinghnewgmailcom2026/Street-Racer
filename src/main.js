@@ -76,6 +76,16 @@ function startEngineAudio(){
  try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineGain=audioCtx.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain.gain.value=.018;engineOsc.connect(engineGain);engineGain.connect(audioCtx.destination);engineOsc.start()}catch(e){audioCtx=null}
 }
 
+function honk(){
+ if(!audioCtx){startEngineAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume()}
+ if(!audioCtx)return;
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type='square';osc.frequency.setValueAtTime(390,audioCtx.currentTime);osc.frequency.setValueAtTime(330,audioCtx.currentTime+.16);
+ gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.42);
+ osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.44);
+}
+$('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
+
 const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 for(let i=0;i<24;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z', lane=i%4<2?-4:4, pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='x'?Math.PI/2:0;scene.add(car);traffic.push({mesh:car,axis,lane,speed:8+Math.random()*13,phase:Math.random()*6.28})}
