@@ -202,7 +202,7 @@ const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
 // Creta-specific cabin: layered dashboard, instrument binnacle, center display,
 // vents, mirror housings and a steering wheel that follows the front-wheel input.
 const cockpit=new THREE.Group();player.add(cockpit);
-const dashMat=mat(0x18232b,.22,.48),softMat=mat(0x303b43,.12,.62),silverMat=mat(0xaeb9bd,.72,.3);
+const dashMat=mat(0x18232b,.22,.48),softMat=mat(0x303b43,.12,.62),silverMat=mat(0xaeb9bd,.72,.3),cabinDark=mat(0x111820,.18,.42),mirrorGlass=new THREE.MeshStandardMaterial({color:0x263d4b,metalness:.25,roughness:.18});
 const screenMat=new THREE.MeshStandardMaterial({color:0x071b27,emissive:0x06384a,emissiveIntensity:.9,metalness:.15,roughness:.22});
 function cabinPart(geo,material,x,y,z,rx=0,ry=0,rz=0){
  const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);cockpit.add(m);return m;
@@ -217,7 +217,7 @@ for(const x of [-.12,.79]){
 }
 const cluster=cabinPart(new THREE.BoxGeometry(.58,.24,.12),dashMat,-.48,1.28,-.94);
 const clusterFace=cabinPart(new THREE.BoxGeometry(.49,.15,.025),screenMat,-.48,1.29,-1.015);
-const needlePivot=new THREE.Group();needlePivot.position.set(-.48,1.29,-.04);cluster.add(needlePivot);
+const needlePivot=new THREE.Group();needlePivot.position.set(-.48,1.29,-1.035);cockpit.add(needlePivot);
 const needle=new THREE.Mesh(new THREE.BoxGeometry(.012,.105,.012),mat(0xff634f,.2,.3));needle.position.y=.045;needlePivot.add(needle);
 const steeringAssembly=new THREE.Group();steeringAssembly.position.set(-.48,1.25,-.72);cockpit.add(steeringAssembly);
 const steeringWheel=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,10,32),mat(0x10161b,.2,.42));steeringAssembly.add(steeringWheel);
@@ -229,13 +229,12 @@ for(let n=0;n<3;n++){
 cabinPart(new THREE.BoxGeometry(.3,.08,.16),softMat,-.48,1.06,-.73);
 cabinPart(new THREE.BoxGeometry(.18,.055,.1),silverMat,-.48,1.055,-.82);
 // Rear-view mirror and both side mirrors are positioned within the Creta cabin.
-cabinPart(new THREE.BoxGeometry(.34,.1,.12),dark,0,1.91,-.91);
-cabinPart(new THREE.BoxGeometry(.3,.07,.025),glassMat,0,1.91,-.98);
+cabinPart(new THREE.BoxGeometry(.34,.1,.12),cabinDark,0,1.91,-.91);
+cabinPart(new THREE.BoxGeometry(.3,.07,.025),mirrorGlass,0,1.91,-.98);
 for(const x of [-.86,.86]){
- cabinPart(new THREE.BoxGeometry(.28,.11,.18),dark,x,1.67,-.76);
- cabinPart(new THREE.BoxGeometry(.22,.075,.025),glassMat,x,1.67,-.86);
+ cabinPart(new THREE.BoxGeometry(.28,.11,.18),cabinDark,x,1.67,-.76);
+ cabinPart(new THREE.BoxGeometry(.22,.075,.025),mirrorGlass,x,1.67,-.86);
 }
-let cameraMode='chase';
 let cameraMode='chase';
 const cameraModeButton=document.createElement('button');cameraModeButton.id='camera-mode-toggle';cameraModeButton.type='button';cameraModeButton.textContent='DRIVER VIEW';cameraModeButton.setAttribute('aria-label','Switch camera view');document.body.appendChild(cameraModeButton);
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
