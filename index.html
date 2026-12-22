@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d18">
+<title>Street Racer</title>
+<style>
+:root{color-scheme:dark;--cyan:#39e7ff;--orange:#ff6b35}
+*{box-sizing:border-box}body{margin:0;background:#080d18;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+#game{display:block;width:100vw;height:100dvh;touch-action:none;background:#101827}
+.hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px}
+.pill{background:#07101dcc;border:1px solid #ffffff22;border-radius:14px;padding:9px 13px;backdrop-filter:blur(8px);box-shadow:0 8px 25px #0005}
+.label{font-size:10px;letter-spacing:2px;color:#9db3c9;font-weight:800}.value{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.brand{position:fixed;top:14px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 15px #000}
+.brand strong{font-size:clamp(14px,3vw,21px);letter-spacing:4px}.brand small{display:block;color:var(--cyan);font-size:9px;letter-spacing:3px;font-weight:800}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#05091499,#050914d9);padding:20px}
+.panel{width:min(420px,100%);text-align:center;padding:28px 24px;border:1px solid #ffffff25;border-radius:25px;background:linear-gradient(145deg,#17263bea,#09111fee);box-shadow:0 25px 80px #0009}
+.logo{font-size:44px;margin-bottom:5px}.panel h1{font-size:clamp(27px,8vw,42px);line-height:1;margin:8px 0;letter-spacing:2px}.accent{color:var(--cyan)}.panel p{color:#b8c8d9;line-height:1.55;font-size:14px}
+button{border:0;border-radius:14px;padding:14px 22px;background:linear-gradient(110deg,#25cce8,#3b8dff);color:#03101b;font-weight:950;letter-spacing:1px;font-size:14px;cursor:pointer;box-shadow:0 8px 25px #20c9ee44}
+.stats{display:flex;justify-content:center;gap:25px;margin:18px 0}.stats b{display:block;font-size:21px}.stats span{font-size:10px;color:#9db3c9;letter-spacing:1px}
+.controls{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}
+.ctrl{pointer-events:auto;width:72px;height:62px;border-radius:18px;background:#07101dcc;border:1px solid #ffffff33;color:white;font-size:25px;touch-action:none;box-shadow:0 8px 22px #0006}
+.hint{position:fixed;bottom:94px;left:0;right:0;text-align:center;color:#d5e5f4aa;font-size:11px;pointer-events:none}
+.hidden{display:none!important}
+@media(min-width:700px){.controls{max-width:520px;margin:auto}.hint{bottom:24px}.ctrl{width:80px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud">
+ <div class="pill"><div class="label">DISTANCE SCORE</div><div class="value" id="score">0</div></div>
+ <div class="pill" style="text-align:right"><div class="label">BEST RUN</div><div class="value" id="best">0</div></div>
+</div>
+<div class="brand"><strong>STREET RACER</strong><small>HIGHWAY SURVIVAL</small></div>
+<div class="hint" id="hint">← → / A D to steer · Avoid traffic</div>
+<div class="controls">
+ <button class="ctrl" id="left" aria-label="Steer left">◀</button>
+ <button class="ctrl" id="right" aria-label="Steer right">▶</button>
+</div>
+<div class="overlay" id="start">
+ <div class="panel"><div class="logo">🏎️</div><h1>STREET <span class="accent">RACER</span></h1>
+ <p>Own the highway. Dodge traffic. Beat your best distance.</p>
+ <div class="stats"><div><b id="menuBest">0</b><span>BEST SCORE</span></div><div><b>∞</b><span>ENDLESS ROAD</span></div></div>
+ <button id="play">START ENGINE</button><p style="font-size:11px;margin-bottom:0">Mobile: use the arrow buttons · Desktop: Arrow keys or A / D</p></div>
+</div>
+<div class="overlay hidden" id="over">
+ <div class="panel"><div class="logo">💥</div><h1>GAME <span class="accent">OVER</span></h1>
+ <p>That was a close one. Ready for another run?</p>
+ <div class="stats"><div><b id="finalScore">0</b><span>YOUR SCORE</span></div><div><b id="finalBest">0</b><span>BEST SCORE</span></div></div>
+ <button id="again">RACE AGAIN</button></div>
+</div>
+<script>
+(()=>{
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
+const scoreEl=document.querySelector('#score'),bestEl=document.querySelector('#best');
+const start=document.querySelector('#start'),over=document.querySelector('#over');
+let W=0,H=0,dpr=1, running=false,score=0,best=+(localStorage.getItem('streetRacerBest')||0);
+let playerX=0,steer=0,speed=1,roadOffset=0,last=0,spawn=0,traffic=[];
+bestEl.textContent=best;document.querySelector('#menuBest').textContent=best;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function road(){return {cx:W/2,top:H*.08,bottom:H*1.06,topW:W*.20,bottomW:Math.min(W*.9,520)}}
+function roadWidth(y){let r=road(),t=clamp((y-r.top)/(r.bottom-r.top),0,1);return r.topW+(r.bottomW-r.topW)*t}
+function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()}
+function drawRoad(dt){
+ const r=road();
+ let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#182b36');g.addColorStop(1,'#101b22');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<18;i++){let x=(i*97+23)%W,h=25+(i*31%65);ctx.fillStyle=i%2?'#172633':'#1c2b38';ctx.fillRect(x,H*.17-h,25,h)}
+ polygon([[r.cx-r.topW/2,r.top],[r.cx+r.topW/2,r.top],[r.cx+r.bottomW/2,r.bottom],[r.cx-r.bottomW/2,r.bottom]],'#343b43');
+ polygon([[r.cx-r.topW/2,r.top],[r.cx-r.topW/2-5,r.top],[r.cx-r.bottomW/2-16,r.bottom],[r.cx-r.bottomW/2,r.bottom]],'#e5a94d');
+ polygon([[r.cx+r.topW/2,r.top],[r.cx+r.topW/2+5,r.top],[r.cx+r.bottomW/2+16,r.bottom],[r.cx+r.bottomW/2,r.bottom]],'#e5a94d');
+ ctx.strokeStyle='#f6f3dc';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(r.cx-r.topW/2+2,r.top);ctx.lineTo(r.cx-r.bottomW/2+3,r.bottom);ctx.moveTo(r.cx+r.topW/2-2,r.top);ctx.lineTo(r.cx+r.bottomW/2-3,r.bottom);ctx.stroke();
+ for(let lane=1;lane<3;lane++){for(let i=0;i<12;i++){let t=((i/12+roadOffset)%1);let y=r.top+t*(r.bottom-r.top);let x=r.cx-roadWidth(y)/2+roadWidth(y)*lane/3;let dash=4+t*24;ctx.strokeStyle='#e9edf0bb';ctx.lineWidth=1+t*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+dash);ctx.stroke()}}
+ roadOffset=(roadOffset+dt*.00042*speed)%1;
+}
+function car(x,y,w,h,color,isPlayer=false){
+ ctx.save();ctx.translate(x,y);ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(0,h*.42,w*.62,h*.18,0,0,Math.PI*2);ctx.fill();
+ let grad=ctx.createLinearGradient(-w/2,0,w/2,0);grad.addColorStop(0,'#111820');grad.addColorStop(.25,color);grad.addColorStop(.7,color);grad.addColorStop(1,'#101820');
+ polygon([[-w*.43,h*.42],[-w*.48,-h*.18],[-w*.30,-h*.43],[w*.30,-h*.43],[w*.48,-h*.18],[w*.43,h*.42]],grad);
+ polygon([[-w*.29,-h*.12],[-w*.22,-h*.34],[w*.22,-h*.34],[w*.29,-h*.12]],'#152d40');
+ polygon([[-w*.32,h*.03],[w*.32,h*.03],[w*.27,h*.25],[-w*.27,h*.25]],'#203b4e');
+ ctx.fillStyle='#090d12';ctx.fillRect(-w*.53,-h*.13,w*.13,h*.31);ctx.fillRect(w*.40,-h*.13,w*.13,h*.31);
+ ctx.fillStyle=isPlayer?'#dffcff':'#ffdf9b';ctx.fillRect(-w*.36,-h*.39,w*.18,4);ctx.fillRect(w*.18,-h*.39,w*.18,4);
+ ctx.fillStyle='#ff3e55';ctx.fillRect(-w*.34,h*.31,w*.16,4);ctx.fillRect(w*.18,h*.31,w*.16,4);
+ if(isPlayer){ctx.shadowColor='#2be6ff';ctx.shadowBlur=18;ctx.strokeStyle='#76f5ff';ctx.lineWidth=1.5;ctx.stroke()}ctx.restore();
+}
+function playerY(){return H*.79}
+function spawnTraffic(){let lane=Math.floor(Math.random()*3),y=-100,w=roadWidth(H*.5)*.20,h=w*1.45;let colors=['#f04d45','#e4b13f','#4c91e8','#9a78d6','#e7e8eb'];traffic.push({lane,y,w,h,color:colors[Math.floor(Math.random()*colors.length)],factor:.78+Math.random()*.3})}
+function update(dt){
+ speed=1+Math.min(score/900,1.8);score+=dt*.012*speed;scoreEl.textContent=Math.floor(score);spawn+=dt;
+ if(spawn>Math.max(480,1150-score*1.2)){spawn=0;spawnTraffic()}
+ let r=road(),py=playerY();playerX=clamp(playerX+steer*dt*.00042,-.40,.40);
+ traffic.forEach(c=>{c.y+=dt*.00042*H*speed*c.factor;let rw=roadWidth(c.y);c.x=r.cx-rw/2+rw*(c.lane+.5)/3;c.w=rw*.20;c.h=c.w*1.45});
+ traffic=traffic.filter(c=>c.y<H+130);
+ const px=r.cx+playerX*roadWidth(py),pw=roadWidth(py)*.19,ph=pw*1.45;
+ for(const c of traffic){if(Math.abs(c.y-py)<(c.h+ph)*.34&&Math.abs(c.x-px)<(c.w+pw)*.38){endGame();break}}
+}
+function render(){let r=road();drawRoad(16);traffic.sort((a,b)=>a.y-b.y).forEach(c=>car(c.x,c.y,c.w,c.h,c.color));let y=playerY(),w=roadWidth(y)*.19;car(r.cx+playerX*roadWidth(y),y,w,w*1.45,'#17cce8',true)}
+function loop(t){if(!running)return;let dt=Math.min(40,t-last||16);last=t;update(dt);render();if(running)requestAnimationFrame(loop)}
+function begin(){score=0;spawn=0;traffic=[];playerX=0;steer=0;running=true;start.classList.add('hidden');over.classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+function endGame(){if(!running)return;running=false;let s=Math.floor(score);best=Math.max(best,s);localStorage.setItem('streetRacerBest',best);bestEl.textContent=best;document.querySelector('#finalScore').textContent=s;document.querySelector('#finalBest').textContent=best;document.querySelector('#menuBest').textContent=best;over.classList.remove('hidden')}
+document.querySelector('#play').onclick=begin;document.querySelector('#again').onclick=begin;
+function setSteer(v){steer=v}
+[['left',-1],['right',1]].forEach(([id,v])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();setSteer(v);b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setSteer(0)))});
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key)){steer=-1;e.preventDefault()}if(['ArrowRight','d','D'].includes(e.key)){steer=1;e.preventDefault()}if((e.key===' '||e.key==='Enter')&&!running&&(start.classList.contains('hidden')||over.classList.contains('hidden')===false)){begin()}});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A','ArrowRight','d','D'].includes(e.key))steer=0});
+render();
+})();
+</script>
+</body></html>
