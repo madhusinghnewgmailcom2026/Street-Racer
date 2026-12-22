@@ -145,7 +145,7 @@ function makeHyundaiCreta(){
  const lampMat=new THREE.MeshStandardMaterial({color:0xeaf8ff,emissive:0x9bcfff,emissiveIntensity:1.5,roughness:.18});
  const redLamp=new THREE.MeshStandardMaterial({color:0xa71920,emissive:0x58080b,emissiveIntensity:.65});
  const indicatorMat=new THREE.MeshStandardMaterial({color:0xffa52b,emissive:0x000000,emissiveIntensity:0});
- const indicators=[];
+ const indicators=[],tailLights=[];
  function part(geo,material,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
  // Sculpted lower body, bonnet and raised SUV cabin.
  part(new THREE.BoxGeometry(2.02,.66,4.28),paint,0,.82,0);
@@ -171,11 +171,12 @@ function makeHyundaiCreta(){
   part(new THREE.BoxGeometry(.43,.12,.12),lampMat,x,1.22,-2.19);
   part(new THREE.BoxGeometry(.28,.13,.12),lampMat,x,.99,-2.2);
   part(new THREE.BoxGeometry(.34,.22,.12),dark,x,.72,-2.15);
-  part(new THREE.BoxGeometry(.34,.16,.12),redLamp,x,.92,2.16);
+  const rearBrake=part(new THREE.BoxGeometry(.34,.16,.12),redLamp,x,.92,2.16);tailLights.push(rearBrake);
   part(new THREE.BoxGeometry(.22,.09,.12),lampMat,x,.91,2.18);
   const frontIndicator=part(new THREE.BoxGeometry(.16,.1,.13),indicatorMat,x*1.17,1.16,-2.18);
   const rearIndicator=part(new THREE.BoxGeometry(.16,.1,.13),indicatorMat,x*1.17,1.02,2.18);
   indicators.push(frontIndicator,rearIndicator);
+  const headBeam=new THREE.PointLight(0xd8edff,3.2,27,2);headBeam.position.set(x,1.08,-2.24);g.add(headBeam);
   // Wheel-arch cladding and side mirrors.
   part(new THREE.BoxGeometry(.22,.58,.14),trim,x*1.03,.72,-1.42);
   part(new THREE.BoxGeometry(.22,.58,.14),trim,x*1.03,.72,1.42);
@@ -200,7 +201,7 @@ function makeHyundaiCreta(){
  // Small front emblem, rear roof spoiler and high-mounted brake light.
  part(new THREE.BoxGeometry(.22,.1,.035),chrome,0,1.05,-2.26);
  part(new THREE.BoxGeometry(1.18,.09,.28),dark,0,1.95,1.23);
- g.userData={wheels,frontWheels,tailLights:[],indicators};
+ g.userData={wheels,frontWheels,tailLights,indicators};
  return g;
 }
 const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
