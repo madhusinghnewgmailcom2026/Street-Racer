@@ -95,7 +95,7 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const accelerating=forward?1:0, braking=back?1:0;
  speed=THREE.MathUtils.damp(speed,accelerating?42:braking?-8:0,accelerating?1.35:braking?3.5:0.7,dt);
  if(Math.abs(speed)>1){const turn=(right?1:0)-(left?1:0);heading+=turn*dt*(.85+Math.abs(speed)/45)*Math.sign(speed); }
- player.rotation.y=heading;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=(right?1:0)-(left?1:0)*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
+ player.rotation.y=heading;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=((right?1:0)-(left?1:0))*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
  // Soft road-edge guidance on the city grid
  const nearestX=Math.round(player.position.x/90)*90,nearestZ=Math.round(player.position.z/90)*90;
  const dx=Math.abs(player.position.x-nearestX),dz=Math.abs(player.position.z-nearestZ);
