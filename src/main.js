@@ -36,10 +36,12 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
-const damohMapState={loaded:false,error:null};
+const damohMapState={loaded:false,error:null,roadNetwork:[]};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
+ damohMapState.roadNetwork=result.roadNetwork||[];
+ if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
  mapNotice.classList.add('map-ready');
  console.info('Damoh map loaded:',result);
@@ -100,7 +102,24 @@ $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
 
 const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
-for(let i=0;i<32;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z',direction=i%4<2?1:-1,lane=direction>0?-4:4,pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='z'?(direction>0?Math.PI:0):(direction>0?-Math.PI/2:Math.PI/2);scene.add(car);traffic.push({mesh:car,axis,direction,lane,speed:8+Math.random()*13,currentSpeed:8+Math.random()*13,phase:Math.random()*6.28})}
+function spawnDamohTraffic(){
+ if(traffic.length||!damohMapState.roadNetwork.length)return;
+ const routes=damohMapState.roadNetwork.filter(route=>route.length>3);
+ for(let i=0;i<22&&routes.length;i++){
+  const route=routes[Math.floor(Math.random()*routes.length)];
+  const segment=Math.floor(Math.random()*(route.length-1));
+  const progress=Math.random();
+  const a=route[segment],b=route[segment+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+  const direction=Math.random()<.5?1:-1;
+  const offset=(Math.random()<.5?-1:1)*Math.min(roadWidthForTraffic(route),2.2);
+  const car=makeCar(trafficColors[i%trafficColors.length]);
+  car.position.set(a.x+dx*progress+(-dz/len)*offset,0,a.z+dz*progress+(dx/len)*offset);
+  car.rotation.y=Math.atan2(-dx*direction,dz*direction);
+  scene.add(car);
+  traffic.push({mesh:car,route,segment,progress,direction,offset,speed:7+Math.random()*9,currentSpeed:7+Math.random()*9,phase:Math.random()*6.28});
+ }
+}
+function roadWidthForTraffic(){return 2.2}
 const keys={};let steer=0,speed=0,heading=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
 function start(e){
@@ -144,24 +163,31 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);
  suspensionPhase+=dt*(5+Math.abs(speed)*.22);
  player.rotation.y=heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.006;player.position.y= Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.025*Math.min(Math.abs(speed)/35,1):0;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=((right?1:0)-(left?1:0))*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
- // Soft road-edge guidance on the city grid
- const nearestX=Math.round(player.position.x/90)*90,nearestZ=Math.round(player.position.z/90)*90;
- const dx=Math.abs(player.position.x-nearestX),dz=Math.abs(player.position.z-nearestZ);
- const onVertical=dx<7.5,onHorizontal=dz<7.5;
- if(!onVertical&&!onHorizontal){speed*=.975;}
+ // The player is free to explore the imported Damoh street network without an artificial grid lock.
  // Traffic obeys the central junction's alternating signal.
  updateSignals(dt);
  // traffic follows streets and stops at red lights
  for(const t of traffic){const p=t.mesh.position;t.phase+=dt*.35;
-  const redForThisRoad=t.axis==='z'?!verticalGreen:verticalGreen;
-  const coordinate=t.axis==='z'?p.z:p.x;
-  const distanceToStop=t.direction>0?(-19-coordinate):(coordinate-19);
-  const inApproach=distanceToStop>-15&&distanceToStop<18;
-  const targetSpeed=redForThisRoad&&inApproach?0:t.speed;
-  t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed,targetSpeed,targetSpeed===0?4.5:2.2,dt);
-  if(redForThisRoad&&distanceToStop>=-1&&distanceToStop<0){if(t.axis==='z')p.z=t.direction>0?-19:19;else p.x=t.direction>0?-19:19;t.currentSpeed=0}
-  if(t.axis==='z'){p.z+=t.direction*t.currentSpeed*dt;if(Math.abs(p.z-player.position.z)>430)p.z=player.position.z-t.direction*(430+Math.random()*120);p.x=t.lane+Math.sin(t.phase)*.18;}
-  else{p.x+=t.direction*t.currentSpeed*dt;if(Math.abs(p.x-player.position.x)>430)p.x=player.position.x-t.direction*(430+Math.random()*120);p.z=t.lane+Math.sin(t.phase)*.18;}
+  if(t.route){
+   let remaining=t.currentSpeed*dt*t.direction;
+   let guard=0;
+   while(Math.abs(remaining)>0.0001&&guard++<4){
+    const nextIndex=t.segment+(remaining>=0?1:-1);
+    if(nextIndex<0||nextIndex>=t.route.length){t.direction*=-1;remaining*=-1;continue}
+    const a=t.route[t.segment],b=t.route[nextIndex],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+    const segmentLength=len;
+    const step=Math.min(Math.abs(remaining),segmentLength*(remaining>=0?1-t.progress:t.progress));
+    t.progress+=Math.sign(remaining)*step/segmentLength;
+    remaining-=Math.sign(remaining)*step;
+    if(t.progress>=.9999){t.segment=nextIndex;t.progress=0}
+    else if(t.progress<=.0001){t.segment=nextIndex;t.progress=1}
+   }
+   const next=t.route[Math.min(t.segment+1,t.route.length-1)],prev=t.route[t.segment];
+   const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
+   const px=prev.x+dx*t.progress+(-dz/len)*t.offset,pz=prev.z+dz*t.progress+(dx/len)*t.offset;
+   t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,dz*t.direction);
+  }
+  const p=t.mesh.position;
   t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
   const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
  }
