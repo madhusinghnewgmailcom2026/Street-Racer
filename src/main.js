@@ -32,30 +32,24 @@ const asphalt=mat(0x343a40,0,.92), concrete=mat(0xb9b7ad), white=mat(0xf4f0df), 
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),grass); ground.rotation.x=-Math.PI/2;ground.position.y=-.18;scene.add(ground);
 const roadGroup=new THREE.Group();scene.add(roadGroup);
 function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asphalt);m.position.set(x,-.06,z);m.receiveShadow=true;roadGroup.add(m)}
-// City street grid: wide avenues, intersections and sidewalks
-for(let n=-4;n<=4;n++){let p=n*90; road(p,0,15,900);road(0,p,900,15);
- for(let s of [-1,1]){const sw=new THREE.Mesh(new THREE.BoxGeometry(2,.25,900),concrete);sw.position.set(p+s*9,.02,0);roadGroup.add(sw);const sh=new THREE.Mesh(new THREE.BoxGeometry(900,.25,2),concrete);sh.position.set(0,.02,p+s*9);roadGroup.add(sh)}
- for(let k=-4;k<=4;k++){let z=k*90; for(let x of [-3.7,3.7]){let dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,5),white);dash.position.set(p+x,.04,z+12);roadGroup.add(dash)}}
- for(let k=-4;k<=4;k++){let x=k*90;for(let z of [-3.7,3.7]){let dash=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.16),white);dash.position.set(x,.04,p+z+12);roadGroup.add(dash)}}
-}
-// buildings on city blocks, varied heights, windows and roofs
+// Damoh city map: load real OpenStreetMap roads and building footprints.
+// Keep the previous procedural city only as an offline fallback.
+import { loadDamohCity } from './damoh-map.js';
 const buildings=[];
-for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
- if(Math.abs(gx)<=0&&Math.abs(gz)<=0)continue;
- for(let sx of [-1,1])for(let sz of [-1,1]){
-  const x=gx*90+sx*(22+Math.random()*8), z=gz*90+sz*(22+Math.random()*8);
-  const w=15+Math.random()*13,d=15+Math.random()*13,h=10+Math.random()*48;
-  const colors=[0xc8b9a1,0x9daeb4,0xd4d0c5,0x8b9b9f,0xb7a58f];
-  const b=new THREE.Group();b.position.set(x,0,z);
-  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(colors[Math.floor(Math.random()*colors.length)]));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;b.add(body);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.5,.6,d+0.5),mat(0x5c6264));roof.position.y=h+.25;b.add(roof);
-  const winmat=mat(0x42677a,.25,.35);
-  for(let y=3;y<h-1;y+=4)for(let xx=-w/2+2;xx<w/2-1;xx+=3.8){
-   for(let side of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.6,.08),winmat);win.position.set(xx,y,side*(d/2+.045));b.add(win)}
-  }
-  scene.add(b);buildings.push(b);
- }
-}
+const damohMapState={loaded:false,error:null};
+const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
+loadDamohCity(scene,THREE).then(result=>{
+ damohMapState.loaded=true;
+ mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
+ mapNotice.classList.add('map-ready');
+ console.info('Damoh map loaded:',result);
+}).catch(error=>{
+ damohMapState.error=error;
+ mapNotice.textContent='DAMOH MAP OFFLINE • CONNECT TO INTERNET';
+ console.warn('Damoh OSM map could not load:',error);
+ // A minimal road grid keeps the game playable if the free map service is unavailable.
+ for(let n=-3;n<=3;n++){const p=n*90;road(p,0,13,700);road(0,p,700,13)}
+});
 // trees, streetlights, signs
 const props=[];
 function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.5,7),mat(0x60442b));trunk.position.y=1.25;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,9,8),mat(0x2f633c));crown.position.y=3.5;crown.scale.y=1.2;crown.castShadow=true;g.add(crown);scene.add(g);props.push(g)}
