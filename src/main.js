@@ -188,7 +188,6 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
    const px=prev.x+dx*t.progress+(-dz/len)*t.offset,pz=prev.z+dz*t.progress+(dx/len)*t.offset;
    t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
   }
-  const p=t.mesh.position;
   t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
   const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
  }
