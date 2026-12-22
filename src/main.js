@@ -49,7 +49,7 @@ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
 const isMobile=matchMedia('(max-width: 700px)').matches;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
-let renderScale=isMobile?.85:1;
+let renderScale=isMobile ? 0.85 : 1;
 function applyRenderSize(){renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile?1.15:1.5)*renderScale);renderer.setSize(innerWidth,innerHeight,false)}
 applyRenderSize();
 let contextLost=false,gameHidden=document.hidden,lastFpsCheck=performance.now(),fpsFrames=0;
@@ -146,7 +146,7 @@ $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
 function makeHyundaiCreta(){
  const g=new THREE.Group();
  const paint=mat(0x173b67,.62,.24),dark=mat(0x111820,.18,.42),trim=mat(0x252d32,.25,.55);
- const chrome=mat(0xb7c3c9,.82,.22),glassMat=new THREE.MeshStandardMaterial({color:0x172f40,metalness:.32,roughness:.16,transparent:true,opacity:.76});
+ const chrome=mat(0xb7c3c9,.82,.22),glassMat=new THREE.MeshStandardMaterial({color:0x172f40,metalness:.32,roughness:.16,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});
  const lampMat=new THREE.MeshStandardMaterial({color:0xeaf8ff,emissive:0x9bcfff,emissiveIntensity:1.5,roughness:.18});
  const redLamp=new THREE.MeshStandardMaterial({color:0xa71920,emissive:0x58080b,emissiveIntensity:.65});
  const indicatorMat=new THREE.MeshStandardMaterial({color:0xffa52b,emissive:0x000000,emissiveIntensity:0});
@@ -252,6 +252,10 @@ let headlightsOn=false;
 const lightButton=document.createElement('button');lightButton.id='headlight-toggle';lightButton.type='button';lightButton.textContent='HEADLIGHTS OFF';lightButton.setAttribute('aria-label','Toggle headlights');document.body.appendChild(lightButton);
 function setHeadlights(on){headlightsOn=on;player.userData.headBeams.forEach(light=>{light.intensity=on?3.2:0});lightButton.textContent=on?'HEADLIGHTS ON':'HEADLIGHTS OFF';}
 lightButton.addEventListener('click',()=>setHeadlights(!headlightsOn));
+const pauseButton=document.createElement('button');pauseButton.id='pause-toggle';pauseButton.type='button';pauseButton.textContent='PAUSE';pauseButton.setAttribute('aria-label','Pause or resume driving');document.body.appendChild(pauseButton);
+const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
+pauseButton.addEventListener('click',()=>{if(!started){start();pauseButton.textContent='PAUSE';return}started=false;pauseButton.textContent='RESUME';if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
+recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;player.position.set(0,0,0);player.rotation.set(0,0,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;});
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
