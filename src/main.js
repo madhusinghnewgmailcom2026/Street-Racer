@@ -84,6 +84,12 @@ function updateSignals(dt){
  signalClock=(signalClock+dt)%24;verticalGreen=signalClock<10;
  const active=verticalGreen?2:0;
  for(const b of signalBulbs){const on=b.index===active;b.mesh.material=on?(b.index===2?signalGreenMat:signalRedMat):signalOffMat;b.mesh.scale.setScalar(on?1.08:1)}
+ const phase=signalClock<10?0:signalClock<20?2:1;
+ const colors=[0xff332b,0xffc533,0x25df69];
+ for(const light of damohMapState.trafficSignals){
+  if(!light.lamps)continue;
+  light.lamps.forEach((lamp,index)=>{const activeLamp=index===phase;lamp.material.color.setHex(activeLamp?colors[index]:0x292929);lamp.scale.setScalar(activeLamp?1.12:1)});
+ }
 }
 let audioCtx=null,engineOsc=null,engineGain=null;
 function startEngineAudio(){
