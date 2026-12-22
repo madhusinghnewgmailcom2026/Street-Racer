@@ -199,12 +199,43 @@ function makeHyundaiCreta(){
  return g;
 }
 const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
-// Simple visible cockpit details for the driver-seat camera.
+// Creta-specific cabin: layered dashboard, instrument binnacle, center display,
+// vents, mirror housings and a steering wheel that follows the front-wheel input.
 const cockpit=new THREE.Group();player.add(cockpit);
-const dash=new THREE.Mesh(new THREE.BoxGeometry(1.72,.22,.48),mat(0x18232b,.25,.55));dash.position.set(0,1.05,-1.02);cockpit.add(dash);
-const wheel=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,9,28),mat(0x111820,.25,.45));wheel.position.set(-.48,1.25,-.72);cockpit.add(wheel);
-const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.09,16),mat(0x89949a,.65,.35));wheelHub.rotation.x=Math.PI/2;wheelHub.position.set(-.48,1.25,-.72);cockpit.add(wheelHub);
-const gauge=new THREE.Mesh(new THREE.BoxGeometry(.42,.13,.035),mat(0x07131d,.1,.25));gauge.position.set(.12,1.19,-.78);cockpit.add(gauge);
+const dashMat=mat(0x18232b,.22,.48),softMat=mat(0x303b43,.12,.62),silverMat=mat(0xaeb9bd,.72,.3);
+const screenMat=new THREE.MeshStandardMaterial({color:0x071b27,emissive:0x06384a,emissiveIntensity:.9,metalness:.15,roughness:.22});
+function cabinPart(geo,material,x,y,z,rx=0,ry=0,rz=0){
+ const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);cockpit.add(m);return m;
+}
+cabinPart(new THREE.BoxGeometry(1.78,.22,.52),dashMat,0,1.05,-1.02);
+cabinPart(new THREE.BoxGeometry(1.76,.08,.12),softMat,0,1.19,-.83);
+cabinPart(new THREE.BoxGeometry(.62,.36,.055),screenMat,.34,1.25,-1.19,-.12);
+cabinPart(new THREE.BoxGeometry(.68,.045,.035),silverMat,.34,1.04,-1.18);
+for(const x of [-.12,.79]){
+ cabinPart(new THREE.BoxGeometry(.22,.08,.045),softMat,x,1.18,-1.2);
+ for(let n=0;n<3;n++)cabinPart(new THREE.BoxGeometry(.012,.055,.012),silverMat,x-.06+n*.06,1.18,-1.225);
+}
+const cluster=cabinPart(new THREE.BoxGeometry(.58,.24,.12),dashMat,-.48,1.28,-.94);
+const clusterFace=cabinPart(new THREE.BoxGeometry(.49,.15,.025),screenMat,-.48,1.29,-1.015);
+const needlePivot=new THREE.Group();needlePivot.position.set(-.48,1.29,-.04);cluster.add(needlePivot);
+const needle=new THREE.Mesh(new THREE.BoxGeometry(.012,.105,.012),mat(0xff634f,.2,.3));needle.position.y=.045;needlePivot.add(needle);
+const steeringAssembly=new THREE.Group();steeringAssembly.position.set(-.48,1.25,-.72);cockpit.add(steeringAssembly);
+const steeringWheel=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,10,32),mat(0x10161b,.2,.42));steeringAssembly.add(steeringWheel);
+const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.09,18),silverMat);wheelHub.rotation.x=Math.PI/2;steeringAssembly.add(wheelHub);
+for(let n=0;n<3;n++){
+ const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.24,.035),mat(0x252d33,.25,.4));
+ spoke.position.y=n===0?.12:-.08;spoke.rotation.z=n===0?0:(n===1?-.95:.95);steeringAssembly.add(spoke);
+}
+cabinPart(new THREE.BoxGeometry(.3,.08,.16),softMat,-.48,1.06,-.73);
+cabinPart(new THREE.BoxGeometry(.18,.055,.1),silverMat,-.48,1.055,-.82);
+// Rear-view mirror and both side mirrors are positioned within the Creta cabin.
+cabinPart(new THREE.BoxGeometry(.34,.1,.12),dark,0,1.91,-.91);
+cabinPart(new THREE.BoxGeometry(.3,.07,.025),glassMat,0,1.91,-.98);
+for(const x of [-.86,.86]){
+ cabinPart(new THREE.BoxGeometry(.28,.11,.18),dark,x,1.67,-.76);
+ cabinPart(new THREE.BoxGeometry(.22,.075,.025),glassMat,x,1.67,-.86);
+}
+let cameraMode='chase';
 let cameraMode='chase';
 const cameraModeButton=document.createElement('button');cameraModeButton.id='camera-mode-toggle';cameraModeButton.type='button';cameraModeButton.textContent='DRIVER VIEW';cameraModeButton.setAttribute('aria-label','Switch camera view');document.body.appendChild(cameraModeButton);
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
@@ -265,6 +296,8 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  speed=THREE.MathUtils.damp(speed,accelerating?42:braking?-8:0,accelerating?1.35:braking?3.5:0.7,dt);
  if(Math.abs(speed)>1){const turn=(right?1:0)-(left?1:0);heading+=turn*dt*(.85+Math.abs(speed)/45)*Math.sign(speed); }
  const steeringInput=(right?1:0)-(left?1:0);
+ steeringAssembly.rotation.z=THREE.MathUtils.damp(steeringAssembly.rotation.z,-steeringInput*.58,9,dt);
+ needlePivot.rotation.z=-Math.min(Math.abs(speed)/42,1)*2.25;
  const rollTarget=-steeringInput*Math.min(Math.abs(speed)/42,1)*.075;
  const pitchTarget=braking?.035:accelerating?-.018:0;
  bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);
