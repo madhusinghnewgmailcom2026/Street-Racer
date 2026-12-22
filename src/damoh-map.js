@@ -8,29 +8,34 @@ function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER
 function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,service:3.5})[kind]||5}
 function roadMaterial(THREE,color){return new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0})}
 async function getOSM(){
+ const cacheKey='street-racer-damoh-osm-v2';
+ let cached=null;
+ try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch{}
  const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');node["highway"="traffic_signals"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+'););out body geom;';
  let last;
  for(const endpoint of endpoints){
+  const controller=new AbortController();let timer;
   try{
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),47000);
+   timer=setTimeout(()=>controller.abort(),18000);
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:controller.signal});
-   clearTimeout(timer);
    if(!response.ok)throw new Error('OpenStreetMap service returned '+response.status);
    const data=await response.json();if(!Array.isArray(data.elements))throw new Error('Invalid OpenStreetMap response');
+   try{const payload=JSON.stringify({savedAt:Date.now(),elements:data.elements});if(payload.length<5_500_000)localStorage.setItem(cacheKey,payload)}catch{}
    return data.elements;
-  }catch(error){last=error;}
+  }catch(error){last=error}finally{clearTimeout(timer)}
  }
+ if(cached&&Array.isArray(cached.elements)&&cached.elements.length){console.warn('Using cached Damoh map data');return cached.elements}
  throw last||new Error('OpenStreetMap data unavailable');
 }
 function addRoad(THREE,group,way,material,markings){
  const points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<2)return;
  const kind=way.tags?.highway,width=roadWidth(kind);
+ const roadVertices=[],roadIndices=[];
  for(let i=1;i<points.length;i++){
   const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);if(len<.5)continue;
-  const nx=-dz/len*width/2,nz=dx/len*width/2;
-  const vertices=[p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz];
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();
-  const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh);
+  const nx=-dz/len*width/2,nz=dx/len*width/2,base=roadVertices.length/3;
+  roadVertices.push(p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz);
+  roadIndices.push(base,base+1,base+2,base,base+2,base+3);
   // Markings are limited to wider streets so narrow residential lanes stay uncluttered.
   if(width>=7){
    const angle=Math.atan2(dx,dz),dashLength=3.2,spacing=10;
@@ -49,6 +54,7 @@ function addRoad(THREE,group,way,material,markings){
    }
   }
  }
+ if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh)}
 }
 function addBuilding(THREE,group,way,index){
  const points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
