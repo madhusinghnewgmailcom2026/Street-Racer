@@ -20,3 +20,5 @@ button,canvas{
 #city-map-status{position:absolute;z-index:3;left:50%;top:64px;transform:translateX(-50%);padding:7px 11px;border-radius:9px;background:#101c28d9;border:1px solid #ffffff55;color:#fff;font-size:9px;font-weight:900;letter-spacing:1px;white-space:nowrap;pointer-events:none}
 #city-map-status.map-ready{color:#b9f5d2}
 #osm-attribution{position:absolute;z-index:2;right:7px;bottom:5px;padding:3px 6px;border-radius:4px;background:#101c28b8;color:#fff;font:9px system-ui;pointer-events:none}
+
+#camera-look-hint{position:absolute;z-index:3;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);padding:7px 12px;border:1px solid #ffffff65;border-radius:20px;background:#101c28b8;color:#e9f8ff;font:900 9px system-ui;letter-spacing:1px;white-space:nowrap;text-shadow:0 1px 4px #000;pointer-events:none;backdrop-filter:blur(6px)}
