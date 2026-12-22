@@ -40,7 +40,7 @@ function addBuilding(THREE,group,way,index){
  const height=Math.max(3,Number(way.tags?.height)|| (levels?levels*3.1:5+(index%5)*1.5));
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});
  // Shape XY becomes world XZ; extrusion depth becomes world height.
- geometry.rotateX(-Math.PI/2);geometry.translate(0,height,0);
+ geometry.rotateX(Math.PI/2);geometry.translate(0,height,0);
  const palette=[0xc9b99e,0xb8c2c2,0xd5d0c3,0xa99a87,0xc4c8bb];
  const material=new THREE.MeshStandardMaterial({color:palette[index%palette.length],roughness:.9});
  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
