@@ -261,7 +261,7 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  // Switch between 360-degree chase view and an in-car driver-seat view.
  const viewHeading=heading+cameraYaw;
  if(cameraMode==='driver'){
-  const driverPos=player.localToWorld(new THREE.Vector3(0,1.58,-.18));
+  const driverPos=player.localToWorld(new THREE.Vector3(-.48,1.55,.08));
   const driverLook=player.localToWorld(new THREE.Vector3(Math.sin(cameraYaw)*12,1.52+Math.sin(cameraPitch-.48)*5,-Math.cos(cameraYaw)*12));
   camera.position.lerp(driverPos,1-Math.exp(-9*dt));camera.lookAt(driverLook);
  }else{
