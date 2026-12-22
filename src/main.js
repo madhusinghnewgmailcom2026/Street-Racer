@@ -114,7 +114,7 @@ function spawnDamohTraffic(){
   const offset=(Math.random()<.5?-1:1)*Math.min(roadWidthForTraffic(route),2.2);
   const car=makeCar(trafficColors[i%trafficColors.length]);
   car.position.set(a.x+dx*progress+(-dz/len)*offset,0,a.z+dz*progress+(dx/len)*offset);
-  car.rotation.y=Math.atan2(-dx*direction,dz*direction);
+  car.rotation.y=Math.atan2(-dx*direction,-dz*direction);
   scene.add(car);
   traffic.push({mesh:car,route,segment,progress,direction,offset,speed:7+Math.random()*9,currentSpeed:7+Math.random()*9,phase:Math.random()*6.28});
  }
@@ -169,23 +169,24 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  // traffic follows streets and stops at red lights
  for(const t of traffic){const p=t.mesh.position;t.phase+=dt*.35;
   if(t.route){
-   let remaining=t.currentSpeed*dt*t.direction;
+   let remaining=t.currentSpeed*dt;
    let guard=0;
-   while(Math.abs(remaining)>0.0001&&guard++<4){
-    const nextIndex=t.segment+(remaining>=0?1:-1);
-    if(nextIndex<0||nextIndex>=t.route.length){t.direction*=-1;remaining*=-1;continue}
-    const a=t.route[t.segment],b=t.route[nextIndex],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
-    const segmentLength=len;
-    const step=Math.min(Math.abs(remaining),segmentLength*(remaining>=0?1-t.progress:t.progress));
-    t.progress+=Math.sign(remaining)*step/segmentLength;
-    remaining-=Math.sign(remaining)*step;
-    if(t.progress>=.9999){t.segment=nextIndex;t.progress=0}
-    else if(t.progress<=.0001){t.segment=nextIndex;t.progress=1}
+   while(remaining>0.0001&&guard++<5){
+    const a=t.route[t.segment],b=t.route[t.segment+1];
+    const len=Math.hypot(b.x-a.x,b.z-a.z)||1;
+    const available=(t.direction>0?1-t.progress:t.progress)*len;
+    const step=Math.min(remaining,available);
+    t.progress+=t.direction*step/len;
+    remaining-=step;
+    if(t.progress>=.9999&&t.direction>0){t.segment++;t.progress=0}
+    else if(t.progress<=.0001&&t.direction<0){t.segment--;t.progress=1}
+    if(t.segment>=t.route.length-1){t.direction=-1;t.segment=t.route.length-2;t.progress=1}
+    else if(t.segment<0){t.direction=1;t.segment=0;t.progress=0}
    }
    const next=t.route[Math.min(t.segment+1,t.route.length-1)],prev=t.route[t.segment];
    const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;
    const px=prev.x+dx*t.progress+(-dz/len)*t.offset,pz=prev.z+dz*t.progress+(dx/len)*t.offset;
-   t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,dz*t.direction);
+   t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
   }
   const p=t.mesh.position;
   t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
