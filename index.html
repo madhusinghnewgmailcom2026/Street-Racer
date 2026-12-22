@@ -1,11 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#050913"><title>Street Racer X</title></head>
-<body><div id="app">
-<canvas id="game"></canvas>
-<div class="top"><div class="stat"><small>SCORE</small><b id="score">0</b></div><div class="brand">STREET RACER <span>X</span><small>3D HIGHWAY RUSH</small></div><div class="stat right"><small>BEST</small><b id="best">0</b></div></div>
-<div class="nitro"><label>NITRO</label><div><i id="nitroFill"></i></div></div>
-<div id="toast"></div><button id="sound" aria-label="Sound">🔊</button>
-<div class="controls"><button id="left" class="steer">◀</button><button id="boost">⚡<small>NITRO</small></button><button id="right" class="steer">▶</button></div>
-<section id="menu" class="screen"><div class="panel"><div class="carIcon">🏎️</div><p class="eyebrow">MOBILE ARCADE RACING</p><h1>STREET RACER <em>X</em></h1><p class="desc">Own the highway. Dodge traffic. Hit the nitro.</p><div class="menuStats"><div><b id="menuBest">0</b><small>BEST SCORE</small></div><div><b>3D</b><small>CHASE CAM</small></div><div><b>∞</b><small>ENDLESS</small></div></div><button id="start">START RACE</button><p class="help">Tap ◀ ▶ to change lanes · Hold NITRO to boost</p></div></section>
-<section id="gameover" class="screen hidden"><div class="panel"><div class="carIcon">💥</div><p class="eyebrow">RACE FINISHED</p><h1>WIPEOUT <em>!</em></h1><p class="desc">One more run. Beat your record.</p><div class="menuStats"><div><b id="finalScore">0</b><small>SCORE</small></div><div><b id="finalBest">0</b><small>BEST</small></div></div><button id="restart">RACE AGAIN</button></div></section>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#8fb9d4"><title>Street Racer X — Open World</title></head>
+<body><div id="app"><canvas id="game"></canvas>
+<div class="hud"><div class="brand">STREET RACER <b>X</b><small>OPEN WORLD DRIVE</small></div><div class="readouts"><div><strong id="speed">0</strong><small>KM/H</small></div><div><strong id="gear">N</strong><small>GEAR</small></div><div><strong id="distance">0.00 km</strong><small>DISTANCE</small></div></div></div>
+<div id="toast"></div>
+<div class="controls"><div class="steering"><button id="left">◀</button><button id="right">▶</button></div><div class="pedals"><button id="up">▲<small>ACCELERATE</small></button><button id="down">▼<small>BRAKE / REVERSE</small></button></div></div>
+<section id="menu" class="screen"><div class="panel"><p class="eyebrow">FREE ROAM • CITY DRIVE</p><h1>OPEN WORLD <em>DRIVING</em></h1><p>Explore the city. Drive freely. Find your own route.</p><div class="legend">◀ ▶ STEER &nbsp; • &nbsp; ▲ ACCELERATE &nbsp; • &nbsp; ▼ BRAKE / REVERSE</div><button id="start">START DRIVING</button></div></section>
 </div><script type="module" src="/src/main.js"></script></body></html>
