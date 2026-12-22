@@ -129,7 +129,7 @@ const startButton=$('start');
 const menuElement=$('menu');
 // Use native click/touch handlers as well as pointer events for mobile browsers/WebViews.
 window.__streetRacerStart=start;
-startButton.onclick=start;
+
 startButton.ontouchend=start;
 startButton.addEventListener('pointerup',start,{passive:false});
 menuElement.addEventListener('click',event=>{
