@@ -135,7 +135,70 @@ function honk(){
 }
 $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
 
-const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
+
+// First selectable hero vehicle: a detailed, procedural Creta-inspired compact SUV.
+// This is an original in-game approximation, not an official/licensed Hyundai 3D asset.
+function makeHyundaiCreta(){
+ const g=new THREE.Group();
+ const paint=mat(0x173b67,.62,.24),dark=mat(0x111820,.18,.42),trim=mat(0x252d32,.25,.55);
+ const chrome=mat(0xb7c3c9,.82,.22),glassMat=new THREE.MeshStandardMaterial({color:0x172f40,metalness:.32,roughness:.16,transparent:true,opacity:.76});
+ const lampMat=new THREE.MeshStandardMaterial({color:0xeaf8ff,emissive:0x9bcfff,emissiveIntensity:1.5,roughness:.18});
+ const redLamp=new THREE.MeshStandardMaterial({color:0xa71920,emissive:0x58080b,emissiveIntensity:.65});
+ function part(geo,material,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
+ // Sculpted lower body, bonnet and raised SUV cabin.
+ part(new THREE.BoxGeometry(2.02,.66,4.28),paint,0,.82,0);
+ part(new THREE.BoxGeometry(1.94,.2,1.18),paint,0,1.2,-1.48);
+ part(new THREE.BoxGeometry(1.94,.22,1.12),paint,0,1.18,1.48);
+ part(new THREE.BoxGeometry(1.78,.78,2.22),paint,0,1.48,.12);
+ part(new THREE.BoxGeometry(1.66,.12,1.72),dark,0,1.91,.12);
+ // Panoramic dark window panels and windshield/rear glass.
+ part(new THREE.BoxGeometry(1.68,.56,1.78),glassMat,0,1.52,.12);
+ part(new THREE.BoxGeometry(1.72,.58,.08),glassMat,0,1.53,-1.02,-.18);
+ part(new THREE.BoxGeometry(1.72,.55,.08),glassMat,0,1.52,1.23,.18);
+ // Strong pillars and roof rails.
+ for(const x of [-.84,.84]){
+  for(const z of [-.94,.05,1.05])part(new THREE.BoxGeometry(.075,.66,.09),dark,x,1.55,z);
+  part(new THREE.BoxGeometry(.07,.07,1.42),chrome,x*1.02,2.01,.12);
+ }
+ // Front grille, parametric vertical grille slats, bumper and split LED lighting.
+ part(new THREE.BoxGeometry(1.18,.43,.12),dark,0,.91,-2.17);
+ part(new THREE.BoxGeometry(1.32,.08,.1),chrome,0,1.13,-2.23);
+ for(let x=-.48;x<=.49;x+=.16)part(new THREE.BoxGeometry(.035,.34,.045),chrome,x,.91,-2.245);
+ part(new THREE.BoxGeometry(1.82,.2,.18),trim,0,.58,-2.13);
+ for(const x of [-.72,.72]){
+  part(new THREE.BoxGeometry(.43,.12,.12),lampMat,x,1.22,-2.19);
+  part(new THREE.BoxGeometry(.28,.13,.12),lampMat,x,.99,-2.2);
+  part(new THREE.BoxGeometry(.34,.22,.12),dark,x,.72,-2.15);
+  part(new THREE.BoxGeometry(.34,.16,.12),redLamp,x,.92,2.16);
+  part(new THREE.BoxGeometry(.22,.09,.12),lampMat,x,.91,2.18);
+  // Wheel-arch cladding and side mirrors.
+  part(new THREE.BoxGeometry(.22,.58,.14),trim,x*1.03,.72,-1.42);
+  part(new THREE.BoxGeometry(.22,.58,.14),trim,x*1.03,.72,1.42);
+  const mirror=part(new THREE.BoxGeometry(.22,.16,.28),dark,x*1.1,1.55,-.76);
+  mirror.rotation.y=x<0?-.12:.12;
+ }
+ // Side lower cladding, door handles and front/rear bumpers.
+ for(const x of [-1.02,1.02]){
+  part(new THREE.BoxGeometry(.07,.22,2.1),trim,x,.55,.08);
+  for(const z of [-.65,.55])part(new THREE.BoxGeometry(.045,.055,.23),chrome,x*1.01,1.24,z);
+ }
+ part(new THREE.BoxGeometry(1.88,.2,.16),trim,0,.55,2.12);
+ // Four alloy wheels with steering pivots on the front axle.
+ const wheels=[],frontWheels=[];
+ for(const x of [-1.04,1.04])for(const z of [-1.4,1.4]){
+  const pivot=new THREE.Group();pivot.position.set(x,.48,z);g.add(pivot);
+  const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.27,24),dark);tyre.rotation.z=Math.PI/2;tyre.castShadow=true;pivot.add(tyre);
+  const alloy=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.285,20),chrome);alloy.rotation.z=Math.PI/2;pivot.add(alloy);
+  for(let n=0;n<5;n++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.045,.36),chrome);spoke.position.y=Math.cos(n*Math.PI*2/5)*.13;spoke.position.z=Math.sin(n*Math.PI*2/5)*.13;spoke.rotation.x=n*Math.PI*2/5;pivot.add(spoke)}
+  wheels.push(pivot);if(z<0)frontWheels.push(pivot);
+ }
+ // Small front emblem, rear roof spoiler and high-mounted brake light.
+ part(new THREE.BoxGeometry(.22,.1,.035),chrome,0,1.05,-2.26);
+ part(new THREE.BoxGeometry(1.18,.09,.28),dark,0,1.95,1.23);
+ g.userData={wheels,frontWheels,tailLights:[]};
+ return g;
+}
+const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
 // Simple visible cockpit details for the driver-seat camera.
 const cockpit=new THREE.Group();player.add(cockpit);
 const dash=new THREE.Mesh(new THREE.BoxGeometry(1.72,.22,.48),mat(0x18232b,.25,.55));dash.position.set(0,1.05,-1.02);cockpit.add(dash);
