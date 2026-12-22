@@ -88,7 +88,8 @@ function makeCar(color=0x167ac0,player=false){
  const g=new THREE.Group(), bodyMat=mat(color,.55,.27);
  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.35),bodyMat);body.position.y=.85;body.castShadow=true;g.add(body);
  const hood=new THREE.Mesh(new THREE.BoxGeometry(1.9,.22,1.2),bodyMat);hood.position.set(0,1.18,-1.35);g.add(hood);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.78,2.05),glass);cabin.position.set(0,1.48,.25);g.add(cabin);
+ const cabinMat=player?new THREE.MeshStandardMaterial({color:0x243e50,metalness:.3,roughness:.22,transparent:true,opacity:.22,depthWrite:false}):glass;
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.78,2.05),cabinMat);cabin.position.set(0,1.48,.25);g.add(cabin);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.42,.12,1.5),mat(0x1b303c,.2,.3));roof.position.set(0,1.89,.25);g.add(roof);
  const wheelMat=mat(0x111315,.05,.9),rim=mat(0x9ca7aa,.75,.3),wheels=[],frontWheels=[],tailLights=[];
  for(let x of [-1.04,1.04])for(let z of [-1.4,1.4]){let pivot=new THREE.Group();pivot.position.set(x,.48,z);g.add(pivot);let wh=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,20),wheelMat);wh.rotation.z=Math.PI/2;wh.castShadow=true;pivot.add(wh);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.25,16),rim);hub.rotation.z=Math.PI/2;pivot.add(hub);wheels.push(pivot);if(z<0)frontWheels.push(pivot)}
@@ -135,6 +136,15 @@ function honk(){
 $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
 
 const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
+// Simple visible cockpit details for the driver-seat camera.
+const cockpit=new THREE.Group();player.add(cockpit);
+const dash=new THREE.Mesh(new THREE.BoxGeometry(1.72,.22,.48),mat(0x18232b,.25,.55));dash.position.set(0,1.05,-1.02);cockpit.add(dash);
+const wheel=new THREE.Mesh(new THREE.TorusGeometry(.29,.045,9,28),mat(0x111820,.25,.45));wheel.position.set(-.48,1.25,-.72);cockpit.add(wheel);
+const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.09,16),mat(0x89949a,.65,.35));wheelHub.rotation.x=Math.PI/2;wheelHub.position.set(-.48,1.25,-.72);cockpit.add(wheelHub);
+const gauge=new THREE.Mesh(new THREE.BoxGeometry(.42,.13,.035),mat(0x07131d,.1,.25));gauge.position.set(.12,1.19,-.78);cockpit.add(gauge);
+let cameraMode='chase';
+const cameraModeButton=document.createElement('button');cameraModeButton.id='camera-mode-toggle';cameraModeButton.type='button';cameraModeButton.textContent='DRIVER VIEW';cameraModeButton.setAttribute('aria-label','Switch camera view');document.body.appendChild(cameraModeButton);
+cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
  if(traffic.length||!damohMapState.roadNetwork.length)return;
@@ -248,12 +258,18 @@ function loop(){try{if(!started)return;const dt=Math.min(clock.getDelta(),.04);
   t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
   const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
  }
- // Orbit camera: swipe any direction to look freely around the moving car.
+ // Switch between 360-degree chase view and an in-car driver-seat view.
  const viewHeading=heading+cameraYaw;
- const orbitRadius=15,horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
- const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
- const desired=player.position.clone().add(behind);desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/900,.045);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
- const look=player.position.clone().add(new THREE.Vector3(Math.sin(viewHeading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(viewHeading)*8));camera.lookAt(look);
+ if(cameraMode==='driver'){
+  const driverPos=player.localToWorld(new THREE.Vector3(0,1.58,-.18));
+  const driverLook=player.localToWorld(new THREE.Vector3(Math.sin(cameraYaw)*12,1.52+Math.sin(cameraPitch-.48)*5,-Math.cos(cameraYaw)*12));
+  camera.position.lerp(driverPos,1-Math.exp(-9*dt));camera.lookAt(driverLook);
+ }else{
+  const orbitRadius=15,horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
+  const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
+  const desired=player.position.clone().add(behind);desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/900,.045);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
+  const look=player.position.clone().add(new THREE.Vector3(Math.sin(viewHeading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(viewHeading)*8));camera.lookAt(look);
+ }
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(42+Math.abs(speed)*2.15,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(Math.abs(speed)/55,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':speed<1?'N':Math.min(5,Math.floor(speed/9)+1);
