@@ -90,7 +90,7 @@ $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
 const player=makeCar(0x167ee7,true);player.position.set(0,0,0);scene.add(player);
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 for(let i=0;i<24;i++){let car=makeCar(trafficColors[i%trafficColors.length]);let axis=i%2?'x':'z', lane=i%4<2?-4:4, pos=(Math.random()-.5)*700;car.position.set(axis==='x'?pos:lane,0,axis==='z'?pos:lane);car.rotation.y=axis==='x'?Math.PI/2:0;scene.add(car);traffic.push({mesh:car,axis,lane,speed:8+Math.random()*13,phase:Math.random()*6.28})}
-const keys={};let steer=0,speed=0,heading=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0;
+const keys={};let steer=0,speed=0,heading=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
 function start(){started=true;$('menu').classList.add('hidden');startEngineAudio();if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();clock.getDelta();requestAnimationFrame(loop)}
 function setKey(k,v){keys[k]=v}
@@ -106,7 +106,7 @@ function loop(){if(!started)return;const dt=Math.min(clock.getDelta(),.04);
  const accelerating=forward?1:0, braking=back?1:0;
  speed=THREE.MathUtils.damp(speed,accelerating?42:braking?-8:0,accelerating?1.35:braking?3.5:0.7,dt);
  if(Math.abs(speed)>1){const turn=(right?1:0)-(left?1:0);heading+=turn*dt*(.85+Math.abs(speed)/45)*Math.sign(speed); }
- player.rotation.y=heading;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=((right?1:0)-(left?1:0))*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
+ const steeringInput=(right?1:0)-(left?1:0);\n const rollTarget=-steeringInput*Math.min(Math.abs(speed)/42,1)*.075;\n const pitchTarget=braking?.035:accelerating?-.018:0;\n bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);\n suspensionPhase+=dt*(5+Math.abs(speed)*.22);\n player.rotation.y=heading;player.rotation.z=bodyRoll;player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(Math.abs(speed)/42,.65)*.006;player.position.y= Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.025*Math.min(Math.abs(speed)/35,1):0;player.userData.wheels.forEach(w=>w.rotation.x-=speed*dt/.43);player.userData.frontWheels.forEach(w=>w.rotation.y=((right?1:0)-(left?1:0))*.38);player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});player.position.x+=Math.sin(heading)*speed*dt;player.position.z-=Math.cos(heading)*speed*dt;distance+=Math.abs(speed)*dt;
  // Soft road-edge guidance on the city grid
  const nearestX=Math.round(player.position.x/90)*90,nearestZ=Math.round(player.position.z/90)*90;
  const dx=Math.abs(player.position.x-nearestX),dz=Math.abs(player.position.z-nearestZ);
