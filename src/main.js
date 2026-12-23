@@ -834,7 +834,7 @@ function setVehicleProfile(kind){
 }
 function exitCurrentVehicle(){
  if(vehicleTransition||onFoot||!player)return;
- vehicleTransition=true;vehicleState='EXITING_VEHICLE';
+ vehicleTransition=true;vehicleState='EXITING_VEHICLE';humanStateMachine.transition('exiting-vehicle');
  walkCameraSafeDistance=Infinity;walkCameraRaycastFrame=0;vehicleCameraSafeDistance=Infinity;vehicleCameraRaycastFrame=0;
  speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;resetWalkStick();
  const mesh=player,kind=activeVehicleKind,origin=worldPosition(mesh);
@@ -869,7 +869,7 @@ function exitCurrentVehicle(){
  // Last-resort safe-side placement if every sampled direction is obstructed.
  if(!chosen)chosen={x:origin.x+right.x*(base+3.5),z:origin.z+right.z*(base+3.5)};
  walkCharacter.position.set(chosen.x,0,chosen.z);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
- onFoot=true;vehicleState='ON_FOOT';walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
+ onFoot=true;vehicleState='ON_FOOT';humanStateMachine.transition('idle');walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
  interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • 360° LOOK';walkCameraYaw=walkHeading;cameraPitch=.32;
  if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
  clearAllInputs();
@@ -879,7 +879,7 @@ function exitCurrentVehicle(){
 }
 function enterNearbyVehicle(){
  if(vehicleTransition||!onFoot||!nearbyVehicle)return;
- vehicleTransition=true;vehicleState='ENTERING_VEHICLE';
+ vehicleTransition=true;vehicleState='ENTERING_VEHICLE';humanStateMachine.transition('entering-vehicle');
  walkCameraSafeDistance=Infinity;walkCameraRaycastFrame=0;vehicleCameraSafeDistance=Infinity;vehicleCameraRaycastFrame=0;
  const v=nearbyVehicle,mesh=v.mesh;clearAllInputs();
  const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
@@ -896,7 +896,7 @@ function enterNearbyVehicle(){
  // the exit transition will move them to a clear roadside dismount point.
  const seatOffset=v.kind==='bus'?new THREE.Vector3(-.62,0,-1.15):v.kind==='auto'?new THREE.Vector3(-.22,0,.12):v.kind==='bike'?new THREE.Vector3(0,.12,.08):new THREE.Vector3(-.48,0,.08);
  walkCharacter.position.copy(player.localToWorld(seatOffset));walkCharacter.rotation.y=-heading;
- onFoot=false;vehicleState='DRIVING';setWalkSpeedMode(0);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
+ onFoot=false;vehicleState='DRIVING';humanStateMachine.transition('driving');setWalkSpeedMode(0);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
 }
@@ -966,8 +966,8 @@ function resolveWalkCollision(x,z,ignoreVehicle=null){
 }
 let walkCycle=0;
 const humanStateMachine=new HumanCharacterStateMachine();
-const walkGroundRaycaster=new THREE.Raycaster();
-const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3(0,-1,0);
+const walkGroundRaycaster=new THREE.Raycaster(),walkCeilingRaycaster=new THREE.Raycaster();
+const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3(0,-1,0),walkCeilingOrigin=new THREE.Vector3(),walkCeilingUp=new THREE.Vector3(0,1,0);
 const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);
 function sampleWalkGround(x,z){
  walkGroundOrigin.set(x,4,z);
@@ -1102,6 +1102,7 @@ function updateStreetWalk(dt){
  if(keys[' ']||walkJumpRequested){keys[' ']=false;walkJumpRequested=false;}
  const groundY=sampleWalkGround(walkCharacter.position.x,walkCharacter.position.z);
  if(walkCharacter.userData.walkJumping){
+  if(walkCharacter.userData.walkVerticalVelocity>0){walkCeilingOrigin.set(walkCharacter.position.x,walkCharacter.position.y+1.92,walkCharacter.position.z);walkCeilingRaycaster.set(walkCeilingOrigin,walkCeilingUp);walkCeilingRaycaster.far=.24;const ceilingHits=walkCeilingRaycaster.intersectObjects(scene.children,true);if(ceilingHits.some(hit=>{let node=hit.object;while(node){if(node===walkCharacter)return false;node=node.parent;}return hit.distance<.24;}))walkCharacter.userData.walkVerticalVelocity=0;}
   walkCharacter.userData.walkVerticalVelocity-=14.5*dt;
   walkCharacter.position.y+=walkCharacter.userData.walkVerticalVelocity*dt;
   if(walkCharacter.position.y<=groundY){walkCharacter.position.y=groundY;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false;walkCharacter.userData.walkLandingTimer=.22}
@@ -1122,7 +1123,7 @@ function updateStreetWalk(dt){
  }
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
- const postureCameraHeight=posture==='prone'?.48:posture==='crouching'?.98:capsuleForPosture('standing').eyeHeight;
+ const postureCameraHeight=capsuleForPosture(posture).eyeHeight;
  walkCameraPitchCurrent=THREE.MathUtils.damp(walkCameraPitchCurrent,cameraPitch,8,dt);
  const smoothedPitch=walkCameraPitchCurrent;
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,postureCameraHeight,0));
