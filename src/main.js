@@ -1334,6 +1334,23 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
    $('toast').textContent='VEHICLE IMPACT';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
   }else if(dist>5){t.lastHit=false}
  }
+ // Resolve low-speed contact as well as the high-speed impact handled above.
+ // This keeps the player car from ghosting through traffic while manoeuvring.
+ const movingVehicleRadius=activeVehicleKind==='bus'?3.0:activeVehicleKind==='bike'?.9:activeVehicleKind==='auto'?1.15:1.48;
+ for(const t of traffic){
+  if(t.driven)continue;
+  const dx=player.position.x-t.mesh.position.x,dz=player.position.z-t.mesh.position.z,d=Math.hypot(dx,dz),minDistance=movingVehicleRadius+1.48;
+  if(d>=minDistance)continue;
+  const nx=d>.001?dx/d:Math.cos(t.mesh.rotation.y||0),nz=d>.001?dz/d:Math.sin(t.mesh.rotation.y||0);
+  player.position.x=t.mesh.position.x+nx*minDistance;player.position.z=t.mesh.position.z+nz*minDistance;
+  if(!t.lastHit){
+   const impact=Math.abs(speed);
+   if(impact>1.2){speed*=.55;lateralVelocity+=Math.sign(nx*Math.cos(heading)+nz*Math.sin(heading)||1)*Math.min(2,impact*.12);yawRate*=.55;collisions++;}
+   else{speed=0;lateralVelocity*=.2;yawRate*=.35;}
+   t.lastHit=true;
+   $('toast').textContent='VEHICLE IMPACT';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
+  }
+ }
  // Switch between 360-degree chase view and an in-car driver-seat view.
  const viewHeading=heading+cameraYaw;
  if(cameraMode==='driver'&&player===heroVehicle){
