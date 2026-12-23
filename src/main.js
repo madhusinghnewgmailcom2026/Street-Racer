@@ -482,7 +482,7 @@ walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.point
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
 const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
-const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();keys[' ']=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId){keys[' ']=false;jumpPointer=null}});
+const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
  const pillarMat=mat(0xd8d0bd,.05,.8),signMat=mat(0x176b79,.1,.55),glowMat=new THREE.MeshBasicMaterial({color:0x62edff});
@@ -1032,8 +1032,10 @@ function updateStreetWalk(dt){
   if(!movingNow){rig.torso.rotation.x=THREE.MathUtils.damp(rig.torso.rotation.x,Math.sin(performance.now()*.0018)*.012,3,dt);rig.arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,7,dt);a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,0,7,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,7,dt)});rig.legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt);l.foot.rotation.x=THREE.MathUtils.damp(l.foot.rotation.x,0,8,dt)})}
   }
  }
- // Space gives a short, gravity-driven jump with a soft landing.
- if(keys[' ']&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;keys[' ']=false}
+ // Queue a tap until the next simulation frame so very short touch presses
+ // are not lost between pointerdown and pointerup.
+ if((keys[' ']||walkJumpRequested)&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;}
+ if(keys[' ']||walkJumpRequested){keys[' ']=false;walkJumpRequested=false;}
  if(walkCharacter.userData.walkJumping){
   walkCharacter.userData.walkVerticalVelocity-=14.5*dt;
   walkCharacter.position.y+=walkCharacter.userData.walkVerticalVelocity*dt;
@@ -1121,7 +1123,7 @@ function setKey(k,v,source='keyboard'){
 function clearAllInputs(){
  keyboardSources.clear();keyPointerSources.clear();
  for(const key of Object.keys(keys))keys[key]=false;
- resetWalkStick();
+ walkJumpRequested=false;resetWalkStick();
 }
 for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']]){
  const el=$(id),activePointers=new Set();
@@ -1130,7 +1132,7 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
 }
 addEventListener('keydown',e=>{
  if(started&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
- if(e.code==='Space'){if(!e.repeat){if(onFoot)keys[' ']=true;else setKey('Space',true);}}
+ if(e.code==='Space'){if(!e.repeat){if(onFoot)walkJumpRequested=true;else setKey('Space',true);}}
  else setKey(e.key,true);
  if(!e.repeat&&e.key==='Enter'&&!started)start();
  if(!e.repeat&&e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}
