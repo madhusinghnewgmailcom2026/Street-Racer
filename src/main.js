@@ -774,7 +774,22 @@ function vehicleCandidates(){
  return out;
 }
 function worldPosition(mesh){const p=new THREE.Vector3();mesh.getWorldPosition(p);return p;}
-function nearestVehicleTo(x,z,maxDistance=7){let best=null,bestD=maxDistance;for(const v of vehicleCandidates()){const p=worldPosition(v.mesh),d=Math.hypot(p.x-x,p.z-z);if(d<bestD){bestD=d;best={...v,distance:d,world:p};}}return best;}
+const nearestVehiclePosition=new THREE.Vector3(),walkCollisionVehiclePosition=new THREE.Vector3();
+function nearestVehicleTo(x,z,maxDistance=7){
+ let best=null,bestD=maxDistance;
+ const consider=(mesh,kind,name,extra)=>{
+  if(!mesh||!mesh.visible)return;
+  mesh.getWorldPosition(nearestVehiclePosition);
+  const d=Math.hypot(nearestVehiclePosition.x-x,nearestVehiclePosition.z-z);
+  if(d<bestD){bestD=d;best={mesh,kind,name,distance:d,...extra};}
+ };
+ for(const t of traffic)if(!t.driven)consider(t.mesh,'car','City Car',{trafficRef:t});
+ for(const v of drivableBuses)if(!v.driven)consider(v.mesh,'bus',v.moving?'Moving Bus':'Parked Bus',{busRef:v});
+ for(const v of drivableAutos)if(!v.driven)consider(v.mesh,'auto','Auto Rickshaw',{vehicleRef:v});
+ for(const v of drivableBikes)if(!v.driven)consider(v.mesh,'bike','Motorcycle',{vehicleRef:v});
+ for(const v of parkedVehicles)consider(v.mesh,v.kind,v.name,{});
+ return best;
+}
 function setVehicleProfile(kind){
  activeVehicleKind=kind;
  const profile=kind==='bus'?{mass:9000,yawInertia:18000,wheelbase:5.8,frontAxle:2.4,rearAxle:3.4,track:2.25,cgHeight:1.05,frontCorneringPerWheel:72000,rearCorneringPerWheel:76000,tyreMu:.68,drag:.9,rollingResistance:900,springRate:90000,maxSpeed:24,accel:3.25,brake:6.2,reverse:3.5}:kind==='auto'?{mass:720,yawInertia:820,wheelbase:2.05,frontAxle:.95,rearAxle:1.1,track:1.28,cgHeight:.78,frontCorneringPerWheel:15000,rearCorneringPerWheel:16000,tyreMu:.78,drag:.34,rollingResistance:85,springRate:15000,maxSpeed:18,accel:4.7,brake:7.2,reverse:4.5}:kind==='bike'?{mass:185,yawInertia:190,wheelbase:1.34,frontAxle:.67,rearAxle:.67,track:.72,cgHeight:.72,frontCorneringPerWheel:9500,rearCorneringPerWheel:10500,tyreMu:.9,drag:.28,rollingResistance:38,springRate:9500,maxSpeed:34,accel:5.8,brake:8,reverse:3.5}:{mass:1450,yawInertia:2500,wheelbase:2.65,frontAxle:1.12,rearAxle:1.53,track:1.82,cgHeight:.52,frontCorneringPerWheel:35000,rearCorneringPerWheel:37000,tyreMu:.88,drag:.4,rollingResistance:165,springRate:23500,maxSpeed:43,accel:6.4,brake:8.5,reverse:7};
@@ -857,18 +872,22 @@ function resolveWalkCollision(x,z,ignoreVehicle=null){
  }
  // Pedestrians must collide with parked and moving traffic too. Ignore the
  // vehicle currently being exited while searching for a safe dismount position.
- for(const vehicle of vehicleCandidates()){
-  const mesh=vehicle.mesh;
-  if(!mesh||mesh===ignoreVehicle||!mesh.visible)continue;
-  const p=worldPosition(mesh);
-  const vehicleRadius=vehicle.kind==='bus'?3.15:vehicle.kind==='bike'?.82:vehicle.kind==='auto'?1.12:1.48;
-  const minDistance=radius+vehicleRadius,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
-  if(d<minDistance){
-   const fallbackX=Math.cos(mesh.rotation.y||0),fallbackZ=Math.sin(mesh.rotation.y||0);
-   const nx=d>.001?dx/d:fallbackX,nz=d>.001?dz/d:fallbackZ;
-   return {x:p.x+nx*minDistance,z:p.z+nz*minDistance,blocked:true};
-  }
- }
+ const testVehicle=(mesh,kind)=>{
+  if(!mesh||mesh===ignoreVehicle||!mesh.visible)return null;
+  mesh.getWorldPosition(walkCollisionVehiclePosition);
+  const px=walkCollisionVehiclePosition.x,pz=walkCollisionVehiclePosition.z;
+  const vehicleRadius=kind==='bus'?3.15:kind==='bike'?.82:kind==='auto'?1.12:1.48;
+  const minDistance=radius+vehicleRadius,dx=x-px,dz=z-pz,d=Math.hypot(dx,dz);
+  if(d>=minDistance)return null;
+  const fallbackX=Math.cos(mesh.rotation.y||0),fallbackZ=Math.sin(mesh.rotation.y||0);
+  const nx=d>.001?dx/d:fallbackX,nz=d>.001?dz/d:fallbackZ;
+  return {x:px+nx*minDistance,z:pz+nz*minDistance,blocked:true};
+ };
+ for(const t of traffic)if(!t.driven){const hit=testVehicle(t.mesh,'car');if(hit)return hit;}
+ for(const v of drivableBuses)if(!v.driven){const hit=testVehicle(v.mesh,'bus');if(hit)return hit;}
+ for(const v of drivableAutos)if(!v.driven){const hit=testVehicle(v.mesh,'auto');if(hit)return hit;}
+ for(const v of drivableBikes)if(!v.driven){const hit=testVehicle(v.mesh,'bike');if(hit)return hit;}
+ for(const v of parkedVehicles){const hit=testVehicle(v.mesh,v.kind);if(hit)return hit;}
  return {x,z,blocked:false};
 }
 let walkCycle=0;
