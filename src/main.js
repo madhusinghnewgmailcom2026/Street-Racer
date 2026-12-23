@@ -770,6 +770,8 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
 const proceduralHumanoid=createProceduralHumanoid(THREE);
 walkCharacter.add(proceduralHumanoid);
 walkCharacter.userData.walkProceduralHumanoid=proceduralHumanoid;
+walkCharacter.userData.walkSlopeNormal=new THREE.Vector3(0,1,0);
+walkCharacter.userData.walkGroundY=0;
 walkCharacter.userData.walkFallback.visible=false;
 // Load a high-detail, PBR-textured human with a real skinned rig and walk/run clips.
 // The procedural character remains as an offline/error fallback.
@@ -969,7 +971,7 @@ function sampleWalkGround(x,z){
  walkGroundTargets.length=0;walkGroundTargets.push(ground,roadGroup);
  walkGroundRaycaster.set(walkGroundOrigin,walkGroundDown);walkGroundRaycaster.far=8;
  const hits=walkGroundRaycaster.intersectObjects(walkGroundTargets,true);
- if(hits.length){walkGroundNormal.copy(hits[0].face?.normal||new THREE.Vector3(0,1,0)).transformDirection(hits[0].object.matrixWorld);return Math.max(-.18,hits[0].point.y);}
+ if(hits.length){if(hits[0].face)walkGroundNormal.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld);else walkGroundNormal.set(0,1,0);return Math.max(-.18,hits[0].point.y);}
  walkGroundNormal.set(0,1,0);return -.18;
 }
 function updateStreetWalk(dt){
