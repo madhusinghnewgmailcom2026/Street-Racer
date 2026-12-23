@@ -49,8 +49,12 @@ export function buildDamohBusStand(scene, THREE) {
  for(let b=0;b<5;b++){const x=-48+b*24;box(roof,x,5.25,-13,22,.45,14);
   for(const dx of [-9.5,9.5])for(const z of [-18,-7])box(steel,x+dx,2.65,z,.3,5.2,.3);
   box(blue,x,4.75,-6.1,21,.42,.25);box(yellow,x,4.68,-5.92,20,.08,.08);
+  // Corrugated temporary roof ribs and destination board for each bay.
+  for(let rib=-9;rib<=9;rib+=1.5)box(steel,x+rib,5.52,-13,.055,.08,13);
   box(blue,x,3.75,-5.85,2.3,1.1,.2);
   const c=document.createElement('canvas');c.width=128;c.height=128;const q=c.getContext('2d');q.fillStyle='#124e78';q.fillRect(0,0,128,128);q.fillStyle='#fff';q.font='bold 84px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(String(b+1),64,68);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const n=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:t}));n.position.set(x,3.75,-5.72);root.add(n);
+  const destinations=['SAGAR • JABALPUR','BHOPAL • INDORE','CHHATARPUR • PANNA','KATNI • TIKAMGARH','LOCAL • VILLAGE ROUTES'];
+  const dc=document.createElement('canvas');dc.width=500;dc.height=90;const dq=dc.getContext('2d');dq.fillStyle='#173f57';dq.fillRect(0,0,500,90);dq.fillStyle='#fff';dq.font='bold 30px Arial';dq.textAlign='center';dq.textBaseline='middle';dq.fillText(destinations[b],250,48);const dtex=new THREE.CanvasTexture(dc);dtex.colorSpace=THREE.SRGBColorSpace;const dp=new THREE.Mesh(new THREE.PlaneGeometry(8.5,1.5),new THREE.MeshBasicMaterial({map:dtex}));dp.position.set(x,4.25,-5.66);root.add(dp);
   for(let s=0;s<3;s++){const z=-18+s*4;box(seat,x,1,z,5,.25,.7);box(seat,x,1.55,z+.28,5,.85,.18);for(const dx of [-2.3,2.3])box(steel,x+dx,.55,z,.12,.85,.12)}
   box(yellow,x,.12,-1,20,.035,.16);
  }
@@ -121,7 +125,7 @@ export function buildDamohBusStand(scene, THREE) {
   if(v.pathDistance<=0){v.pathDistance=0;v.direction=1}
   let d=v.pathDistance,index=0;while(index<pathLengths.length-1&&d>pathLengths[index]){d-=pathLengths[index];index++}
   const a=busPath[index],b=busPath[index+1],t=Math.max(0,Math.min(1,d/pathLengths[index]));const dx=b[0]-a[0],dz=b[1]-a[1];
-  v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz);
+  v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz)+(v.direction<0?Math.PI:0);
   for(const wheel of v.mesh.userData.wheels||[])wheel.rotation.x+=v.direction*v.speed*dt/.58;
  }}
  scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:0},update,origin};
