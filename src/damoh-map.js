@@ -119,11 +119,46 @@ function addPlaceModel(THREE,group,point){
  const sign=new THREE.MeshStandardMaterial({color:0x176b79,roughness:.7});
  const name=String(point.name||'').toLowerCase();
  if(point.kind==='landmark'&&(name.includes('ghanta')||name.includes('clock'))){
-  put(new THREE.BoxGeometry(5.4,1.2,5.4),stone,0,.6,0);
-  put(new THREE.BoxGeometry(3.7,10,3.7),cream,0,6.2,0);
-  put(new THREE.BoxGeometry(4.5,.55,4.5),roof,0,11.5,0);
-  put(new THREE.ConeGeometry(2.1,3,4),roof,0,13.2,0,Math.PI/4);
-  for(let side=0;side<4;side++){const a=side*Math.PI/2;const face=put(new THREE.CircleGeometry(.72,24),dark,Math.sin(a)*1.88,8.3,Math.cos(a)*1.88,a);face.material=new THREE.MeshStandardMaterial({color:0xf0e8cf,roughness:.6});}
+  // Damoh's recognizable pale pink/cream circular clock tower: open arched ground floor,
+  // rounded clock drum, four clock faces and a projecting railed balcony.
+  const pink=new THREE.MeshStandardMaterial({color:0xd9aaa0,roughness:.88});
+  const pale=new THREE.MeshStandardMaterial({color:0xe8d9c5,roughness:.84});
+  const clockFace=new THREE.MeshStandardMaterial({color:0xf4ead6,roughness:.58});
+  const iron=new THREE.MeshStandardMaterial({color:0x343b3a,metalness:.48,roughness:.48});
+  put(new THREE.CylinderGeometry(2.7,2.9,1.15,12),stone,0,.58,0);
+  put(new THREE.CylinderGeometry(2.25,2.45,1.9,12),pink,0,2.05,0);
+  // Four open arch bays at street level with substantial corner piers.
+  for(let side=0;side<4;side++){
+   const a=side*Math.PI/2,x=Math.sin(a)*1.62,z=Math.cos(a)*1.62;
+   put(new THREE.BoxGeometry(.38,2.45,.42),pale,x,2.25,z,a);
+   const arch=put(new THREE.TorusGeometry(.72,.13,8,18,Math.PI),pale,Math.sin(a)*1.62,3.35,Math.cos(a)*1.62,a);
+   arch.rotation.x=Math.PI/2;
+  }
+  put(new THREE.CylinderGeometry(1.72,1.9,5.1,16),pink,0,5.55,0);
+  // Moulded bands and balcony rings visible from the street.
+  for(const y of [3.45,7.9,8.25,10.1])put(new THREE.CylinderGeometry(y===8.25?2.25:1.95,y===8.25?2.25:1.95,.16,24),pale,0,y,0);
+  put(new THREE.CylinderGeometry(2.28,2.28,.16,24),stone,0,8.35,0);
+  for(let i=0;i<20;i++){const a=i*Math.PI/10;put(new THREE.CylinderGeometry(.035,.035,.72,6),iron,Math.sin(a)*2.18,8.75,Math.cos(a)*2.18);}
+  put(new THREE.CylinderGeometry(1.95,1.95,.12,24),iron,0,9.12,0);
+  // Four clock dials, each turned toward one street approach.
+  for(let side=0;side<4;side++){
+   const a=side*Math.PI/2,x=Math.sin(a)*1.62,z=Math.cos(a)*1.62;
+   const dial=put(new THREE.CircleGeometry(.63,32),clockFace,x,6.2,z,a);
+   dial.rotation.y=a;
+   const rim=put(new THREE.TorusGeometry(.66,.075,8,32),pale,x,6.2,z,a);rim.rotation.y=a;
+   const hand1=put(new THREE.BoxGeometry(.055,.38,.045),iron,x,6.28,z,a);
+   const hand2=put(new THREE.BoxGeometry(.30,.055,.045),iron,x,6.2,z,a);
+  }
+  put(new THREE.CylinderGeometry(1.85,2.05,.55,16),pale,0,9.55,0);
+  put(new THREE.SphereGeometry(1.55,16,10,0,Math.PI*2,0,Math.PI/2),pink,0,9.82,0);
+  put(new THREE.ConeGeometry(.28,.65,12),roof,0,11.25,0);
+  // Low market shopfronts and awnings around the central junction.
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,r=7.2,x=Math.sin(a)*r,z=Math.cos(a)*r;
+   put(new THREE.BoxGeometry(3.5,2.7,2.8),i%2?cream:stone,x,1.35,z,a);
+   put(new THREE.BoxGeometry(3.7,.34,3),roof,x,2.85,z,a);
+   put(new THREE.BoxGeometry(2.5,.95,.12),sign,x,2.0,z+Math.cos(a)*1.43,a);
+  }
  }else if(point.kind==='medical'||name.includes('hospital')){
   put(new THREE.BoxGeometry(10,4.8,7),cream,0,2.4,0);
   put(new THREE.BoxGeometry(3.6,1.1,.25),sign,0,4.5,-3.62);
