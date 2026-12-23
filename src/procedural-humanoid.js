@@ -1,5 +1,6 @@
 // Original, lightweight skinned humanoid fallback for Street Racer X.
 // One SkinnedMesh, a complete humanoid hierarchy and damped procedural poses.
+import { solveTwoBoneLegIK } from './human-foot-ik.js';
 export function createProceduralHumanoid(THREE) {
   const group = new THREE.Group();
   group.name = 'Street Racer X original skinned humanoid';
@@ -115,7 +116,7 @@ export function createProceduralHumanoid(THREE) {
 
   // Idle breathing has its own clock so the character never freezes when still.
   let idleClock=0;
-  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput)=>{
+  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null)=>{
     const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,dt)};
     idleClock+=Math.min(Math.max(dt,0),.05);
     const moving=speedFactor>.045;
@@ -147,14 +148,20 @@ export function createProceduralHumanoid(THREE) {
       const swingFoot=Math.max(0,Math.sin(cycle));
       const kneeFlex=prone?.12:crouch?.92:airborne?.82:landing?.58:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
       const thighTarget=prone?-.08:airborne?-.35:landing?-.12:recovery?-.18:swing;
-      damp(leg.rotation,'x',thighTarget,10);
-      damp(knee.rotation,'x',kneeFlex,11);
-      // Two-link leg compensation keeps the foot close to level while the thigh
-      // and knee swing. It is a lightweight procedural planting approximation,
-      // not a full terrain-aware inverse-kinematics solver.
-      const ankleTarget=-(thighTarget+kneeFlex*.86)+swingFoot*.16;
+      const footTarget=footTargets?.[side<0?0:1];
+      const ik=footTarget&&!prone&&!crouch&&!airborne&&!landing
+        ?solveTwoBoneLegIK({hipY:.885,hipZ:0,targetY:footTarget.y,targetZ:footTarget.z,upperLength:.385,lowerLength:.365,kneeBend:-1})
+        :null;
+      const ikWeight=ik?THREE.MathUtils.clamp(footTargets.weight??1,0,1):0;
+      damp(leg.rotation,'x',ik?THREE.MathUtils.lerp(thighTarget,ik.hipAngle,ikWeight):thighTarget,10);
+      damp(knee.rotation,'x',ik?THREE.MathUtils.lerp(kneeFlex,ik.kneeAngle,ikWeight):kneeFlex,11);
+      // Terrain-sampled two-bone IK solves the thigh and knee independently.
+      // The ankle counter-rotates the solved leg so the sole follows the local
+      // ground normal; airborne and non-standing poses keep their authored gait.
+      const terrainPitch=ik?Math.atan2(footTarget.normalZ??0,footTarget.normalY??1):0;
+      const ankleTarget=ik?terrainPitch-ik.hipAngle-ik.kneeAngle:-(thighTarget+kneeFlex*.86)+swingFoot*.16;
       damp(ankle.rotation,'x',prone?.03:ankleTarget,10);
-      damp(foot.rotation,'x',prone?0:-ankleTarget-thighTarget-kneeFlex+swingFoot*.10,10);
+      damp(foot.rotation,'x',ik?0:prone?0:-ankleTarget-thighTarget-kneeFlex+swingFoot*.10,10);
       const armTarget=prone?-1.12:airborne?-.92:landing?-.55:recovery?-.38:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78);
       damp(arm.rotation,'x',armTarget,9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
