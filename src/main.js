@@ -1309,7 +1309,8 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   // True orbit camera: rotate the camera around a fixed point on the car.
   // The aim point stays attached to the vehicle; never rotate the world or move the aim point with the swipe.
   const orbitRadius=8.6+Math.min(Math.abs(speed)*.018,1.5),horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
-  const orbitTarget=player.position.clone().add(new THREE.Vector3(0,1.45,0));
+  const targetHeight=THREE.MathUtils.lerp(2.12,1.45,THREE.MathUtils.clamp(cameraPitch/.48,0,1));
+  const orbitTarget=player.position.clone().add(new THREE.Vector3(0,targetHeight,0));
   const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
   // A small shoulder offset gives a readable chase view without changing vehicle heading.
   const desired=orbitTarget.clone().add(behind).add(new THREE.Vector3(Math.cos(viewHeading)*.48,0,Math.sin(viewHeading)*.48));
@@ -1327,7 +1328,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
    for(const hit of cameraHits){
     let node=hit.object,belongsToVehicle=false;
     while(node){if(node===player){belongsToVehicle=true;break;}node=node.parent;}
-    if(!belongsToVehicle&&hit.distance>.35){vehicleCameraSafeDistance=Math.max(cameraPitch<.18?2.6:1.15,hit.distance-.42);break;}
+    if(!belongsToVehicle&&hit.distance>.35){vehicleCameraSafeDistance=Math.max(1.15,hit.distance-.42);break;}
    }
   }
   const safeDistance=Math.min(desiredDistance,vehicleCameraSafeDistance);
