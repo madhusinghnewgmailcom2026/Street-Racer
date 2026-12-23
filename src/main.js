@@ -58,7 +58,7 @@ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contex
 canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;mapNotice.textContent='GRAPHICS RESTORED • TAP START DRIVING';mapNotice.classList.remove('map-ready');renderer.setSize(innerWidth,innerHeight);renderer.render(scene,camera)});
 renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
-scene.add(new THREE.HemisphereLight(0xd9efff,0x59614b,2.1));
+const hemiLight=new THREE.HemisphereLight(0xd9efff,0x59614b,2.1);scene.add(hemiLight);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.7); sun.position.set(-80,140,80); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(c,m=0,r=.7)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const asphalt=mat(0x343a40,0,.92), concrete=mat(0xb9b7ad), white=mat(0xf4f0df), yellow=mat(0xe7bd43), grass=mat(0x58764b), glass=mat(0x243e50,.3,.22);
@@ -443,6 +443,18 @@ let headlightsOn=false;
 const lightButton=document.createElement('button');lightButton.id='headlight-toggle';lightButton.type='button';lightButton.textContent='HEADLIGHTS OFF';lightButton.setAttribute('aria-label','Toggle headlights');document.body.appendChild(lightButton);
 function setHeadlights(on){headlightsOn=on;player.userData.headBeams.forEach(light=>{light.intensity=on?3.2:0});lightButton.textContent=on?'HEADLIGHTS ON':'HEADLIGHTS OFF';}
 lightButton.addEventListener('click',()=>setHeadlights(!headlightsOn));
+let nightMode=false;
+const timeButton=document.createElement('button');timeButton.id='time-mode-toggle';timeButton.type='button';timeButton.textContent='NIGHT MODE OFF';timeButton.setAttribute('aria-label','Toggle day and night lighting');document.body.appendChild(timeButton);
+function setNightMode(on){
+ nightMode=on;
+ const sky=on?0x172638:0x9fc9e4;
+ scene.background.setHex(sky);scene.fog.color.setHex(sky);
+ hemiLight.intensity=on?.82:2.1;hemiLight.color.setHex(on?0x7895bd:0xd9efff);hemiLight.groundColor.setHex(on?0x242b35:0x59614b);
+ sun.intensity=on?.18:2.7;sun.color.setHex(on?0x9bb9e8:0xfff0d6);
+ setHeadlights(on);
+ timeButton.textContent=on?'DAY MODE':'NIGHT MODE';
+}
+timeButton.addEventListener('click',()=>setNightMode(!nightMode));
 const pauseButton=document.createElement('button');pauseButton.id='pause-toggle';pauseButton.type='button';pauseButton.textContent='PAUSE';pauseButton.setAttribute('aria-label','Pause or resume driving');document.body.appendChild(pauseButton);
 const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
 pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';for(const key of Object.keys(keys))keys[key]=false;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
