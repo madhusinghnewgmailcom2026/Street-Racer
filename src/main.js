@@ -47,24 +47,26 @@ canvas.addEventListener('pointerup',stopCameraLook);
 canvas.addEventListener('pointercancel',stopCameraLook);
 canvas.addEventListener('lostpointercapture',stopCameraLook);
 
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0x9fc9e4,90,430);
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,900);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0x9fc9e4,150,760);
+const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1800);
 const isMobile=matchMedia('(max-width: 700px)').matches;
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
-let renderScale=isMobile ? 0.85 : 1;
-function applyRenderSize(){renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile?1.15:1.5)*renderScale);renderer.setSize(innerWidth,innerHeight,false)}
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false,alpha:false,stencil:false});
+let renderScale=1;
+function applyRenderSize(){renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.35:1.75)*renderScale);renderer.setSize(innerWidth,innerHeight,false)}
 applyRenderSize();
 let contextLost=false,gameHidden=document.hidden,lastFpsCheck=performance.now(),fpsFrames=0;
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;started=false;mapNotice.textContent='GRAPHICS PAUSED • REOPEN GAME AFTER DEVICE RECOVERS';mapNotice.classList.remove('map-ready')});
 canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;mapNotice.textContent='GRAPHICS RESTORED • TAP START DRIVING';mapNotice.classList.remove('map-ready');renderer.setSize(innerWidth,innerHeight);renderer.render(scene,camera)});
-renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.16;renderer.outputColorSpace=THREE.SRGBColorSpace;
-const hemiLight=new THREE.HemisphereLight(0xd9efff,0x59614b,2.1);scene.add(hemiLight);
-const sun=new THREE.DirectionalLight(0xfff0d6,2.7); sun.position.set(-80,140,80); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const hemiLight=new THREE.HemisphereLight(0xd9efff,0x59614b,1.85);scene.add(hemiLight);
+const sun=new THREE.DirectionalLight(0xfff0d6,2.8);sun.position.set(-65,105,55);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.camera.near=1;sun.shadow.camera.far=230;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
 const mat=(c,m=0,r=.7)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-const asphalt=mat(0x343a40,0,.92), concrete=mat(0xb9b7ad), white=mat(0xf4f0df), yellow=mat(0xe7bd43), grass=mat(0x58764b), glass=mat(0x243e50,.3,.22);
-const cityGround=mat(0x928b7d,0,.98);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),cityGround); ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+function makeSurfaceTexture(base,spread,repeat){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const v=Math.floor(Math.random()*spread),a=.08+Math.random()*.22;ctx.fillStyle=`rgba(${v>spread/2?255:0},${v>spread/2?255:0},${v>spread/2?255:0},${a})`;const x=Math.random()*512,y=Math.random()*512,r=.35+Math.random()*1.4;ctx.fillRect(x,y,r,r)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
+const asphaltTexture=makeSurfaceTexture('#34383a',90,5),groundTexture=makeSurfaceTexture('#918b7e',42,95);
+const asphalt=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.96}),concrete=mat(0xb9b7ad),white=mat(0xf4f0df),yellow=mat(0xe7bd43),grass=mat(0x58764b),glass=mat(0x243e50,.3,.22);
+const cityGround=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTexture,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),cityGround);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 const roadGroup=new THREE.Group();scene.add(roadGroup);
 function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asphalt);m.position.set(x,-.06,z);m.receiveShadow=true;roadGroup.add(m)}
 // Damoh city map: load real OpenStreetMap roads and building footprints.
@@ -749,6 +751,8 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   camera.lookAt(orbitTarget);
  }
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.2,9),3.4,dt);camera.updateProjectionMatrix();
+ // Keep the shadow camera centred on the player: the bus stand is far from world origin.
+ sun.position.set(player.position.x-65,player.position.y+105,player.position.z+55);sun.target.position.set(player.position.x,0,player.position.z);sun.target.updateMatrixWorld();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
@@ -780,7 +784,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  }else if(destinationArrow){destinationArrow.style.opacity='0';}
  renderer.render(scene,camera);
  fpsFrames++;
- const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(isMobile){if(fps<34&&renderScale>.62){renderScale=Math.max(.62,renderScale-.1);applyRenderSize()}else if(fps>54&&renderScale<.85){renderScale=Math.min(.85,renderScale+.05);applyRenderSize()}}fpsFrames=0;lastFpsCheck=fpsNow}
+ const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(fps<27&&renderScale>.72){renderScale=Math.max(.72,renderScale-.08);applyRenderSize()}else if(fps>52&&renderScale<1){renderScale=Math.min(1,renderScale+.04);applyRenderSize()}fpsFrames=0;lastFpsCheck=fpsNow}
  requestAnimationFrame(loop);
  }catch(error){
   console.error('Street Racer game loop failed:',error);
