@@ -869,7 +869,10 @@ function enterNearbyVehicle(){
  if(v.vehicleRef)v.vehicleRef.driven=true;
  else if(mesh.parent!==scene)scene.attach(mesh);
  player=mesh;setVehicleProfile(v.kind);
- heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
+ heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;
+ bodyRoll=player.rotation.z||0;bodyPitch=player.rotation.x||0;suspensionCompression.fill(0);suspensionVelocity.fill(0);suspensionPhase=0;
+ (player.userData.frontWheels||[]).forEach(w=>w.rotation.y=0);
+ currentGear=1;engineRPM=850;gearShiftTimer=0;
  onFoot=false;vehicleState='DRIVING';setWalkSpeedMode(0);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
