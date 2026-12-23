@@ -23,7 +23,7 @@ function showStartupError(error){
 addEventListener('error',event=>showStartupError(event.error||event.message||'Unknown browser error'));
 addEventListener('unhandledrejection',event=>showStartupError(event.reason||'An unexpected loading error occurred'));
 const canvas=$('game');
-let cameraYaw=0,cameraPitch=.48,lookPointer=null,lastLookX=0,lastLookY=0,lastTapAt=0;
+let cameraYaw=0,walkCameraYaw=0,cameraPitch=.48,lookPointer=null,lastLookX=0,lastLookY=0,lastTapAt=0;
 const lookHint=document.createElement('div');
 lookHint.id='camera-look-hint';
 lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
@@ -33,14 +33,14 @@ canvas.addEventListener('pointerdown',event=>{
  lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;
  try{canvas.setPointerCapture(event.pointerId)}catch{}
  const now=Date.now();
- if(now-lastTapAt<320){cameraYaw=0;cameraPitch=.48;lookHint.textContent='CAMERA RESET'}
+ if(now-lastTapAt<320){if(onFoot)walkCameraYaw=0;else cameraYaw=0;cameraPitch=onFoot?.32:.48;lookHint.textContent='CAMERA RESET'}
  lastTapAt=now;
 });
 canvas.addEventListener('pointermove',event=>{
  if(lookPointer!==event.pointerId)return;
  const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;
  lastLookX=event.clientX;lastLookY=event.clientY;
- cameraYaw-=dx*.006;
+ if(onFoot)walkCameraYaw-=dx*.006;else cameraYaw-=dx*.006;
  cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,.12,1.18);
  lookHint.textContent='360° FREE LOOK';
 });
@@ -639,7 +639,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   const gltf=await loader.loadAsync('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r180/examples/models/gltf/Soldier.glb');
   if(!walkCharacter||!gltf.scene)return;
   const avatar=new THREE.Group();avatar.name='Rigged humanoid avatar';
-  gltf.scene.rotation.y=Math.PI;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.7)}}});
+  gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.7)}}});
   avatar.add(gltf.scene);avatar.scale.setScalar(.92);walkCharacter.add(avatar);
   walkCharacter.userData.walkFallback.visible=false;
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
@@ -703,7 +703,7 @@ function exitCurrentVehicle(){
  if(!chosen)chosen={x:origin.x+right.x*(base+3.5),z:origin.z+right.z*(base+3.5)};
  walkCharacter.position.set(chosen.x,0,chosen.z);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
  onFoot=true;walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
- interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • DRAG TO LOOK';cameraYaw=walkHeading;cameraPitch=.32;
+ interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • 360° LOOK';walkCameraYaw=0;cameraPitch=.32;
  if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
  for(const key of Object.keys(keys))keys[key]=false;
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,9);
@@ -720,7 +720,7 @@ function enterNearbyVehicle(){
  player=mesh;setVehicleProfile(v.kind);
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
  onFoot=false;walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
- cameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
+ cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;
 }
 function resolveWalkCollision(x,z){
@@ -762,8 +762,9 @@ function updateStreetWalk(dt){
  const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
  const running=!!keys.Shift,walkSpeed=running?7.1:3.65,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
  const inputLength=Math.hypot(forward,side),moving=inputLength>.01;
- const desiredX=moving?(Math.sin(cameraYaw)*forward+Math.cos(cameraYaw)*side)/inputLength*walkSpeed:0;
- const desiredZ=moving?(-Math.cos(cameraYaw)*forward+Math.sin(cameraYaw)*side)/inputLength*walkSpeed:0;
+ const walkViewYaw=walkHeading+walkCameraYaw;
+ const desiredX=moving?(Math.sin(walkViewYaw)*forward+Math.cos(walkViewYaw)*side)/inputLength*walkSpeed:0;
+ const desiredZ=moving?(-Math.cos(walkViewYaw)*forward+Math.sin(walkViewYaw)*side)/inputLength*walkSpeed:0;
  const response=moving? (running?8.5:10.5):13.5;
  velocity.x=THREE.MathUtils.damp(velocity.x,desiredX,response,dt);
  velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ,response,dt);
@@ -829,7 +830,7 @@ function updateStreetWalk(dt){
   else{destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' STRAIGHT-LINE';if(destinationArrow){destinationArrow.style.transform='rotate('+(Math.atan2(dx,-dz)-walkHeading)+'rad)';destinationArrow.style.opacity='1';}}
  }
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.28,0)),radius=THREE.MathUtils.lerp(6.1,7.0,THREE.MathUtils.clamp(actualSpeed/7.1,0,1)),horizontal=Math.cos(cameraPitch)*radius;
- const desired=target.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(cameraYaw)*horizontal));
+ const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal));
  camera.up.set(0,1,0);camera.position.lerp(desired,1-Math.exp(-8.5*dt));camera.lookAt(target);renderer.render(scene,camera);
  // Walking mode returns early from the main loop, so it must schedule its own next frame.
  requestAnimationFrame(loop);
