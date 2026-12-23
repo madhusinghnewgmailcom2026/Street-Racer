@@ -638,6 +638,25 @@ function enterNearbyVehicle(){
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;
 }
 function updateStreetWalk(dt){
+ // Keep ambient traffic and signals alive while the player is walking.
+ updateSignals(dt);
+ for(const t of traffic){
+  if(t.driven||!t.route||t.route.length<2)continue;
+  let remaining=t.currentSpeed*dt,guard=0;
+  while(remaining>.0001&&guard++<5){
+   const a=t.route[t.segment],b=t.route[t.segment+1],edgeLength=Math.hypot(b.x-a.x,b.z-a.z)||1;
+   const available=(t.direction>0?1-t.progress:t.progress)*edgeLength,step=Math.min(remaining,available);
+   t.progress+=t.direction*step/edgeLength;remaining-=step;
+   if(t.progress>=.9999&&t.direction>0){t.segment++;t.progress=0;}
+   else if(t.progress<=.0001&&t.direction<0){t.segment--;t.progress=1;}
+   if(t.segment>=t.route.length-1){t.direction=-1;t.segment=t.route.length-2;t.progress=1;}
+   else if(t.segment<0){t.direction=1;t.segment=0;t.progress=0;}
+  }
+  const a=t.route[t.segment],b=t.route[t.segment+1],dx=b.x-a.x,dz=b.z-a.z,edgeLength=Math.hypot(dx,dz)||1;
+  const px=a.x+dx*t.progress+(-dz/edgeLength)*t.offset,pz=a.z+dz*t.progress+(dx/edgeLength)*t.offset;
+  t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
+  (t.mesh.userData.wheels||[]).forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
+ }
  const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),len=Math.hypot(forward,side)||1,move=4.1*dt;
  walkCharacter.position.x+=(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len)*move;
  walkCharacter.position.z+=(-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len)*move;
@@ -647,6 +666,11 @@ function updateStreetWalk(dt){
  interiorState.nearest=nearest&&nearestDistance<10?nearest:null;interiorPrompt.hidden=!interiorState.nearest;if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
  vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
  walkHint.textContent=nearbyVehicle?'NEARBY VEHICLE • TAP ENTER':'WALK • FIND A VEHICLE';
+ if(destinationStatus&&activeDestination){
+  const dx=activeDestination.x-walkCharacter.position.x,dz=activeDestination.z-walkCharacter.position.z,d=Math.hypot(dx,dz);
+  if(d<18){activeDestination.item.classList.add('discovered');activeDestination.item.querySelector('small').textContent='DISCOVERED';if(!activeDestination.discovered){discoveredCount++;updateExploreTitle();discoveredIds.add(String(activeDestination.id));try{localStorage.setItem(discoveryKey,JSON.stringify([...discoveredIds]));}catch{}}destinationStatus.textContent='DISCOVERED: '+activeDestination.name;activeDestination=null;if(destinationMarker)destinationMarker.visible=false;if(destinationArrow)destinationArrow.style.opacity='0';}
+  else{destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' STRAIGHT-LINE';if(destinationArrow){destinationArrow.style.transform='rotate('+(Math.atan2(dx,-dz)-walkHeading)+'rad)';destinationArrow.style.opacity='1';}}
+ }
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.15,0)),radius=5.8,horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(cameraYaw)*horizontal));
  camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(target);renderer.render(scene,camera);
