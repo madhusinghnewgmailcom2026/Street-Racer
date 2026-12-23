@@ -4,6 +4,7 @@ import { buildDamohBusStand } from './damoh-bus-stand.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HumanCharacterStateMachine, capsuleForPosture } from './human-character-system.js';
 import './style.css';
 
 const $=id=>document.getElementById(id);
@@ -916,7 +917,9 @@ function resolveStaticVehicleCollision(){
  if(collided){$('toast').textContent='VEHICLE IMPACT';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');}
 }
 function resolveWalkCollision(x,z,ignoreVehicle=null){
- const radius=.48;
+ // Upright capsule footprint changes with stance; the vertical capsule height
+ // is also used by camera clearance and the stand-up test.
+ const capsule=capsuleForPosture(walkPosture),radius=capsule.radius;
  // OSM building footprints are polygonal, so use their nearest edge rather than
  // an oversized axis-aligned box that would make narrow streets feel blocked.
  for(const b of damohMapState.buildingCollision||[]){
@@ -951,6 +954,17 @@ function resolveWalkCollision(x,z,ignoreVehicle=null){
  return {x,z,blocked:false};
 }
 let walkCycle=0;
+const humanStateMachine=new HumanCharacterStateMachine();
+const walkGroundRaycaster=new THREE.Raycaster();
+const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3(0,-1,0);
+const walkGroundTargets=[];
+function sampleWalkGround(x,z){
+ walkGroundOrigin.set(x,4,z);
+ walkGroundTargets.length=0;walkGroundTargets.push(ground,roadGroup);
+ walkGroundRaycaster.set(walkGroundOrigin,walkGroundDown);walkGroundRaycaster.far=8;
+ const hits=walkGroundRaycaster.intersectObjects(walkGroundTargets,true);
+ return hits.length?Math.max(-.18,hits[0].point.y):-.18;
+}
 function updateStreetWalk(dt){
  // Keep ambient traffic and signals alive while the player is walking.
  updateSignals(dt);
@@ -985,11 +999,19 @@ function updateStreetWalk(dt){
  velocity.x=THREE.MathUtils.damp(velocity.x,desiredX,response,dt);
  velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ,response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
- const nextX=oldX+velocity.x*dt,nextZ=oldZ+velocity.z*dt;
- const hitX=resolveWalkCollision(nextX,oldZ),hitZ=resolveWalkCollision(oldX,nextZ);
- walkCharacter.position.x=hitX.blocked?oldX:hitX.x;
- walkCharacter.position.z=hitZ.blocked?oldZ:hitZ.z;
- if(hitX.blocked)velocity.x=0;if(hitZ.blocked)velocity.z=0;
+ // Fixed-size movement substeps prevent fast sprinting from tunnelling through
+ // narrow building footprints while retaining axis-separated wall sliding.
+ const travel=Math.hypot(velocity.x,velocity.z)*dt;
+ const steps=Math.max(1,Math.min(8,Math.ceil(travel/.28)));
+ const stepX=velocity.x*dt/steps,stepZ=velocity.z*dt/steps;
+ let resolvedX=oldX,resolvedZ=oldZ;
+ for(let step=0;step<steps;step++){
+  const hitX=resolveWalkCollision(resolvedX+stepX,resolvedZ);
+  if(!hitX.blocked)resolvedX=hitX.x;else velocity.x=0;
+  const hitZ=resolveWalkCollision(resolvedX,resolvedZ+stepZ);
+  if(!hitZ.blocked)resolvedZ=hitZ.z;else velocity.z=0;
+ }
+ walkCharacter.position.x=resolvedX;walkCharacter.position.z=resolvedZ;
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
  let movementTurnAmount=0;
  if(movingNow){
@@ -1003,8 +1025,13 @@ function updateStreetWalk(dt){
  const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
- const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':posture==='prone'?(movingNow?'crawl':'prone'):posture==='crouching'?(movingNow?'crouch':'crouch'):movingNow?(movementTurnAmount>.62?'turn':sprinting?'sprint':running?'run':'walk'):'idle');
+ const animationState=humanStateMachine.update(dt,{
+  posture,jumping:ud.walkJumping,verticalVelocity:ud.walkVerticalVelocity,
+  landing:ud.walkLandingTimer>0,moving:movingNow,turning:movementTurnAmount>.62,
+  sprinting,running
+ });
  ud.walkAnimationState=animationState;
+ ud.walkStateRevision=humanStateMachine.revision;
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
   const runAction=actions.run||actions.walk||actions.sprint;
@@ -1048,11 +1075,12 @@ function updateStreetWalk(dt){
  // are not lost between pointerdown and pointerup.
  if((keys[' ']||walkJumpRequested)&&posture==='standing'&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;}
  if(keys[' ']||walkJumpRequested){keys[' ']=false;walkJumpRequested=false;}
+ const groundY=sampleWalkGround(walkCharacter.position.x,walkCharacter.position.z);
  if(walkCharacter.userData.walkJumping){
   walkCharacter.userData.walkVerticalVelocity-=14.5*dt;
   walkCharacter.position.y+=walkCharacter.userData.walkVerticalVelocity*dt;
-  if(walkCharacter.position.y<=0){walkCharacter.position.y=0;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false;walkCharacter.userData.walkLandingTimer=.22}
- }else walkCharacter.position.y=THREE.MathUtils.damp(walkCharacter.position.y,0,12,dt);
+  if(walkCharacter.position.y<=groundY){walkCharacter.position.y=groundY;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false;walkCharacter.userData.walkLandingTimer=.22}
+ }else walkCharacter.position.y=THREE.MathUtils.damp(walkCharacter.position.y,groundY,18,dt);
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
