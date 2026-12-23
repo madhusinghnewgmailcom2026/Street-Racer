@@ -297,25 +297,40 @@ function makeInterior(point){
  part(new THREE.BoxGeometry(3.8,.55,.3),trimMat,0,3.58,6);
  part(new THREE.BoxGeometry(12,.25,12),wallMat,0,3.9,0);
  for(const x of [-4,4]){part(new THREE.BoxGeometry(1.45,1.25,.12),glassMat2,x,2.1,-5.82);part(new THREE.BoxGeometry(1.55,.12,.18),trimMat,x,2.1,-5.72)}
- // A category-aware furnished public interior, with a clear central aisle.
- const kind=point.kind;
- if(kind==='medical'){
-  part(new THREE.BoxGeometry(4.8,1.05,1.1),woodMat,0,.55,-3.8);
-  part(new THREE.BoxGeometry(1.8,.22,.65),mat(0xf2f2ed),0,1.18,-3.8);
-  for(const x of [-3.8,3.8]){part(new THREE.BoxGeometry(1.1,.8,2.1),mat(0x9bb7c0),x,.4,1.4);part(new THREE.BoxGeometry(1.1,.12,2.1),mat(0xe9eceb),x,.86,1.4)}
+ // Named Damoh landmarks get their own interior layout; other buildings use category layouts.
+ const kind=point.kind,name=String(point.name||'').toLowerCase();
+ if(name.includes('ghanta')||name.includes('clock tower')){
+  part(new THREE.CylinderGeometry(1.05,1.15,2.7,12),trimMat,0,1.35,0);
+  part(new THREE.CylinderGeometry(.82,.82,.12,24),mat(0xd6c5a4),0,2.75,0);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.sin(a)*4.55,z=Math.cos(a)*4.55;part(new THREE.BoxGeometry(1.25,1.45,.16),glassMat2,x,2.05,z);part(new THREE.BoxGeometry(1.45,.12,.2),trimMat,x,2.82,z);}
+  for(let i=0;i<7;i++){const step=part(new THREE.BoxGeometry(1.35,.18,.72),woodMat,-4.25+i*.42,.2+i*.28,3.65-i*.42);step.rotation.y=-.55;}
+  part(new THREE.BoxGeometry(3.5,.35,1.1),woodMat,0,.25,-4.25);
+ }else if(name.includes('railway')||name.includes('station')||name.includes('bus stand')||name.includes('bus terminal')){
+  part(new THREE.BoxGeometry(4.4,1.05,.9),woodMat,0,.55,-4.35);part(new THREE.BoxGeometry(4.5,.12,1),mat(0xe6dfcf),0,1.12,-4.35);part(new THREE.BoxGeometry(1.4,.65,.12),mat(0x176b79),0,2.35,-5.72);
+  for(const x of [-3.8,3.8])for(const z of [-2.6,.2,3])part(new THREE.BoxGeometry(2.1,.18,.72),woodMat,x,.62,z);
+  for(const x of [-2.4,2.4]){part(new THREE.CylinderGeometry(.055,.055,1.1,8),trimMat,x,.55,-1.7);part(new THREE.CylinderGeometry(.055,.055,1.1,8),trimMat,x,.55,1.7);part(new THREE.BoxGeometry(.08,.08,3.4),trimMat,x,1.02,0);}
+ }else if(name.includes('mandir')||name.includes('temple')||name.includes('jatashankar')){
+  part(new THREE.BoxGeometry(3.2,.55,2.5),stone,0,.28,-3.6);part(new THREE.BoxGeometry(2.1,1.65,1.45),mat(0xc8a66d),0,1.35,-4.05);part(new THREE.ConeGeometry(.95,1.05,8),roof,0,2.7,-4.05);
+  for(const x of [-4.4,-2.2,2.2,4.4]){part(new THREE.CylinderGeometry(.18,.22,3.25,10),stone,x,1.62,-2.1);part(new THREE.CylinderGeometry(.28,.28,.18,10),roof,x,3.3,-2.1);}
+  for(const x of [-3.8,3.8])part(new THREE.BoxGeometry(.5,.9,.5),woodMat,x,.45,1.8);
+ }else if(name.includes('bela taal')||name.includes('nehru park')||name.includes('dayal park')||name.includes('joggers')||name.includes('nal damyanti')){
+  part(new THREE.BoxGeometry(5,.22,3.2),stone,0,.12,-1.8);
+  for(const x of [-2.1,2.1]){part(new THREE.CylinderGeometry(.12,.18,2.8,8),trimMat,x,1.5,-1.8);part(new THREE.BoxGeometry(1.2,.16,1.2),roof,x,2.95,-1.8);}
+  for(const x of [-4,0,4]){part(new THREE.BoxGeometry(2.2,.18,.62),woodMat,x,.55,3.1);part(new THREE.BoxGeometry(2.25,.7,.12),woodMat,x,.95,3.35);}
+  for(const x of [-4.5,4.5]){part(new THREE.CylinderGeometry(.12,.2,1.5,7),trimMat,x,.75,-4);part(new THREE.SphereGeometry(.85,9,7),green,x,1.75,-4);}
+ }else if(kind==='medical'){
+  part(new THREE.BoxGeometry(4.8,1.05,1.1),woodMat,0,.55,-3.8);part(new THREE.BoxGeometry(1.8,.22,.65),mat(0xf2f2ed),0,1.18,-3.8);
+  for(const x of [-3.8,3.8]){part(new THREE.BoxGeometry(1.1,.8,2.1),mat(0x9bb7c0),x,.4,1.4);part(new THREE.BoxGeometry(1.1,.12,2.1),mat(0xe9eceb),x,.86,1.4);}
   part(new THREE.BoxGeometry(.35,1.7,.18),mat(0xf4f4f0),0,2.35,-5.7);part(new THREE.BoxGeometry(1.35,.35,.18),mat(0xf4f4f0),0,2.35,-5.7);
  }else if(kind==='shop'||kind==='fuel'){
-  for(const x of [-4.2,4.2])for(const z of [-2.8,0,2.8]){part(new THREE.BoxGeometry(1.15,2.25,.75),woodMat,x,1.12,z);for(let y=.55;y<2.2;y+=.55)part(new THREE.BoxGeometry(1.2,.07,.82),trimMat,x,y,z)}
-  part(new THREE.BoxGeometry(4.8,1.05,1.15),woodMat,0,.55,-4.2);
-  part(new THREE.BoxGeometry(5,.12,1.25),mat(0xc9b28b),0,1.12,-4.2);
+  for(const x of [-4.2,4.2])for(const z of [-2.8,0,2.8]){part(new THREE.BoxGeometry(1.15,2.25,.75),woodMat,x,1.12,z);for(let y=.55;y<2.2;y+=.55)part(new THREE.BoxGeometry(1.2,.07,.82),trimMat,x,y,z);}
+  part(new THREE.BoxGeometry(4.8,1.05,1.15),woodMat,0,.55,-4.2);part(new THREE.BoxGeometry(5,.12,1.25),mat(0xc9b28b),0,1.12,-4.2);
  }else if(kind==='transport'){
-  for(const x of [-3.7,0,3.7]){part(new THREE.BoxGeometry(2.5,.18,1),woodMat,x,.65,-2.7);for(const z of [-3.1,-2.3])part(new THREE.BoxGeometry(.12,1.3,.12),trimMat,x,.65,z)}
+  for(const x of [-3.7,0,3.7]){part(new THREE.BoxGeometry(2.5,.18,1),woodMat,x,.65,-2.7);for(const z of [-3.1,-2.3])part(new THREE.BoxGeometry(.12,1.3,.12),trimMat,x,.65,z);}
   part(new THREE.BoxGeometry(5,.8,.22),mat(0x176b79),0,2.55,-5.65);
  }else{
-  part(new THREE.BoxGeometry(3.8,.35,2.2),woodMat,0,.35,-2.4);
-  part(new THREE.BoxGeometry(1.2,1.5,1.2),mat(0xc7b38b),-3, .75,1.6);
-  part(new THREE.BoxGeometry(1.2,1.5,1.2),mat(0xc7b38b),3,.75,1.6);
-  for(const x of [-2,2]){part(new THREE.CylinderGeometry(.08,.08,2.5,8),trimMat,x,1.25,-4.5);part(new THREE.SphereGeometry(.35,10,8),mat(0xe7c56c),x,2.7,-4.5)}
+  part(new THREE.BoxGeometry(3.8,.35,2.2),woodMat,0,.35,-2.4);part(new THREE.BoxGeometry(1.2,1.5,1.2),mat(0xc7b38b),-3,.75,1.6);part(new THREE.BoxGeometry(1.2,1.5,1.2),mat(0xc7b38b),3,.75,1.6);
+  for(const x of [-2,2]){part(new THREE.CylinderGeometry(.08,.08,2.5,8),trimMat,x,1.25,-4.5);part(new THREE.SphereGeometry(.35,10,8),mat(0xe7c56c),x,2.7,-4.5);}
  }
  const signMat=mat(0x176b79,.05,.6);
  part(new THREE.BoxGeometry(5,.7,.15),signMat,0,3.05,-5.7);
