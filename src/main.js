@@ -1,4 +1,5 @@
 import { loadDamohCity } from './damoh-map.js';
+import { buildFallbackTown } from './fallback-town.js';
 import * as THREE from 'three';
 import './style.css';
 
@@ -82,15 +83,18 @@ loadDamohCity(scene,THREE).then(result=>{
  buildExplorePanel(damohMapState.points);
  buildEntranceMarkers(damohMapState.points);
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
- mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
+ mapNotice.textContent='DAMOH CITY • '+result.buildings+' BUILDINGS';
  mapNotice.classList.add('map-ready');
  console.info('Damoh map loaded:',result);
 }).catch(error=>{
  damohMapState.error=error;
- mapNotice.textContent='DAMOH MAP OFFLINE • CONNECT TO INTERNET';
  console.warn('Damoh OSM map could not load:',error);
- // A minimal road grid keeps the game playable if the free map service is unavailable.
- for(let n=-3;n<=3;n++){const p=n*90;road(p,0,13,700);road(0,p,700,13)}
+ // Never leave the player in an empty grid: provide a complete procedural town scene offline.
+ const fallback=buildFallbackTown(scene,THREE);
+ buildExplorePanel([]);
+ mapNotice.textContent='DAMOH • OFFLINE CITY MODE';
+ mapNotice.classList.add('map-ready');
+ console.info('Offline Damoh town loaded:',fallback);
 });
 function buildExplorePanel(points){
  const toggle=document.createElement('button');toggle.id='explore-toggle';toggle.type='button';toggle.textContent='EXPLORE CITY';
