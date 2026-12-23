@@ -604,7 +604,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
 function vehicleCandidates(){
  const out=[];
  for(const t of traffic){if(!t.driven)out.push({mesh:t.mesh,kind:'car',name:'City Car',trafficRef:t});}
- for(const v of drivableBuses){if(!v.moving&&!v.driven)out.push({mesh:v.mesh,kind:'bus',name:'Bus',busRef:v});}
+ for(const v of drivableBuses){if(!v.driven)out.push({mesh:v.mesh,kind:'bus',name:v.moving?'Moving Bus':'Parked Bus',busRef:v});}
  for(const v of parkedVehicles)out.push(v);
  return out;
 }
