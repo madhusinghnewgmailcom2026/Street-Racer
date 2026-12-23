@@ -152,6 +152,15 @@ function addBuilding(THREE,group,way,index){
     const lintel=new THREE.Mesh(new THREE.BoxGeometry(.88,.10,.12),trimMat);lintel.position.set(x,Math.min(height-.55,2.55),z);group.add(lintel);
    }
   }
+  // Windows on the two side elevations stop buildings reading as blank rectangular blocks.
+  const sideCount=Math.min(4,Math.max(1,Math.floor(d/2.8)));
+  for(let i=0;i<sideCount;i++){
+   const z=minZ+(i+1)*d/(sideCount+1);
+   for(const x of [minX-.035,maxX+.035]){
+    const win=new THREE.Mesh(new THREE.BoxGeometry(.08,.82,.68),windowMat);win.position.set(x,Math.min(height-1.1,2.05),z);group.add(win);
+    const lintel=new THREE.Mesh(new THREE.BoxGeometry(.12,.10,.82),trimMat);lintel.position.set(x,Math.min(height-.55,2.52),z);group.add(lintel);
+   }
+  }
   const door=new THREE.Mesh(new THREE.BoxGeometry(.82,1.9,.10),new THREE.MeshStandardMaterial({color:hut?0x574532:0x72513a,roughness:.85}));
   door.position.set(cx,.95,maxZ+.06);group.add(door);
   if(!hut&&(buildingType==='retail'||buildingType==='commercial'||tags.shop)){
@@ -185,6 +194,19 @@ function addBuilding(THREE,group,way,index){
   const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,Math.min(2.2,Math.max(w,d)*.28),4),roofMat);roof.position.set(cx,height+.45,cz);roof.rotation.y=Math.PI/4;group.add(roof);
  }else{
   const roof=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.8,w-.12),.16,Math.max(.8,d-.12)),roofMat);roof.position.set(cx,height+.08,cz);group.add(roof);
+ }
+ // Rooftop tanks, small service rooms and parapet edges add the familiar layered skyline.
+ if(!hut&&height>4.2&&index%7===0){
+  const tankMat=new THREE.MeshStandardMaterial({color:0x687b7e,roughness:.62,metalness:.12});
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.92,10),tankMat);tank.position.set(cx-w*.2,height+.62,cz+d*.18);group.add(tank);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.07,10),new THREE.MeshStandardMaterial({color:0x98a3a0,roughness:.5}));lid.position.set(cx-w*.2,height+1.12,cz+d*.18);group.add(lid);
+ }
+ if(!hut&&w>5&&d>5&&height>5.5){
+  const parapetMat=new THREE.MeshStandardMaterial({color:0xb8b0a2,roughness:.9});
+  const y=height+.28;
+  for(const [px,pz,pw,pd] of [[cx,minZ,w,.12],[cx,maxZ,w,.12],[minX,cz,.12,d],[maxX,cz,.12,d]]){
+   const rail=new THREE.Mesh(new THREE.BoxGeometry(pw,.48,pd),parapetMat);rail.position.set(px,y,pz);group.add(rail);
+  }
  }
 }
 
