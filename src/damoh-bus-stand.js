@@ -53,7 +53,7 @@ export function buildDamohBusStand(scene, THREE) {
   for(let rib=-9;rib<=9;rib+=1.5)box(steel,x+rib,5.52,-13,.055,.08,13);
   box(blue,x,3.75,-5.85,2.3,1.1,.2);
   const c=document.createElement('canvas');c.width=128;c.height=128;const q=c.getContext('2d');q.fillStyle='#124e78';q.fillRect(0,0,128,128);q.fillStyle='#fff';q.font='bold 84px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(String(b+1),64,68);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const n=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:t}));n.position.set(x,3.75,-5.72);root.add(n);
-  const destinations=['SAGAR • JABALPUR','BHOPAL • INDORE','CHHATARPUR • PANNA','KATNI • TIKAMGARH','LOCAL • VILLAGE ROUTES'];
+  const destinations=['SAGAR • JABALPUR','BHOPAL • INDORE','CHHATARPUR • PANNA','KATNI • TIKAMGARH','NAGPUR • ALLAHABAD'];
   const dc=document.createElement('canvas');dc.width=500;dc.height=90;const dq=dc.getContext('2d');dq.fillStyle='#173f57';dq.fillRect(0,0,500,90);dq.fillStyle='#fff';dq.font='bold 30px Arial';dq.textAlign='center';dq.textBaseline='middle';dq.fillText(destinations[b],250,48);const dtex=new THREE.CanvasTexture(dc);dtex.colorSpace=THREE.SRGBColorSpace;const dp=new THREE.Mesh(new THREE.PlaneGeometry(8.5,1.5),new THREE.MeshBasicMaterial({map:dtex}));dp.position.set(x,4.25,-5.66);root.add(dp);
   for(let s=0;s<3;s++){const z=-18+s*4;box(seat,x,1,z,5,.25,.7);box(seat,x,1.55,z+.28,5,.85,.18);for(const dx of [-2.3,2.3])box(steel,x+dx,.55,z,.12,.85,.12)}
   box(yellow,x,.12,-1,20,.035,.16);
@@ -130,7 +130,7 @@ export function buildDamohBusStand(scene, THREE) {
   part(new THREE.BoxGeometry(1.25,.16,.18),steel,0,.62,-5.36);
   const c=document.createElement('canvas');c.width=512;c.height=100;const q=c.getContext('2d');q.fillStyle='#102b3d';q.fillRect(0,0,512,100);q.fillStyle='#ffe27c';q.font='bold 48px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(destination,256,52,490);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const board=new THREE.Mesh(new THREE.PlaneGeometry(2,.42),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));board.position.set(0,2.65,-5.31);board.rotation.y=Math.PI;g.add(board);g.userData.wheels=wheels;return g;
  }
- const buses=[];const parked=[[-48,-18,0xc62e26,'SAGAR'],[-24,-18,0xe7d9b6,'JABALPUR'],[0,-18,0x1e6b9d,'BHOPAL'],[24,-18,0x28734c,'CHHATARPUR'],[48,-18,0xd1a32e,'KATNI'],[0,27,0xb83b30,'TIKAMGARH']];
+ const buses=[];const parked=[[-48,-18,0xc62e26,'SAGAR'],[-24,-18,0xe7d9b6,'JABALPUR'],[0,-18,0x1e6b9d,'BHOPAL'],[24,-18,0x28734c,'CHHATARPUR'],[48,-18,0xd1a32e,'KATNI'],[-36,27,0xb83b30,'INDORE'],[-12,27,0x26734c,'TIKAMGARH'],[12,27,0x8d70a8,'NAGPUR'],[36,27,0x9b3b2f,'ALLAHABAD']];
  for(const [x,z,c,d] of parked){const b=makeBus(c,d);b.position.set(x,0,z);if(z>0)b.rotation.y=Math.PI;root.add(b);buses.push({mesh:b,moving:false})}
  const busPath=[[-60,43],[-60,20],[-60,-28],[-42,-34],[42,-34],[60,-28],[60,20],[60,43],[42,54],[0,54],[-42,54],[-60,43]];
  const pathLengths=[];let pathTotal=0;for(let i=0;i<busPath.length-1;i++){const len=Math.hypot(busPath[i+1][0]-busPath[i][0],busPath[i+1][1]-busPath[i][1]);pathLengths.push(len);pathTotal+=len}
