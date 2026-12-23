@@ -41,7 +41,7 @@ cameraLookZone.addEventListener('pointerdown',event=>{
  lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;
  try{cameraLookZone.setPointerCapture(event.pointerId)}catch{}
  const now=Date.now();
- if(now-lastTapAt<320){if(onFoot)walkCameraYaw=0;else cameraYaw=0;cameraPitch=onFoot?.32:.48;lookHint.textContent='CAMERA RESET'}
+ if(now-lastTapAt<320){if(onFoot)walkCameraYaw=walkHeading;else cameraYaw=0;cameraPitch=onFoot?.32:.48;lookHint.textContent='CAMERA RESET'}
  lastTapAt=now;
 });
 cameraLookZone.addEventListener('pointermove',event=>{
@@ -459,15 +459,22 @@ const interiorExit=document.createElement('button');interiorExit.id='interior-ex
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button></div>';document.body.appendChild(walkControls);
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
-let walkSprintActive=false;
-function setWalkSprint(active){walkSprintActive=!!active;keys.Shift=walkSprintActive;walkRunButton.classList.toggle('is-running',walkSprintActive);walkRunButton.textContent=walkSprintActive?'RUNNING':'RUN';walkRunButton.setAttribute('aria-pressed',String(walkSprintActive))}
+let walkSpeedMode=0; // 0 walk, 1 run, 2 sprint
+function setWalkSpeedMode(mode){
+ walkSpeedMode=THREE.MathUtils.clamp(Math.round(mode),0,2);
+ const labels=['RUN','SPRINT','WALK'];
+ walkRunButton.textContent=labels[walkSpeedMode];
+ walkRunButton.classList.toggle('is-running',walkSpeedMode>0);
+ walkRunButton.dataset.mode=['walk','run','sprint'][walkSpeedMode];
+ walkRunButton.setAttribute('aria-pressed',String(walkSpeedMode>0));
+}
 function resetWalkStick(){walkStick.x=0;walkStick.y=0;walkStick.pointer=null;walkKnob.style.transform='translate(-50%,-50%)'}
-walkJoystick.addEventListener('pointerdown',e=>{e.preventDefault();walkStick.pointer=e.pointerId;walkJoystick.setPointerCapture(e.pointerId);moveWalkStick(e)});
+walkJoystick.addEventListener('pointerdown',e=>{if(walkStick.pointer!==null)return;e.preventDefault();walkStick.pointer=e.pointerId;walkJoystick.setPointerCapture(e.pointerId);moveWalkStick(e)});
 walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.pointer)moveWalkStick(e)});
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
-const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setWalkSprint(!walkSprintActive)});
-const walkJumpButton=walkControls.querySelector('#walk-jump');walkJumpButton.addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,()=>keys[' ']=false);
+const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
+const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();keys[' ']=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId){keys[' ']=false;jumpPointer=null}});
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
  const pillarMat=mat(0xd8d0bd,.05,.8),signMat=mat(0x176b79,.1,.55),glowMat=new THREE.MeshBasicMaterial({color:0x62edff});
@@ -794,7 +801,7 @@ function exitCurrentVehicle(){
  for(const dir of directions){
   for(const distance of [base,base+1.8,base+3.5]){
    const x=origin.x+dir.x*distance,z=origin.z+dir.z*distance;
-   const collision=resolveWalkCollision(x,z);if(collision.blocked)continue;
+   const collision=resolveWalkCollision(x,z,mesh);if(collision.blocked)continue;
    let clearance=Infinity;
    for(const v of otherVehicles){const p=worldPosition(v.mesh);clearance=Math.min(clearance,Math.hypot(p.x-x,p.z-z));}
    const ownClearance=Math.hypot(x-origin.x,z-origin.z);
@@ -807,7 +814,7 @@ function exitCurrentVehicle(){
  if(!chosen)chosen={x:origin.x+right.x*(base+3.5),z:origin.z+right.z*(base+3.5)};
  walkCharacter.position.set(chosen.x,0,chosen.z);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
  onFoot=true;vehicleState='ON_FOOT';walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
- interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • 360° LOOK';walkCameraYaw=0;cameraPitch=.32;
+ interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • 360° LOOK';walkCameraYaw=walkHeading;cameraPitch=.32;
  if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
  for(const key of Object.keys(keys))keys[key]=false;
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,9);
@@ -825,7 +832,7 @@ function enterNearbyVehicle(){
  else if(mesh.parent!==scene)scene.attach(mesh);
  player=mesh;setVehicleProfile(v.kind);
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
- onFoot=false;vehicleState='DRIVING';setWalkSprint(false);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
+ onFoot=false;vehicleState='DRIVING';setWalkSpeedMode(0);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
 }
@@ -866,12 +873,16 @@ function updateStreetWalk(dt){
   (t.mesh.userData.wheels||[]).forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
  }
  const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1),side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
- const running=!!keys.Shift,walkSpeed=running?4.8:2.05,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
- const inputLength=Math.hypot(forward,side),moving=inputLength>.01;
- const walkViewYaw=walkHeading+walkCameraYaw;
- const desiredX=moving?(Math.sin(walkViewYaw)*forward+Math.cos(walkViewYaw)*side)/inputLength*walkSpeed:0;
- const desiredZ=moving?(-Math.cos(walkViewYaw)*forward+Math.sin(walkViewYaw)*side)/inputLength*walkSpeed:0;
- const response=moving? (running?8.5:10.5):13.5;
+ const inputLength=Math.hypot(forward,side),inputMagnitude=THREE.MathUtils.clamp(inputLength,0,1);
+ const normalizedForward=inputLength>1?forward/inputLength:forward,normalizedSide=inputLength>1?side/inputLength:side;
+ const movementMode=keys.Shift?2:walkSpeedMode,running=movementMode>0,sprinting=movementMode===2;
+ const walkSpeed=movementMode===2?5.35:movementMode===1?3.65:2.05,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
+ const moving=inputMagnitude>.035;
+ // Camera yaw is world-space and independent of character facing, exactly as in a third-person shooter.
+ const walkViewYaw=walkCameraYaw;
+ const desiredX=moving?(Math.sin(walkViewYaw)*normalizedForward+Math.cos(walkViewYaw)*normalizedSide)*walkSpeed*inputMagnitude:0;
+ const desiredZ=moving?(-Math.cos(walkViewYaw)*normalizedForward+Math.sin(walkViewYaw)*normalizedSide)*walkSpeed*inputMagnitude:0;
+ const response=moving?(sprinting?11.5:running?9.5:10.5):14.5;
  velocity.x=THREE.MathUtils.damp(velocity.x,desiredX,response,dt);
  velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ,response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
@@ -887,12 +898,12 @@ function updateStreetWalk(dt){
   walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
   walkCharacter.rotation.y=-walkHeading;
  }
- walkCycle+=dt*(running?15.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
- const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=running?.66:.43;
+ walkCycle+=dt*(sprinting?18.2:running?14.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
+ const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
  const turnAmount=movingNow?Math.abs(Math.atan2(Math.sin(Math.atan2(velocity.x,-velocity.z)-walkHeading),Math.cos(Math.atan2(velocity.x,-velocity.z)-walkHeading))):0;
- const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(running?'sprint':'walk'):(turnAmount>.08?'turn':'idle'));
+ const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(sprinting?'sprint':running?'run':'walk'):(turnAmount>.08?'turn':'idle'));
  ud.walkAnimationState=animationState;
  if(mixer){
   const fallbackMove=running?(actions.sprint||actions.run||actions.walk):(actions.walk||actions.run);
@@ -950,7 +961,7 @@ function updateStreetWalk(dt){
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.18,0));
- const radius=THREE.MathUtils.lerp(4.15,4.75,THREE.MathUtils.clamp(actualSpeed/4.8,0,1));
+ const radius=THREE.MathUtils.lerp(4.15,4.85,THREE.MathUtils.clamp(actualSpeed/5.35,0,1));
  const horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal));
  walkCameraDirection.copy(desired).sub(target);
@@ -963,7 +974,7 @@ function updateStreetWalk(dt){
  for(const hit of cameraHits){
   let node=hit.object,belongsToAvatar=false;
   while(node){if(node===walkCharacter){belongsToAvatar=true;break;}node=node.parent;}
-  if(!belongsToAvatar&&hit.distance>.18){safeDistance=Math.max(.48,hit.distance-.28);break;}
+  if(!belongsToAvatar&&hit.distance>.22){safeDistance=Math.max(1.05,hit.distance-.34);break;}
  }
  const safePosition=target.clone().addScaledVector(walkCameraDirection,safeDistance);
  camera.up.set(0,1,0);
