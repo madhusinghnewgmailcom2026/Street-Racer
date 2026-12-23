@@ -34,5 +34,5 @@ Create a production build with `npm run build`.
 ## Deployment
 GitHub Actions builds the Vite production bundle and deploys `dist` to GitHub Pages on pushes to `main`.
 ## Character asset credit
-- Pedestrian player character: “Man Base Mesh” by Grab3D, released under CC0 1.0 (public domain): https://grab3d.com/models/characters/man-base-character/
+- Pedestrian player character: “Casual Man” by Grab3D, released under CC0 1.0 (public domain): https://grab3d.com/models/characters/man/
 - The game loads the textured, rigged GLB at runtime. If the asset host is unavailable, the built-in procedural pedestrian remains as a fallback.
