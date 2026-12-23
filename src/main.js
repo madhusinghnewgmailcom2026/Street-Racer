@@ -57,7 +57,7 @@ let contextLost=false,gameHidden=document.hidden,lastFpsCheck=performance.now(),
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;started=false;mapNotice.textContent='GRAPHICS PAUSED • REOPEN GAME AFTER DEVICE RECOVERS';mapNotice.classList.remove('map-ready')});
 canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;mapNotice.textContent='GRAPHICS RESTORED • TAP START DRIVING';mapNotice.classList.remove('map-ready');renderer.setSize(innerWidth,innerHeight);renderer.render(scene,camera)});
 renderer.shadowMap.enabled=!isMobile; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.16;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const hemiLight=new THREE.HemisphereLight(0xd9efff,0x59614b,2.1);scene.add(hemiLight);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.7); sun.position.set(-80,140,80); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(c,m=0,r=.7)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
@@ -242,10 +242,24 @@ function makeHyundaiCreta(){
  const indicators=[],tailLights=[],headBeams=[];
  function part(geo,material,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m}
  // Sculpted lower body, bonnet and raised SUV cabin.
- part(new THREE.BoxGeometry(2.02,.66,4.28),paint,0,.82,0);
+ // Rounded, bevelled SUV lower shell: a continuous body silhouette instead of a plain box.
+ const footprint=new THREE.Shape(),r=.24,x=.94,z=2.12;
+ footprint.moveTo(-x+r,-z);footprint.lineTo(x-r,-z);footprint.quadraticCurveTo(x,-z,x,-z+r);
+ footprint.lineTo(x,z-r);footprint.quadraticCurveTo(x,z,x-r,z);
+ footprint.lineTo(-x+r,z);footprint.quadraticCurveTo(-x,z,-x,z-r);
+ footprint.lineTo(-x,-z+r);footprint.quadraticCurveTo(-x,-z,-x+r,-z);
+ const shellGeometry=new THREE.ExtrudeGeometry(footprint,{depth:.72,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.075,bevelThickness:.07,curveSegments:5});
+ shellGeometry.rotateX(Math.PI/2);shellGeometry.translate(0,1.17,0);
+ part(shellGeometry,paint,0,0,0);
  part(new THREE.BoxGeometry(1.94,.2,1.18),paint,0,1.2,-1.48);
  part(new THREE.BoxGeometry(1.94,.22,1.12),paint,0,1.18,1.48);
- part(new THREE.BoxGeometry(1.78,.78,2.22),paint,0,1.48,.12);
+ const cabinShape=new THREE.Shape();
+ cabinShape.moveTo(-.78,-.96);cabinShape.lineTo(.78,-.96);cabinShape.quadraticCurveTo(.86,-.96,.86,-.84);
+ cabinShape.lineTo(.86,.88);cabinShape.quadraticCurveTo(.86,.98,.75,.98);cabinShape.lineTo(-.75,.98);
+ cabinShape.quadraticCurveTo(-.86,.98,-.86,.88);cabinShape.lineTo(-.86,-.84);cabinShape.quadraticCurveTo(-.86,-.96,-.78,-.96);
+ const cabinGeometry=new THREE.ExtrudeGeometry(cabinShape,{depth:.68,bevelEnabled:true,bevelSegments:3,bevelSize:.055,bevelThickness:.055});
+ cabinGeometry.rotateX(Math.PI/2);cabinGeometry.translate(0,1.82,.12);
+ part(cabinGeometry,paint,0,0,0);
  part(new THREE.BoxGeometry(1.66,.12,1.72),dark,0,1.91,.12);
  // Panoramic dark window panels and windshield/rear glass.
  part(new THREE.BoxGeometry(1.68,.56,1.78),glassMat,0,1.52,.12);
@@ -554,7 +568,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  heading+=yawRate*dt;
  // A small, grip-limited slip angle gives the body inertia without the numb,
  // over-damped feeling of the earlier full tyre-force experiment.
- const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*3.4,-vehiclePhysics.tyreMu*9.81,vehiclePhysics.tyreMu*9.81);
+ const gripLimit=vehiclePhysics.tyreMu*9.81*THREE.MathUtils.clamp(1-Math.abs(speed)/180,.72,1);\n  const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*(3.0+speedFactor*.8),-gripLimit,gripLimit);
  lateralVelocity+=lateralAccel*dt;
  lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(1.2,Math.abs(speed)*.22),Math.max(1.2,Math.abs(speed)*.22));
  if(Math.abs(speed)<.3){lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,5,dt);yawRate=THREE.MathUtils.damp(yawRate,0,5,dt)}
@@ -692,7 +706,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   camera.position.lerp(desired,1-Math.exp(-6.5*dt));
   camera.lookAt(orbitTarget);
  }
- camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
+ camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.2,9),3.4,dt);camera.updateProjectionMatrix();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
