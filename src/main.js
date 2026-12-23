@@ -813,6 +813,7 @@ function setVehicleProfile(kind){
 function exitCurrentVehicle(){
  if(vehicleTransition||onFoot||!player)return;
  vehicleTransition=true;vehicleState='EXITING_VEHICLE';
+ walkCameraSafeDistance=Infinity;walkCameraRaycastFrame=0;vehicleCameraSafeDistance=Infinity;vehicleCameraRaycastFrame=0;
  speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;resetWalkStick();
  const mesh=player,kind=activeVehicleKind,origin=worldPosition(mesh);
  if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':kind==='auto'?'Auto Rickshaw':kind==='bike'?'Motorcycle':'Parked Car'});
@@ -857,6 +858,7 @@ function exitCurrentVehicle(){
 function enterNearbyVehicle(){
  if(vehicleTransition||!onFoot||!nearbyVehicle)return;
  vehicleTransition=true;vehicleState='ENTERING_VEHICLE';
+ walkCameraSafeDistance=Infinity;walkCameraRaycastFrame=0;vehicleCameraSafeDistance=Infinity;vehicleCameraRaycastFrame=0;
  const v=nearbyVehicle,mesh=v.mesh;clearAllInputs();
  const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
  if(v.trafficRef)v.trafficRef.driven=true;
