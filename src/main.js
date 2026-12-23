@@ -465,7 +465,7 @@ const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walk
 const interiorCameraPosition=new THREE.Vector3();
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
-const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button></div>';document.body.appendChild(walkControls);
+const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button><button id="walk-crouch" type="button" aria-pressed="false">CROUCH</button><button id="walk-prone" type="button" aria-pressed="false">PRONE</button></div>';document.body.appendChild(walkControls);
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
 let walkSpeedMode=0; // 0 walk, 1 run, 2 sprint
@@ -484,6 +484,9 @@ function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
 const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
 const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
+ let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
+ function setWalkPosture(next){walkPosture=walkPosture===next?'standing':next;if(walkPosture!=='standing')setWalkSpeedMode(0);crouchButton.classList.toggle('is-active',walkPosture==='crouching');proneButton.classList.toggle('is-active',walkPosture==='prone');crouchButton.setAttribute('aria-pressed',String(walkPosture==='crouching'));proneButton.setAttribute('aria-pressed',String(walkPosture==='prone'));crouchButton.textContent=walkPosture==='crouching'?'STAND':'CROUCH';proneButton.textContent=walkPosture==='prone'?'GET UP':'PRONE';if(walkCharacter?.userData){walkCharacter.userData.walkPosture=walkPosture;}}
+ for(const [button,state] of [[crouchButton,'crouching'],[proneButton,'prone']]){button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setWalkPosture(state)});}
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
  const pillarMat=mat(0xd8d0bd,.05,.8),signMat=mat(0x176b79,.1,.55),glowMat=new THREE.MeshBasicMaterial({color:0x62edff});
@@ -755,7 +758,7 @@ function makeWalkingCharacter(){
   arms.push({shoulder,elbow,hand});
  }
  for(const side of [-1,1]){const seam=part(new THREE.CapsuleGeometry(.008,.22,3,5),shirtLight,side*.19,.48,-.13,torso);seam.rotation.z=side*.2;}
- g.userData.walkRig={pelvis,torso,headRig,legs,arms};g.userData.walkFallback=fallback;g.userData.walkMixer=null;g.userData.walkActions={};g.userData.walkActiveAction=null;
+ g.userData.walkRig={pelvis,torso,headRig,legs,arms};g.userData.walkFallback=fallback;g.userData.walkMixer=null;g.userData.walkActions={};g.userData.walkActiveAction=null;g.userData.walkAvatar=null;g.userData.walkPosture='standing';
  g.userData.walkVelocity=new THREE.Vector3();g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;g.userData.walkLandingTimer=0;g.userData.walkAnimationState='idle';
  return g;
 }
@@ -771,9 +774,9 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.48,o.material.roughness??.7);o.material.envMapIntensity=1.0}}});
   const modelBounds=new THREE.Box3().setFromObject(gltf.scene),modelSize=modelBounds.getSize(new THREE.Vector3()),modelCenter=modelBounds.getCenter(new THREE.Vector3());
   const modelScale=1.78/Math.max(.01,modelSize.y);gltf.scene.scale.setScalar(modelScale);gltf.scene.position.set(-modelCenter.x*modelScale,-modelBounds.min.y*modelScale,-modelCenter.z*modelScale);
-  avatar.add(gltf.scene);walkCharacter.add(avatar);
+  avatar.add(gltf.scene);walkCharacter.add(avatar);walkCharacter.userData.walkAvatar=avatar;
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
-  for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('sprint'))actions.sprint=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);else if(key.includes('jump'))actions.jump=mixer.clipAction(clip);else if(key.includes('fall'))actions.falling=mixer.clipAction(clip);else if(key.includes('land'))actions.landing=mixer.clipAction(clip);else if(key.includes('turn'))actions.turn=mixer.clipAction(clip);}
+  for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('sprint'))actions.sprint=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);else if(key.includes('jump'))actions.jump=mixer.clipAction(clip);else if(key.includes('fall'))actions.falling=mixer.clipAction(clip);else if(key.includes('land'))actions.landing=mixer.clipAction(clip);else if(key.includes('turn'))actions.turn=mixer.clipAction(clip);else if(key.includes('crouch'))actions.crouch=mixer.clipAction(clip);else if(key.includes('prone'))actions.prone=mixer.clipAction(clip);else if(key.includes('crawl'))actions.crawl=mixer.clipAction(clip);}
   const locomotionSource=actions.walk||actions.run||actions.sprint;
   if(!locomotionSource){walkCharacter.remove(avatar);console.warn('Rigged pedestrian has no locomotion clips; keeping the procedural animated character.');return;}
   if(!actions.idle){const idleClip=locomotionSource.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
@@ -969,8 +972,8 @@ function updateStreetWalk(dt){
  const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1),side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
  const inputLength=Math.hypot(forward,side),inputMagnitude=THREE.MathUtils.clamp(inputLength,0,1);
  const normalizedForward=inputLength>1?forward/inputLength:forward,normalizedSide=inputLength>1?side/inputLength:side;
- const movementMode=keys.Shift?2:walkSpeedMode,running=movementMode>0,sprinting=movementMode===2;
- const walkSpeed=movementMode===2?5.35:movementMode===1?3.65:2.05,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
+ const posture=walkPosture,movementMode=posture==='standing'?(keys.Shift?2:walkSpeedMode):0,running=movementMode>0,sprinting=movementMode===2;
+ const postureSpeed=posture==='prone'?.62:posture==='crouching'?1.35:1,walkSpeed=(movementMode===2?5.35:movementMode===1?3.65:2.05)*postureSpeed,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
  const moving=inputMagnitude>.035;
  // Camera yaw is world-space and independent of character facing, exactly as in a third-person shooter.
  const walkViewYaw=walkCameraYaw;
@@ -998,18 +1001,19 @@ function updateStreetWalk(dt){
  const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
- const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(movementTurnAmount>.62?'turn':sprinting?'sprint':running?'run':'walk'):'idle');
+ const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':posture==='prone'?(movingNow?'crawl':'prone'):posture==='crouching'?(movingNow?'crouch':'crouch'):movingNow?(movementTurnAmount>.62?'turn':sprinting?'sprint':running?'run':'walk'):'idle');
  ud.walkAnimationState=animationState;
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
   const runAction=actions.run||actions.walk||actions.sprint;
   const sprintAction=actions.sprint||actions.run||actions.walk;
   const fallbackMove=sprinting?sprintAction:running?runAction:walkAction;
-  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||fallbackMove):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='walk'?walkAction:actions.idle;
+  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||fallbackMove):animationState==='prone'?(actions.prone||actions.crouch||actions.idle):animationState==='crawl'?(actions.crawl||actions.crouch||walkAction):animationState==='crouch'?(actions.crouch||walkAction):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='walk'?walkAction:actions.idle;
   if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.16);next.reset().fadeIn(.16).play();ud.walkActiveAction=next;}
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
  }
+ if(ud.walkAvatar){const avatar=ud.walkAvatar;avatar.rotation.x=posture==='prone'?-Math.PI/2:0;avatar.scale.y=posture==='crouching'?.76:posture==='prone'?.48:1;avatar.position.y=posture==='prone'?.22:0;}
  if(rig&&ud.walkFallback?.visible){
   const legSwing=Math.sin(phase)*stride*blend;
   if(ud.walkJumping){
@@ -1030,7 +1034,8 @@ function updateStreetWalk(dt){
    arm.elbow.rotation.x=running?-.72*blend:-.18*blend;
   });
   const bob=movingNow?Math.abs(Math.sin(phase*2))*(running?.075:.045):0;
-  rig.pelvis.position.y=.91+bob;
+  rig.pelvis.position.y=(posture==='crouching'?.68:.91)+bob;
+  if(posture==='crouching'){rig.legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,-.18,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,.82,8,dt)});rig.torso.rotation.x=THREE.MathUtils.damp(rig.torso.rotation.x,.12,7,dt);}
   rig.torso.rotation.x=(running?-.055:-.025)*blend+Math.sin(phase)*.018*blend;
   rig.torso.rotation.z=THREE.MathUtils.damp(rig.torso.rotation.z,-side*.045,7,dt);
   rig.headRig.rotation.x=THREE.MathUtils.damp(rig.headRig.rotation.x,0,6,dt);
@@ -1039,7 +1044,7 @@ function updateStreetWalk(dt){
  }
  // Queue a tap until the next simulation frame so very short touch presses
  // are not lost between pointerdown and pointerup.
- if((keys[' ']||walkJumpRequested)&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;}
+ if((keys[' ']||walkJumpRequested)&&posture==='standing'&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;}
  if(keys[' ']||walkJumpRequested){keys[' ']=false;walkJumpRequested=false;}
  if(walkCharacter.userData.walkJumping){
   walkCharacter.userData.walkVerticalVelocity-=14.5*dt;
@@ -1060,7 +1065,8 @@ function updateStreetWalk(dt){
  }
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
- const target=walkCharacter.position.clone().add(new THREE.Vector3(0,walkCameraRig.targetHeight,0));
+ const postureCameraHeight=posture==='prone'?.48:posture==='crouching'?1.02:walkCameraRig.targetHeight;
+ const target=walkCharacter.position.clone().add(new THREE.Vector3(0,postureCameraHeight,0));
  const radius=THREE.MathUtils.lerp(4.15,4.85,THREE.MathUtils.clamp(actualSpeed/5.35,0,1));
  const horizontal=Math.cos(cameraPitch)*radius;
  const shoulderX=Math.cos(walkViewYaw)*walkCameraRig.shoulderOffset,shoulderZ=Math.sin(walkViewYaw)*walkCameraRig.shoulderOffset;
