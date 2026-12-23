@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 // Procedural, locally anchored recreation of Damoh's central bus stand.
 export function buildDamohBusStand(scene, THREE) {
  const root=new THREE.Group();root.name='Damoh Central Bus Stand';
