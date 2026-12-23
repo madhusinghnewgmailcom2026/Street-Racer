@@ -141,7 +141,7 @@ export function buildDamohBusStand(scene, THREE) {
  const busPath=[[-60,43],[-60,20],[-60,-28],[-42,-34],[42,-34],[60,-28],[60,20],[60,43],[42,54],[0,54],[-42,54],[-60,43]];
  const pathLengths=[];let pathTotal=0;for(let i=0;i<busPath.length-1;i++){const len=Math.hypot(busPath[i+1][0]-busPath[i][0],busPath[i+1][1]-busPath[i][1]);pathLengths.push(len);pathTotal+=len}
  for(let i=0;i<2;i++){const b=makeBus(i?0x226b8b:0xc43a2d,i?'PANNA':'DAMOH LOCAL');root.add(b);buses.push({mesh:b,moving:true,pathDistance:i?pathTotal*.5:0,direction:1,speed:4.2+i*.45})}
- function update(dt){for(const v of buses){if(!v.moving)continue;
+ function update(dt){for(const v of buses){if(!v.moving||v.driven)continue;
   v.pathDistance=(v.pathDistance+v.speed*dt)%pathTotal;
   let d=v.pathDistance,index=0;while(index<pathLengths.length-1&&d>pathLengths[index]){d-=pathLengths[index];index++}
   const a=busPath[index],b=busPath[index+1],t=Math.max(0,Math.min(1,d/pathLengths[index]));const dx=b[0]-a[0],dz=b[1]-a[1];
