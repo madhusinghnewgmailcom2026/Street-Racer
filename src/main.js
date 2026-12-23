@@ -477,7 +477,7 @@ function enterInterior(){
 function exitInterior(){
  if(interiorState.group){scene.remove(interiorState.group);interiorState.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
  interiorState.group=null;interiorState.mode=false;interiorState.point=null;interiorState.nearest=null;
- player.visible=!onFoot;walkCharacter.visible=onFoot;interiorExit.hidden=true;if(onFoot)walkControls.classList.add('active');else walkControls.classList.remove('active');
+ player.visible=!onFoot;walkCharacter.visible=onFoot;interiorExit.hidden=true;walkHint.hidden=!onFoot;if(onFoot)walkControls.classList.add('active');else walkControls.classList.remove('active');
  interiorPrompt.hidden=true;lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='BACK ON DAMOH STREET';
 }
