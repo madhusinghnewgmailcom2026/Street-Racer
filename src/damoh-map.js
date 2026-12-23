@@ -25,7 +25,7 @@ function makeSurfaceMap(THREE,kind){
  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
  surfaceTextureCache[kind]=tex;return tex;
 }
-function roadMaterial(THREE,color){const texture=makeSurfaceMap(THREE,'road');texture.repeat.set(1,1);return new THREE.MeshStandardMaterial({color,map:texture,roughness:.98,metalness:0})}
+function roadMaterial(THREE,color){const texture=makeSurfaceMap(THREE,'road');texture.repeat.set(1,1);return new THREE.MeshStandardMaterial({color:0xffffff,map:texture,roughness:.98,metalness:0})}
 async function getOSM(){
  const cacheKey='street-racer-damoh-osm-v7';
  let cached=null;
