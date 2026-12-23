@@ -580,6 +580,73 @@ const suspensionCompression=[0,0,0,0],suspensionVelocity=[0,0,0,0],wheelNormalLo
 const forwardGears=[3.60,2.09,1.48,1.00,.75,.62],reverseGearRatio=3.20,finalDrive=4.10,drivetrainEfficiency=.86,wheelRadius=.43;
 let currentGear=1,engineRPM=850,gearShiftTimer=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
+let onFoot=false,activeVehicleKind='creta',nearbyVehicle=null;
+const parkedVehicles=[];
+let walkCharacter=null,walkHeading=0;
+const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
+const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
+function makeWalkingCharacter(){
+ const g=new THREE.Group(),skin=mat(0xb9825d,.92),shirt=mat(0x1b4f76,.78),pants=mat(0x202a35,.9),shoe=mat(0x17191b,.9),hair=mat(0x24201d,.95);
+ const part=(geo,ma,x,y,z)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+ part(new THREE.CapsuleGeometry(.28,.62,4,8),shirt,0,1.12,0);
+ part(new THREE.SphereGeometry(.22,12,10),skin,0,1.72,-.02);part(new THREE.SphereGeometry(.225,12,8),hair,0,1.83,.015);
+ for(const x of [-.13,.13]){part(new THREE.CapsuleGeometry(.085,.58,3,7),pants,x,.48,0);part(new THREE.BoxGeometry(.19,.12,.34),shoe,x,.12,-.08);const arm=part(new THREE.CapsuleGeometry(.075,.52,3,7),skin,x*2,1.12,0);arm.rotation.z=x<0?-.12:.12;}
+ return g;
+}
+walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
+function vehicleCandidates(){
+ const out=[];
+ for(const t of traffic){if(!t.driven)out.push({mesh:t.mesh,kind:'car',name:'City Car',trafficRef:t});}
+ for(const v of drivableBuses){if(!v.moving&&!v.driven)out.push({mesh:v.mesh,kind:'bus',name:'Bus',busRef:v});}
+ for(const v of parkedVehicles)out.push(v);
+ return out;
+}
+function worldPosition(mesh){const p=new THREE.Vector3();mesh.getWorldPosition(p);return p;}
+function nearestVehicleTo(x,z,maxDistance=7){let best=null,bestD=maxDistance;for(const v of vehicleCandidates()){const p=worldPosition(v.mesh),d=Math.hypot(p.x-x,p.z-z);if(d<bestD){bestD=d;best={...v,distance:d,world:p};}}return best;}
+function setVehicleProfile(kind){
+ activeVehicleKind=kind;
+ const profile=kind==='bus'?{mass:9000,yawInertia:18000,wheelbase:5.8,frontAxle:2.4,rearAxle:3.4,track:2.25,cgHeight:1.05,frontCorneringPerWheel:72000,rearCorneringPerWheel:76000,tyreMu:.68,drag:.9,rollingResistance:900,springRate:90000,maxSpeed:24,accel:3.25,brake:6.2,reverse:3.5}:{mass:1450,yawInertia:2500,wheelbase:2.65,frontAxle:1.12,rearAxle:1.53,track:1.82,cgHeight:.52,frontCorneringPerWheel:35000,rearCorneringPerWheel:37000,tyreMu:.88,drag:.4,rollingResistance:165,springRate:23500,maxSpeed:43,accel:6.4,brake:8.5,reverse:7};
+ Object.assign(vehiclePhysics,profile);vehicleMaxSpeed=profile.maxSpeed;vehicleAcceleration=profile.accel;vehicleBrake=profile.brake;vehicleReverse=profile.reverse;
+ if(kind==='creta'){Object.assign(vehiclePhysics,{mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000});vehicleMaxSpeed=48;vehicleAcceleration=8.8;vehicleBrake=9.2;vehicleReverse=8;}
+}
+function exitCurrentVehicle(){
+ if(onFoot||!player)return;
+ speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;
+ const mesh=player,kind=activeVehicleKind;
+ if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':'Parked Car'});
+ const busRef=drivableBuses.find(v=>v.mesh===mesh);if(busRef){scene.attach(mesh);busRef.driven=true;}
+ const sideX=Math.cos(heading)*2.35,sideZ=Math.sin(heading)*2.35;
+ walkCharacter.position.set(mesh.position.x+sideX,0,mesh.position.z+sideZ);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
+ onFoot=true;walkControls.classList.add('active');document.body.classList.add('on-foot');vehicleAction.hidden=true;walkHint.hidden=false;walkHint.textContent='WALK • FIND A VEHICLE';
+ interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • DRAG TO LOOK';cameraYaw=walkHeading;cameraPitch=.32;
+ for(const key of Object.keys(keys))keys[key]=false;
+}
+function enterNearbyVehicle(){
+ if(!onFoot||!nearbyVehicle)return;
+ const v=nearbyVehicle,mesh=v.mesh;
+ if(v.trafficRef)v.trafficRef.driven=true;
+ if(v.busRef){v.busRef.driven=true;scene.attach(mesh);}
+ else if(mesh.parent!==scene)scene.attach(mesh);
+ player=mesh;setVehicleProfile(v.kind);
+ heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
+ onFoot=false;walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
+ cameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
+ if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;
+}
+function updateStreetWalk(dt){
+ const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),len=Math.hypot(forward,side)||1,move=4.1*dt;
+ walkCharacter.position.x+=(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len)*move;
+ walkCharacter.position.z+=(-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len)*move;
+ if(forward||side){walkHeading=Math.atan2(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len,-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len);walkCharacter.rotation.y=-walkHeading;}
+ nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
+ vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
+ walkHint.textContent=nearbyVehicle?'NEARBY VEHICLE • TAP ENTER':'WALK • FIND A VEHICLE';
+ const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.15,0)),radius=5.8,horizontal=Math.cos(cameraPitch)*radius;
+ const desired=target.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(cameraYaw)*horizontal));
+ camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(target);renderer.render(scene,camera);
+}
+vehicleAction.addEventListener('click',()=>{if(onFoot)enterNearbyVehicle();else exitCurrentVehicle();});
+
 async function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
  if(started||startLoading)return;
