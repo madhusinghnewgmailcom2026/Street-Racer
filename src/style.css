@@ -103,7 +103,15 @@ button,canvas{
 #vehicle-action{position:absolute;z-index:12;right:14px;bottom:calc(env(safe-area-inset-bottom) + 112px);max-width:min(48vw,250px);padding:13px 16px;border:1px solid #9cefff;border-radius:13px;background:#07334aef;color:#fff;font:1000 10px system-ui;letter-spacing:.8px;box-shadow:0 5px 22px #000a;touch-action:manipulation}
 #vehicle-action[hidden],#walk-hint[hidden]{display:none}
 #walk-hint{position:absolute;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);padding:8px 12px;border:1px solid #ffffff66;border-radius:10px;background:#102536dd;color:#d9f8ff;font:900 9px system-ui;letter-spacing:.8px;white-space:nowrap;pointer-events:none}
-body.on-foot .controls{display:none}
+body.on-foot .controls,
+body.on-foot #camera-mode-toggle,
+body.on-foot #headlight-toggle,
+body.on-foot #time-mode-toggle,
+body.on-foot #recover-car{display:none!important}
+body.on-foot #vehicle-action{display:block}
+body.on-foot #vehicle-action[hidden]{display:none!important}
+body.on-foot #walk-controls.active{display:flex}
+body.on-foot .hud .readouts div:nth-child(n+3){display:none}
 body.on-foot #vehicle-action{right:14px;bottom:calc(env(safe-area-inset-bottom) + 24px)}
 body.on-foot #walk-controls{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 @media(orientation:landscape){
