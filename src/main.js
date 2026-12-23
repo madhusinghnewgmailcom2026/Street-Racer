@@ -569,7 +569,12 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  const steeringInput=(right?1:0)-(left?1:0);
  const previousSpeed=speed;
  if(accelerating){
-  const driveAccel=speed<0?7.5:Math.max(1.25,4.6*(1-Math.abs(speed)/49));
+  // Sport-mode launch calibration: strong low-speed torque, then a smooth
+  // taper as aerodynamic load and gearing take over at higher road speeds.
+  const forwardSpeed=Math.max(0,speed);
+  const torqueCurve=8.8*(1-.72*Math.pow(THREE.MathUtils.clamp(forwardSpeed/52,0,1),.82));
+  const launchTorque=forwardSpeed<8?1.04:1;
+  const driveAccel=speed<0?8.2:Math.max(1.45,torqueCurve*launchTorque);
   speed+=driveAccel*dt;
  }else if(braking){
   speed=Math.max(0,speed-9.2*dt);
@@ -579,10 +584,10 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   const coastLoss=(.16+Math.abs(speed)*.018)*dt;
   speed-=Math.sign(speed)*Math.min(Math.abs(speed),coastLoss);
  }
- speed=THREE.MathUtils.clamp(speed,-8,42);
+ speed=THREE.MathUtils.clamp(speed,-8,48);
  if(Math.abs(speed)<.06)speed=0;
  const longitudinalAccel=(speed-previousSpeed)/Math.max(dt,.001);
- const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/42,0,1);
+ const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/48,0,1);
  const maxSteerAngle=THREE.MathUtils.lerp(.48,.105,speedFactor);
  steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,8.5,dt);
  const desiredYawRate=Math.abs(speed)>.35?THREE.MathUtils.clamp(Math.tan(steeringAngle)*speed/vehiclePhysics.wheelbase,-1.25,1.25):0;
@@ -598,8 +603,8 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  gearShiftTimer=Math.max(0,gearShiftTimer-dt);
  const wheelRPM=Math.abs(speed)/wheelRadius*60/(2*Math.PI);
  engineRPM=Math.max(850,wheelRPM*forwardGears[currentGear-1]*finalDrive+(accelerating||reversing?1150:0));
- if(gearShiftTimer<=0&&speed>3&&engineRPM>5100&&currentGear<6){currentGear++;gearShiftTimer=.34}
- else if(gearShiftTimer<=0&&currentGear>1&&engineRPM<1850){currentGear--;gearShiftTimer=.3}
+ if(gearShiftTimer<=0&&speed>3&&engineRPM>5700&&currentGear<6){currentGear++;gearShiftTimer=.24}
+ else if(gearShiftTimer<=0&&currentGear>1&&engineRPM<2050){currentGear--;gearShiftTimer=.22}
  engineRPM=Math.max(850,wheelRPM*forwardGears[currentGear-1]*finalDrive+(accelerating||reversing?1150:0));
  const lateralG=THREE.MathUtils.clamp(yawRate*speed/9.81,-.85,.85);
  const rollTarget=-lateralG*.105;
