@@ -79,6 +79,7 @@ loadDamohCity(scene,THREE).then(result=>{
  damohMapState.buildingCollision=result.buildingCollision||[];
  damohMapState.points=result.points||[];
  buildExplorePanel(damohMapState.points);
+ buildEntranceMarkers(damohMapState.points);
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
  mapNotice.classList.add('map-ready');
@@ -269,6 +270,19 @@ const interiorPrompt=document.createElement('button');interiorPrompt.id='interio
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<button data-walk="ArrowUp">▲</button><div><button data-walk="ArrowLeft">◀</button><button data-walk="ArrowDown">▼</button><button data-walk="ArrowRight">▶</button></div>';document.body.appendChild(walkControls);
 walkControls.querySelectorAll('button').forEach(button=>{const key=button.dataset.walk;button.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;button.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys[key]=false)});
+function buildEntranceMarkers(points){
+ const group=new THREE.Group();group.name='Walkable building entrance markers';
+ const pillarMat=mat(0xd8d0bd,.05,.8),signMat=mat(0x176b79,.1,.55),glowMat=new THREE.MeshBasicMaterial({color:0x62edff});
+ const candidates=points.filter(p=>['shop','medical','transport','fuel','landmark'].includes(p.kind)).slice(0,42);
+ for(const point of candidates){
+  const x=point.x+12,z=point.z+12;
+  const left=new THREE.Mesh(new THREE.BoxGeometry(.22,2.5,.25),pillarMat);left.position.set(x-1.25,1.25,z+5.7);group.add(left);
+  const right=left.clone();right.position.x=x+1.25;group.add(right);
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(2.75,.25,.3),signMat);lintel.position.set(x,2.55,z+5.7);group.add(lintel);
+  const marker=new THREE.Mesh(new THREE.OctahedronGeometry(.28,0),glowMat);marker.position.set(x,3.05,z+5.7);group.add(marker);
+ }
+ scene.add(group);
+}
 function makeInterior(point){
  const group=new THREE.Group();group.name='Walkable interior • '+point.name;
  const floorMat=mat(0x77736a,0,.92),wallMat=mat(0xd8d0bd,0,.95),trimMat=mat(0x6a4934,.05,.8),woodMat=mat(0x805638,.05,.75),glassMat2=new THREE.MeshStandardMaterial({color:0x7db4c8,roughness:.25,metalness:.12});
