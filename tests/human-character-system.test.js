@@ -80,10 +80,10 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
 
 
 test('two-bone leg IK solves reachable targets and clamps unreachable terrain targets', () => {
-  const flat = solveTwoBoneLegIK({ hipY: .885, targetY: .16, targetZ: 0, upperLength: .385, lowerLength: .365 });
+  const flat = solveTwoBoneLegIK({ hipY: .885, targetY: .136, targetZ: 0, upperLength: .385, lowerLength: .365 });
   assert.ok(Number.isFinite(flat.hipAngle));
   assert.ok(Number.isFinite(flat.kneeAngle));
-  assert.ok(flat.reachable, 'near-straight planted leg should be reachable');
+  assert.ok(flat.reachable, 'near-straight planted leg should be reachable');\n  assert.ok(Math.abs(flat.kneeAngle) < .2, 'flat planted foot should keep the knee close to extension');
 
   const left = solveTwoBoneLegIK({ hipY: .885, targetY: .20, targetZ: -.12, upperLength: .385, lowerLength: .365, kneeBend: -1 });
   const right = solveTwoBoneLegIK({ hipY: .885, targetY: .20, targetZ: .12, upperLength: .385, lowerLength: .365, kneeBend: 1 });
