@@ -89,7 +89,7 @@ export function buildDamohBusStand(scene, THREE) {
  // Dedicated two-wheeler parking row with locally common commuter motorcycles.
  const bikePaints=[0x202a31,0x9b2e26,0x1d4d7b,0x4b4f53,0xc1a02c,0x26734c];
  function makeBike(color){
-  const g=new THREE.Group(),paint=mat(color,.42,.12),rubber=mat(0x101315,.98),chrome=mat(0xb9c0c3,.28,.7),seatMat=mat(0x242629);
+  const g=new THREE.Group(),paint=mat(color,.42,.12),rubber=mat(0x101315,.98),chrome=mat(0xb9c0c3,.28,.7),seatMat=mat(0x242629),tailLamp=mat(0xd52b20,.3);
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   for(const z of [-.82,.82]){const w=part(new THREE.TorusGeometry(.31,.095,8,16),rubber,0,.36,z);w.rotation.y=Math.PI/2;const hub=part(new THREE.CylinderGeometry(.13,.13,.13,12),chrome,0,.36,z);hub.rotation.z=Math.PI/2}
   part(new THREE.BoxGeometry(.12,.13,1.25),chrome,0,.72,0);
@@ -98,7 +98,7 @@ export function buildDamohBusStand(scene, THREE) {
   part(new THREE.BoxGeometry(.13,.58,.13),chrome,0,.67,-.7);
   part(new THREE.BoxGeometry(.72,.08,.12),chrome,0,1.22,-.78);
   part(new THREE.SphereGeometry(.14,10,8),mat(0xffe6a5),0,1.05,-.92);
-  part(new THREE.BoxGeometry(.12,.1,.18),tail,0,.78,.85);
+  part(new THREE.BoxGeometry(.12,.1,.18),tailLamp,0,.78,.85);
   return g;
  }
  for(let i=0;i<6;i++){const bike=makeBike(bikePaints[i]);bike.position.set(-25+i*10,0,31);bike.rotation.y=Math.PI;root.add(bike)}
