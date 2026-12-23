@@ -13,6 +13,26 @@ export function buildDamohBusStand(scene, THREE) {
  box(concrete,0,.08,53,46,.12,12);
  for(const x of [-22,22]){box(blue,x,2,58,1.2,4,.7);box(white,x,4.1,58,1.3,.2,.8)}
  box(blue,0,5.1,58,48,1,.9);
+ // Bus Stand Road approach, kerbs, lane divider and nearby roadside businesses.
+ box(asphalt,0,-.09,108,42,.18,98);
+ box(concrete,-22,.01,108,1,.08,98);box(concrete,22,.01,108,1,.08,98);
+ for(let z=66;z<154;z+=12)box(white,0,.035,z,.22,.035,5.5);
+ for(const x of [-18,18])for(const z of [78,105,132])box(yellow,x,.04,z,.18,.035,7);
+ const shopColors=[0x24734e,0x9b3b2f,0x15577d,0xb68a2f];
+ const shopNames=['TRAVELS','PUNCTURE REPAIR','TEA & NASHTA','MOBILE & GENERAL'];
+ for(let i=0;i<4;i++){
+  const side=i<2?-1:1,row=i%2,x=side*27,z=84+row*45,paint=mat(shopColors[i]);
+  box(cream,x,2.2,z,10,4.4,9);box(paint,x,4.55,z,10,.45,9);
+  box(dark,x,1.65,z-4.58,8.6,2.6,.16);box(steel,x,2.35,z-4.46,2.7,.12,.14);
+  const c=document.createElement('canvas');c.width=320;c.height=80;const q=c.getContext('2d');q.fillStyle='#174d70';q.fillRect(0,0,320,80);q.fillStyle='#fff';q.font='bold 31px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(shopNames[i],160,42);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(8.5,1.4),new THREE.MeshBasicMaterial({map:t}));p.position.set(x,4.55,z-4.48);root.add(p);
+ }
+ // Street lamps and a simple entry/exit sign over the approach road.
+ for(const x of [-19,19])for(const z of [76,112,148]){
+  cylinder(steel,x,4,z,.12,8);const lamp=new THREE.PointLight(0xffd6a0,0,16,2);lamp.position.set(x,7.7,z);lamp.userData.nightStreetLight=true;root.add(lamp);
+ }
+ box(blue,0,5.8,65,34,1.1,.8);
+ const gateCanvas=document.createElement('canvas');gateCanvas.width=900;gateCanvas.height=120;const gc=gateCanvas.getContext('2d');gc.fillStyle='#123e5a';gc.fillRect(0,0,900,120);gc.fillStyle='#fff';gc.font='bold 58px Arial';gc.textAlign='center';gc.textBaseline='middle';gc.fillText('BUS STAND  •  ENTRY / EXIT',450,62);const gateTex=new THREE.CanvasTexture(gateCanvas);gateTex.colorSpace=THREE.SRGBColorSpace;const gateSign=new THREE.Mesh(new THREE.PlaneGeometry(24,3.2),new THREE.MeshBasicMaterial({map:gateTex}));gateSign.position.set(0,5.8,64.55);root.add(gateSign);
  // Existing old waiting-hall block: aged plaster, patched roof and sealed entrances.
  const oldWall=mat(0x9b927f),stain=mat(0x625d52),rust=mat(0x754b35),sheet=mat(0x727b7d,.72,.35);
  box(oldWall,0,4,-49,104,8,17);box(roof,0,8.2,-49,108,.55,19);
