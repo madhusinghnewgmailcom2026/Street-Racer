@@ -92,7 +92,7 @@ loadDamohCity(scene,THREE).then(result=>{
 });
 function buildExplorePanel(points){
  const toggle=document.createElement('button');toggle.id='explore-toggle';toggle.type='button';toggle.textContent='EXPLORE CITY';
- const panel=document.createElement('section');panel.id='explore-panel';panel.innerHTML='<div class="explore-head"><strong>DAMOH CITY</strong><button type="button" id="explore-close">✕</button></div><p>Choose a real mapped place as your destination.</p><div id="explore-list"></div>';
+ const panel=document.createElement('section');panel.id='explore-panel';panel.innerHTML='<div class="explore-head"><strong>DAMOH CITY</strong><div><button type="button" id="explore-clear">CLEAR</button><button type="button" id="explore-close">✕</button></div></div><p>Choose a real mapped place as your destination.</p><input id="explore-search" type="search" placeholder="Search places, markets, temples…"><div id="explore-list"></div>';
  destinationStatus=document.createElement('div');destinationStatus.id='destination-status';destinationStatus.textContent='NO DESTINATION SELECTED';
  destinationArrow=document.createElement('div');destinationArrow.id='destination-arrow';destinationArrow.textContent='▲';destinationArrow.setAttribute('aria-label','Destination direction');
  document.body.append(toggle,panel,destinationStatus,destinationArrow);
@@ -122,6 +122,8 @@ function buildExplorePanel(points){
  if(!points.length){list.textContent='No named places were returned by OpenStreetMap in this map area. Connect to the internet and reload the city.'}
  toggle.addEventListener('click',()=>{panel.classList.toggle('open');toggle.textContent=panel.classList.contains('open')?'CLOSE CITY':'EXPLORE CITY'});
  panel.querySelector('#explore-close').addEventListener('click',()=>{panel.classList.remove('open');toggle.textContent='EXPLORE CITY'});
+ panel.querySelector('#explore-clear').addEventListener('click',()=>{activeDestination=null;if(destinationMarker)destinationMarker.visible=false;if(destinationStatus)destinationStatus.textContent='NO DESTINATION SELECTED';if(destinationArrow)destinationArrow.style.opacity='0';});
+ panel.querySelector('#explore-search').addEventListener('input',event=>{const q=event.target.value.trim().toLowerCase();list.querySelectorAll('.explore-place').forEach(item=>{item.hidden=!item.textContent.toLowerCase().includes(q)});});
 }
 // trees, streetlights, signs
 function resolveBuildingCollision(){
