@@ -684,6 +684,7 @@ let walkCharacter=null,walkHeading=0;
 const walkCameraRaycaster=new THREE.Raycaster(),walkCameraDirection=new THREE.Vector3();
 const vehicleCameraRaycaster=new THREE.Raycaster(),vehicleCameraDirection=new THREE.Vector3();
 const vehicleCollisionWorldPosition=new THREE.Vector3();
+const walkCameraRig={targetHeight:1.22,shoulderOffset:.32,followDamping:12};
 let walkCameraRaycastFrame=0,walkCameraSafeDistance=Infinity;
 let vehicleCameraRaycastFrame=0,vehicleCameraSafeDistance=Infinity;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
@@ -1052,10 +1053,11 @@ function updateStreetWalk(dt){
  }
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
- const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.18,0));
+ const target=walkCharacter.position.clone().add(new THREE.Vector3(0,walkCameraRig.targetHeight,0));
  const radius=THREE.MathUtils.lerp(4.15,4.85,THREE.MathUtils.clamp(actualSpeed/5.35,0,1));
  const horizontal=Math.cos(cameraPitch)*radius;
- const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal));
+ const shoulderX=Math.cos(walkViewYaw)*walkCameraRig.shoulderOffset,shoulderZ=Math.sin(walkViewYaw)*walkCameraRig.shoulderOffset;
+ const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal+shoulderX,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal+shoulderZ));
  walkCameraDirection.copy(desired).sub(target);
  const desiredDistance=walkCameraDirection.length();
  walkCameraDirection.normalize();
@@ -1074,7 +1076,7 @@ function updateStreetWalk(dt){
  const safeDistance=Math.min(desiredDistance,walkCameraSafeDistance);
  const safePosition=target.clone().addScaledVector(walkCameraDirection,safeDistance);
  camera.up.set(0,1,0);
- camera.position.lerp(safePosition,1-Math.exp(-12*dt));
+ camera.position.lerp(safePosition,1-Math.exp(-walkCameraRig.followDamping*dt));
  updateNavigationMap();camera.lookAt(target);renderer.render(scene,camera);
  // Walking mode returns early from the main loop, so it must schedule its own next frame.
  requestAnimationFrame(loop);
