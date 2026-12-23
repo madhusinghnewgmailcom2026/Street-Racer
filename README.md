@@ -33,3 +33,6 @@ Create a production build with `npm run build`.
 
 ## Deployment
 GitHub Actions builds the Vite production bundle and deploys `dist` to GitHub Pages on pushes to `main`.
+## Character asset credit
+- Pedestrian player character: “Casual Man” by vinish.dev, used under Creative Commons Attribution 4.0 (CC BY 4.0): https://vinish.dev/free-3d-models/people
+- The game loads the textured, rigged GLB at runtime. If the asset host is unavailable, the built-in procedural pedestrian remains as a fallback.
