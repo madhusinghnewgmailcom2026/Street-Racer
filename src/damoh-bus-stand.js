@@ -51,6 +51,6 @@ export function buildDamohBusStand(scene, THREE) {
  const buses=[];const parked=[[-48,-18,0xc62e26,'SAGAR'],[-24,-18,0xe7d9b6,'JABALPUR'],[0,-18,0x1e6b9d,'BHOPAL'],[24,-18,0x28734c,'CHHATARPUR'],[48,-18,0xd1a32e,'KATNI'],[0,27,0xb83b30,'TIKAMGARH']];
  for(const [x,z,c,d] of parked){const b=makeBus(c,d);b.position.set(x,0,z);if(z>0)b.rotation.y=Math.PI;root.add(b);buses.push({mesh:b,moving:false})}
  for(let i=0;i<2;i++){const b=makeBus(i?0x226b8b:0xc43a2d,i?'PANNA':'DAMOH LOCAL');b.position.set(i?-57:57,0,31+i*7);root.add(b);buses.push({mesh:b,moving:true,phase:i*Math.PI})}
- function update(dt){for(const v of buses){if(!v.moving)continue;v.phase+=dt*.12;const a=v.phase;v.mesh.position.x=Math.cos(a)*55;v.mesh.position.z=18+Math.sin(a)*23;v.mesh.rotation.y=Math.atan2(-Math.cos(a)*23,Math.sin(a)*55)}}
+ function update(dt){for(const v of buses){if(!v.moving)continue;v.phase+=dt*.12;const a=v.phase;v.mesh.position.x=Math.cos(a)*55;v.mesh.position.z=18+Math.sin(a)*23;v.mesh.rotation.y=Math.atan2(55*Math.sin(a),-23*Math.cos(a))}}
  scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:0},update,origin};
 }
