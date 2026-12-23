@@ -108,3 +108,12 @@ body.on-foot #walk-controls{bottom:calc(env(safe-area-inset-bottom) + 18px)}
  body.on-foot #vehicle-action{right:22px;bottom:calc(env(safe-area-inset-bottom) + 20px)}
  #walk-hint{top:calc(env(safe-area-inset-top) + 12px)}
 }
+
+
+/* Pedestrian mode: clear directional pad, sprint control and readable state. */
+#walk-controls{gap:6px;filter:drop-shadow(0 5px 12px #0008)}
+#walk-controls button{width:50px;height:47px;border:1px solid #d8f5ff99;border-radius:13px;background:linear-gradient(145deg,#19384eeF,#071b2beF);color:#f3fbff;font-size:19px;font-weight:1000;box-shadow:inset 0 1px 0 #ffffff28,0 4px 10px #0005;touch-action:none;user-select:none;-webkit-user-select:none}
+#walk-controls button:active{background:#167b9a;transform:scale(.96)}
+#walk-controls #walk-run{width:88px;height:35px;margin-top:1px;border-color:#ffcf7c;background:linear-gradient(110deg,#9a5b16,#5d3514);font-size:10px;letter-spacing:1.5px}
+body.on-foot .hud .readouts div:first-child{border-color:#7ee8ff99}
+body.on-foot .hud .readouts div:nth-child(2){border-color:#7ee8ff99}
