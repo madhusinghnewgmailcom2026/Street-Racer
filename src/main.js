@@ -469,7 +469,7 @@ function enterInterior(){
  const point=interiorState.nearest;if(!point)return;
  interiorState.point=point;interiorState.group=makeInterior(point);interiorState.mode=true;
  interiorState.walkX=0;interiorState.walkZ=1.6;speed=0;lateralVelocity=0;yawRate=0;
- player.visible=false;interiorPrompt.hidden=true;interiorExit.hidden=false;walkControls.classList.add('active');
+ player.visible=false;if(onFoot)walkCharacter.visible=false;vehicleAction.hidden=true;walkHint.hidden=true;interiorPrompt.hidden=true;interiorExit.hidden=false;walkControls.classList.add('active');
  const entrance=interiorState.group.position;cameraYaw=0;cameraPitch=.48;
  destinationStatus&&(destinationStatus.textContent='INSIDE • '+point.name);
  lookHint.textContent='WALK • DRAG TO LOOK';
@@ -477,7 +477,7 @@ function enterInterior(){
 function exitInterior(){
  if(interiorState.group){scene.remove(interiorState.group);interiorState.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
  interiorState.group=null;interiorState.mode=false;interiorState.point=null;interiorState.nearest=null;
- player.visible=true;interiorExit.hidden=true;walkControls.classList.remove('active');
+ player.visible=!onFoot;walkCharacter.visible=onFoot;interiorExit.hidden=true;if(onFoot)walkControls.classList.add('active');else walkControls.classList.remove('active');
  interiorPrompt.hidden=true;lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='BACK ON DAMOH STREET';
 }
