@@ -28,3 +28,17 @@ button,canvas{
 #headlight-toggle{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 154px);right:14px;padding:10px 12px;border:1px solid #ffffff80;border-radius:11px;background:#102536dc;color:#fff;font:900 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0006;touch-action:manipulation}
 
 #pause-toggle,#recover-car{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 204px);right:14px;padding:9px 11px;border:1px solid #ffffff80;border-radius:10px;background:#102536dc;color:#fff;font:900 9px system-ui;letter-spacing:.7px;box-shadow:0 4px 14px #0006;touch-action:manipulation}#recover-car{top:calc(env(safe-area-inset-top) + 250px)}
+
+
+#explore-toggle{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 104px);left:14px;padding:11px 13px;border:1px solid #ffffff8a;border-radius:11px;background:#102536ed;color:#fff;font:1000 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0007;touch-action:manipulation}
+#explore-panel{display:none;position:absolute;z-index:8;top:calc(env(safe-area-inset-top) + 150px);left:12px;width:min(330px,calc(100vw - 24px));max-height:58vh;overflow:hidden;padding:13px;border:1px solid #ffffff65;border-radius:16px;background:#0b1b29f2;box-shadow:0 14px 38px #000a;backdrop-filter:blur(12px)}
+#explore-panel.open{display:flex;flex-direction:column}
+.explore-head{display:flex;align-items:center;justify-content:space-between;font:1000 13px system-ui;letter-spacing:1.4px;color:#7fe9ff}
+.explore-head button{border:0;border-radius:8px;padding:6px 10px;background:#ffffff20;color:#fff;font-size:16px}
+#explore-panel>p{margin:7px 0 10px;color:#b9cad6;font:11px/1.4 system-ui}
+#explore-list{overflow:auto;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.explore-place{display:grid;grid-template-columns:65px 1fr;grid-template-rows:auto auto;gap:2px 9px;align-items:center;text-align:left;padding:9px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff0c;color:#fff}
+.explore-place>span:first-child{grid-row:1/3;color:#72dff1;font:900 8px system-ui;letter-spacing:.5px}
+.explore-place-name{font:700 12px system-ui}
+.explore-place small{color:#a8c2d2;font:8px system-ui;letter-spacing:.8px}
+#destination-status{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 150px);left:14px;max-width:calc(100vw - 110px);padding:7px 9px;border:1px solid #ffffff55;border-radius:8px;background:#101c28d9;color:#d7f7ff;font:900 9px system-ui;letter-spacing:.5px;text-shadow:0 1px 3px #000;pointer-events:none}
