@@ -63,8 +63,13 @@ function addBuilding(THREE,group,way,index){
  const levels=Number(tags['building:levels'])||0;
  const hut=['hut','shed','cabin','garage','static_caravan','barn'].includes(tags.building);
  const height=Math.max(2.5,Number(tags.height)||(levels?levels*3.05:(hut?2.7:3.4+(index%4)*1.15)));
+ const buildingType=String(tags.building||'yes').toLowerCase();
  const palette=[0xc9b99e,0xb8c2c2,0xd5d0c3,0xa99a87,0xc4c8bb,0xd7c4a7,0xb6a18d];
- const fallback=hut?[0x9b8970,0x8e806c,0xb39b79,0x77766c][index%4]:palette[index%palette.length];
+ const commercialPalette=[0xb7a18a,0xc6b18f,0xa98c78,0xc9bda6];
+ const industrialPalette=[0x92958f,0xa5a49a,0x858d8b];
+ const residentialPalette=[0xd5c8b3,0xc7b8a3,0xd0cbbd,0xb9c4bd,0xd9c3a9];
+ const paletteFor=buildingType.includes('commercial')||buildingType==='retail'?commercialPalette:buildingType==='industrial'||buildingType==='warehouse'?industrialPalette:buildingType==='house'||buildingType==='apartments'||buildingType==='residential'||buildingType==='detached'?residentialPalette:palette;
+ const fallback=hut?[0x9b8970,0x8e806c,0xb39b79,0x77766c][index%4]:paletteFor[index%paletteFor.length];
  let wallColor=fallback;
  try{if(tags['building:colour'])wallColor=new THREE.Color(tags['building:colour'])}catch{}
  const material=new THREE.MeshStandardMaterial({color:wallColor,roughness:.92});
@@ -88,11 +93,33 @@ function addBuilding(THREE,group,way,index){
   }
   const door=new THREE.Mesh(new THREE.BoxGeometry(.82,1.9,.10),new THREE.MeshStandardMaterial({color:hut?0x574532:0x72513a,roughness:.85}));
   door.position.set(cx,.95,maxZ+.06);group.add(door);
+  if(!hut&&(buildingType==='retail'||buildingType==='commercial'||tags.shop)){
+   const awningMat=new THREE.MeshStandardMaterial({color:[0xb84e3e,0xe0c17b,0x477b83,0x64814c][index%4],roughness:.8});
+   const awning=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.8,Math.min(w-0.3,5.5)),.16,.85),awningMat);
+   awning.position.set(cx,2.45,maxZ+.43);group.add(awning);
+   const shopGlass=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.2,Math.min(w-0.5,4.8)),1.25,.08),new THREE.MeshStandardMaterial({color:0x47666b,metalness:.12,roughness:.32}));
+   shopGlass.position.set(cx,1.25,maxZ+.105);group.add(shopGlass);
+  }else if(buildingType==='apartments'||buildingType==='residential'){
+   const balconyMat=new THREE.MeshStandardMaterial({color:0xd8d0c2,roughness:.78});
+   for(let floor=1;floor<Math.min(4,Math.floor(height/3));floor++){
+    const balcony=new THREE.Mesh(new THREE.BoxGeometry(Math.min(2.2,w*.42),.12,.62),balconyMat);
+    balcony.position.set(cx,Math.min(height-1,floor*3+.25),maxZ+.25);group.add(balcony);
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(Math.min(2.2,w*.42),.48,.07),new THREE.MeshStandardMaterial({color:0x697b7a,metalness:.3,roughness:.6}));
+    rail.position.set(cx,Math.min(height-.75,floor*3+.52),maxZ+.52);group.add(rail);
+   }
+  }
  }
  // Distinguish flat concrete roofs, tin/thatched small structures and pitched residential roofs.
  const roofTag=String(tags['roof:shape']||'').toLowerCase(),roofType=String(tags['roof:material']||'').toLowerCase();
  const roofColor=roofType.includes('metal')||roofType.includes('sheet')?0x777b78:hut?0x88745b:0x9c8c78;
  const roofMat=new THREE.MeshStandardMaterial({color:roofColor,roughness:.96,metalness:roofType.includes('metal')?.22:.02});
+ if(!hut&&(buildingType==='house'||buildingType==='detached'||buildingType==='residential')&&w>5&&d>5){
+  const tankMat=new THREE.MeshStandardMaterial({color:0x66777a,roughness:.62,metalness:.12});
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(.58,.58,1.05,12),tankMat);
+  tank.position.set(cx,height+.72,cz);group.add(tank);
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.09,12),new THREE.MeshStandardMaterial({color:0x879597,roughness:.5}));
+  lid.position.set(cx,height+1.29,cz);group.add(lid);
+ }
  if(roofTag==='gabled'||roofTag==='hipped'||roofTag==='pyramidal'){
   const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,Math.min(2.2,Math.max(w,d)*.28),4),roofMat);roof.position.set(cx,height+.45,cz);roof.rotation.y=Math.PI/4;group.add(roof);
  }else{
