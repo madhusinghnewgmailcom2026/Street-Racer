@@ -70,11 +70,11 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
-const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[]};
+const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[],usingFallbackNetwork:false};
 function makeFallbackRoadNetwork(){
  // Model the offline town as a real junction graph: every block edge is an
  // independently traversable road segment and every intersection has turn links.
- const routes=[],nodes=[];
+ const routes=[];damohMapState.usingFallbackNetwork=true;
  const coords=[];for(let n=-3;n<=3;n++)coords.push(n*60);
  for(const x of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x,z:coords[i]},{x,z:coords[i+1]}]);
  for(const z of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x:coords[i],z},{x:coords[i+1],z}]);
@@ -107,7 +107,7 @@ loadDamohCity(scene,THREE).then(result=>{
  buildEntranceMarkers(damohMapState.points);
  if((result.buildings||0)<35||(result.roads||0)<15){
   const fallback=buildFallbackTown(scene,THREE);
-  if(!damohMapState.roadNetwork.length)damohMapState.roadNetwork=makeFallbackRoadNetwork();
+  damohMapState.roadNetwork=makeFallbackRoadNetwork();
   spawnDamohTraffic();
   mapNotice.textContent='DAMOH • LOCAL CITY MODE';
   console.warn('OpenStreetMap returned too little city detail; added offline town:',fallback);
@@ -490,9 +490,9 @@ function spawnDamohTraffic(){
  if(traffic.length||!damohMapState.roadNetwork.length)return;
  const routes=damohMapState.roadNetwork.filter(route=>route.length>3);
  for(let i=0;i<22&&routes.length;i++){
-  const route=routes[Math.floor(Math.random()*routes.length)];
-  const segment=Math.floor(Math.random()*(route.length-1));
-  const progress=Math.random();
+  const route=damohMapState.usingFallbackNetwork&&i<5?routes[routes.length-1]:routes[Math.floor(Math.random()*routes.length)];
+  const segment=damohMapState.usingFallbackNetwork&&i<5?Math.min(route.length-2,i):Math.floor(Math.random()*(route.length-1));
+  const progress=damohMapState.usingFallbackNetwork&&i<5?.22+(i%3)*.18:Math.random();
   const a=route[segment],b=route[segment+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
   const direction=Math.random()<.5?1:-1;
   const offset=(direction>0?-1:1)*(Math.random()<.5?1.65:2.05);
