@@ -893,7 +893,7 @@ function resolveStaticVehicleCollision(){
    lateralVelocity+=Math.sign(nx*Math.cos(heading)+nz*Math.sin(heading)||1)*Math.min(2.4,impact*.13);
    yawRate+=Math.sign(nx*Math.cos(heading)+nz*Math.sin(heading)||1)*Math.min(.16,impact*.009);
    collisions++;collided=true;
-  }else speed=0;
+  }else{speed=0;lateralVelocity*=.2;yawRate*=.35;}
  };
  for(const v of drivableBuses)if(!v.driven)test(v.mesh,'bus');
  for(const v of drivableAutos)if(!v.driven)test(v.mesh,'auto');
