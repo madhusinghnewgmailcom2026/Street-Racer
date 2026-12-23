@@ -106,6 +106,11 @@ function buildExplorePanel(points){
  markerRing.rotation.x=Math.PI/2;markerRing.position.y=.35;destinationMarker.add(markerRing);
  scene.add(destinationMarker);
  const list=panel.querySelector('#explore-list');
+ const discoveryKey='street-racer-damoh-discovered-v1';
+ let savedDiscoveries=[];
+ try{savedDiscoveries=JSON.parse(localStorage.getItem(discoveryKey)||'[]');if(!Array.isArray(savedDiscoveries))savedDiscoveries=[];}catch{savedDiscoveries=[];}
+ const discoveredIds=new Set(savedDiscoveries.map(String));
+ points.forEach(point=>{point.discovered=point.discovered||discoveredIds.has(String(point.id));if(point.discovered)discoveredCount++;});
  exploreTotal=points.length;
  const exploreTitle=panel.querySelector('.explore-head strong');
  updateExploreTitle=()=>{if(exploreTitle)exploreTitle.textContent='DAMOH CITY • '+discoveredCount+'/'+exploreTotal+' FOUND'};
@@ -657,7 +662,11 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   if(d<18){
    activeDestination.item.classList.add('discovered');
    activeDestination.item.querySelector('small').textContent='DISCOVERED';
-   if(!activeDestination.discovered){discoveredCount++;updateExploreTitle();}
+   if(!activeDestination.discovered){
+    discoveredCount++;updateExploreTitle();
+    discoveredIds.add(String(activeDestination.id));
+    try{localStorage.setItem(discoveryKey,JSON.stringify([...discoveredIds]));}catch{}
+   }
    $('toast').textContent='LOCATION DISCOVERED';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
    destinationStatus.textContent='DISCOVERED: '+activeDestination.name;
    activeDestination=null;if(destinationMarker)destinationMarker.visible=false;if(destinationArrow)destinationArrow.style.opacity='0';
