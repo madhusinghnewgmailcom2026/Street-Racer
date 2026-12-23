@@ -26,11 +26,14 @@ addEventListener('error',event=>showStartupError(event.error||event.message||'Un
 addEventListener('unhandledrejection',event=>showStartupError(event.reason||'An unexpected loading error occurred'));
 const canvas=$('game');
 let cameraYaw=0,walkCameraYaw=0,cameraPitch=.48,lookPointer=null,lastLookX=0,lastLookY=0,lastTapAt=0;
-const cameraLookSettings={humanYaw:.0052,vehicleYaw:.0055,humanPitch:.0032,vehiclePitch:.0035};
+const cameraLookSettings={humanYaw:.0042,vehicleYaw:.0046,humanPitch:.0027,vehiclePitch:.003};
+let cameraSensitivity=1,walkCameraPitchCurrent=.32;
 const lookHint=document.createElement('div');
 lookHint.id='camera-look-hint';
 lookHint.textContent='RIGHT SIDE • DRAG TO LOOK';
 document.body.appendChild(lookHint);
+const cameraSensitivityButton=document.createElement('button');cameraSensitivityButton.id='camera-sensitivity-toggle';cameraSensitivityButton.type='button';cameraSensitivityButton.textContent='LOOK SENS • 100%';cameraSensitivityButton.setAttribute('aria-label','Change camera look sensitivity');document.body.appendChild(cameraSensitivityButton);
+cameraSensitivityButton.addEventListener('click',()=>{cameraSensitivity=cameraSensitivity===1?.7:cameraSensitivity===.7?1.3:1;cameraSensitivityButton.textContent='LOOK SENS • '+Math.round(cameraSensitivity*100)+'%';});
 // Dedicated right-thumb look surface. It is independent of the left joystick,
 // steering and pedals, and tracks one pointer ID without stealing other fingers.
 const cameraLookZone=document.createElement('div');
@@ -54,9 +57,9 @@ cameraLookZone.addEventListener('pointermove',event=>{
  lastLookX=event.clientX;lastLookY=event.clientY;
  // Drag right looks right; drag upward looks upward. Yaw is continuous,
  // so repeated swipes can orbit through multiple full 360-degree turns.
- if(onFoot)walkCameraYaw+=dx*cameraLookSettings.humanYaw;else cameraYaw+=dx*cameraLookSettings.vehicleYaw;
+ if(onFoot)walkCameraYaw+=dx*cameraLookSettings.humanYaw*cameraSensitivity;else cameraYaw+=dx*cameraLookSettings.vehicleYaw*cameraSensitivity;
  // Orbit pitch is camera elevation: dragging upward lowers the camera to look up.
- cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?cameraLookSettings.humanPitch:cameraLookSettings.vehiclePitch),onFoot?-.15:.06,1.12);
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?cameraLookSettings.humanPitch:cameraLookSettings.vehiclePitch)*cameraSensitivity,onFoot?-.15:.06,1.12);
  lookHint.textContent='360° FREE LOOK';
 });
 const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
@@ -1119,12 +1122,14 @@ function updateStreetWalk(dt){
  }
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
- const postureCameraHeight=posture==='prone'?.48:posture==='crouching'?1.02:walkCameraRig.targetHeight;
+ const postureCameraHeight=posture==='prone'?.48:posture==='crouching'?.98:capsuleForPosture('standing').eyeHeight;
+ walkCameraPitchCurrent=THREE.MathUtils.damp(walkCameraPitchCurrent,cameraPitch,8,dt);
+ const smoothedPitch=walkCameraPitchCurrent;
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,postureCameraHeight,0));
  const radius=THREE.MathUtils.lerp(4.15,4.85,THREE.MathUtils.clamp(actualSpeed/5.35,0,1));
- const horizontal=Math.cos(cameraPitch)*radius;
+ const horizontal=Math.cos(smoothedPitch)*radius;
  const shoulderX=Math.cos(walkViewYaw)*walkCameraRig.shoulderOffset,shoulderZ=Math.sin(walkViewYaw)*walkCameraRig.shoulderOffset;
- const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal+shoulderX,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal+shoulderZ));
+ const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal+shoulderX,Math.sin(smoothedPitch)*radius,Math.cos(walkViewYaw)*horizontal+shoulderZ));
  walkCameraDirection.copy(desired).sub(target);
  const desiredDistance=walkCameraDirection.length();
  walkCameraDirection.normalize();
