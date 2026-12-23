@@ -30,6 +30,7 @@ test('jump, falling, landing recovery and vehicle states are represented', () =>
   assert.equal(machine.update(.016, { jumping: true, verticalVelocity: 0 }), 'falling');
   assert.equal(machine.update(.04, { landing: true }), 'landing');
   assert.equal(machine.update(.04, { landing: true }), 'landing');
+  assert.equal(machine.update(.04, { landing: true }), 'landing');
   assert.equal(machine.update(.04, { landing: true }), 'landing-recovery');
   for (const state of ['getting-up', 'entering-vehicle', 'driving', 'exiting-vehicle']) {
     assert.equal(machine.transition(state), true);
