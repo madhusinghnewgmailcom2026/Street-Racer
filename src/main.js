@@ -76,8 +76,8 @@ function makeFallbackRoadNetwork(){
  // independently traversable road segment and every intersection has turn links.
  const routes=[];damohMapState.usingFallbackNetwork=true;
  const coords=[];for(let n=-3;n<=3;n++)coords.push(n*60);
- for(const x of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x,z:coords[i]},{x,z:coords[i+1]}]);
- for(const z of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x:coords[i],z},{x:coords[i+1],z}]);
+ for(const x of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x:x-360,z:coords[i]+360},{x:x-360,z:coords[i+1]+360}]);
+ for(const z of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x:coords[i]-360,z:z+360},{x:coords[i+1]-360,z:z+360}]);
  // Free offline connector from the old Damoh bus stand's exit road to the
  // southwest edge of the procedural town. The terminal remains the spawn.
  const connector=[{x:-570,z:892},{x:-570,z:840},{x:-535,z:780},{x:-490,z:720},{x:-440,z:650},{x:-385,z:575},{x:-330,z:500},{x:-270,z:410},{x:-220,z:310},{x:-180,z:180}];
@@ -93,7 +93,7 @@ function makeFallbackRoadNetwork(){
  damohMapState.roadConnections=routes.map((route,routeIndex)=>{const out={start:[],end:[]};for(const endpoint of ['start','end']){const p=route[endpoint==='start'?0:route.length-1],key=p.x.toFixed(1)+','+p.z.toFixed(1);out[endpoint]=(endpointMap.get(key)||[]).filter(link=>link.routeIndex!==routeIndex)}return out});
  // The offline grid has one signal-controlled central junction; connect its
  // four visual signal heads to the same phase clock used by traffic AI.
- if(typeof signalBulbs!=='undefined'&&!damohMapState.trafficSignals.some(light=>light.fallbackCentral))damohMapState.trafficSignals.push({x:0,z:0,lamps:signalBulbs.map(b=>b.mesh),phaseOffset:0,fallbackCentral:true});
+ if(typeof signalBulbs!=='undefined'&&!damohMapState.trafficSignals.some(light=>light.fallbackCentral))damohMapState.trafficSignals.push({x:-360,z:360,lamps:signalBulbs.map(b=>b.mesh),phaseOffset:0,fallbackCentral:true});
  return routes;
 }
 let activeDestination=null;
