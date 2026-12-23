@@ -3,6 +3,7 @@ import { buildFallbackTown } from './fallback-town.js';
 import { buildDamohBusStand } from './damoh-bus-stand.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './style.css';
 
 const $=id=>document.getElementById(id);
@@ -629,6 +630,25 @@ function makeWalkingCharacter(){
  return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
+// Load a real skinned humanoid with authored skeletal clips. The procedural
+// character remains as an offline/error fallback, so walking never becomes unavailable.
+(async()=>{
+ try{
+  const loader=new GLTFLoader();
+  const gltf=await loader.loadAsync('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r180/examples/models/gltf/Soldier.glb');
+  if(!walkCharacter||!gltf.scene)return;
+  const avatar=new THREE.Group();avatar.name='Rigged humanoid avatar';
+  gltf.scene.rotation.y=Math.PI;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.7)}}});
+  avatar.add(gltf.scene);avatar.scale.setScalar(.92);walkCharacter.add(avatar);
+  walkCharacter.userData.walkFallback.visible=false;
+  const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
+  for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);}
+  if(!actions.idle&&gltf.animations[0])actions.idle=mixer.clipAction(gltf.animations[0]);
+  walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
+  const initial=actions.idle||actions.walk||actions.run;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
+  console.info('Rigged pedestrian loaded:',gltf.animations.map(c=>c.name));
+ }catch(error){console.warn('Rigged pedestrian unavailable; keeping procedural fallback:',error)}
+})();
 function vehicleCandidates(){
  const out=[];
  for(const t of traffic){if(!t.driven)out.push({mesh:t.mesh,kind:'car',name:'City Car',trafficRef:t});}
