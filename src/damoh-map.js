@@ -8,7 +8,7 @@ function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER
 function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,living_street:4.5,service:3.5,pedestrian:3.2,footway:1.8,path:1.5,track:2.6,steps:1.5})[kind]||5}
 function roadMaterial(THREE,color){return new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0})}
 async function getOSM(){
- const cacheKey='street-racer-damoh-osm-v6';
+ const cacheKey='street-racer-damoh-osm-v7';
  let cached=null;
  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch{}
  if(cached&&Array.isArray(cached.elements)&&cached.elements.length&&Date.now()-(cached.savedAt||0)<86400000)return cached.elements;
@@ -129,11 +129,16 @@ function addBuilding(THREE,group,way,index){
 
 function addLanduse(THREE,group,way){
  const tags=way.tags||{},points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
- const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
  const kind=tags.landuse||tags.natural||tags.leisure;
- const colors={residential:0x9b927e,commercial:0xa99a83,retail:0xb09a7d,industrial:0x898b86,grass:0x587b4b,meadow:0x668354,forest:0x355b3a,wood:0x355b3a,cemetery:0x496342,recreation_ground:0x54774a,allotments:0x607c4c,water:0x477f99,park:0x4d7846,garden:0x63834c,playground:0x8c9a58,pitch:0x4c8050,scrub:0x66754a};
- const material=new THREE.MeshStandardMaterial({color:colors[kind]||0x64744f,roughness:.98,transparent:['water'].includes(kind),opacity:kind==='water'?.9:1});
- const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);mesh.rotation.x=-Math.PI/2;mesh.position.y=kind==='water'?-.025:-.012;mesh.receiveShadow=true;group.add(mesh);
+ // Residential/commercial/industrial landuse describes an area, not a solid green tile.
+ // Let the individual mapped buildings and streets define those neighbourhoods.
+ if(['residential','commercial','retail','industrial'].includes(kind))return;
+ const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
+ const colors={grass:0x71845b,meadow:0x82916a,forest:0x405b40,wood:0x405b40,cemetery:0x647957,recreation_ground:0x71875d,allotments:0x75875f,water:0x477f99,park:0x668457,garden:0x718b60,playground:0x9a9b69,pitch:0x63845d,scrub:0x778064};
+ const color=colors[kind];if(color===undefined)return;
+ const material=new THREE.MeshStandardMaterial({color,roughness:.98,transparent:kind==='water',opacity:kind==='water'?.92:1,side:THREE.DoubleSide});
+ // Shape coordinates use projected (x,z); +90° maps the second shape axis to world +Z.
+ const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);mesh.rotation.x=Math.PI/2;mesh.position.y=kind==='water'?-.025:-.115;mesh.receiveShadow=true;group.add(mesh);
 }
 function addPlaceModel(THREE,group,point){
  const g=new THREE.Group();g.position.set(point.x,0,point.z);
