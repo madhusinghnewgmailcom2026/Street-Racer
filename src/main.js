@@ -492,7 +492,7 @@ const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=nu
  let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
  const postureClearanceRay=new THREE.Raycaster(),postureRayOrigin=new THREE.Vector3(),postureRayUp=new THREE.Vector3(0,1,0);
  function canStandFromPosture(){const currentCapsule=capsuleForPosture(walkPosture),standingCapsule=capsuleForPosture('standing');postureRayOrigin.copy(walkCharacter.position).add(new THREE.Vector3(0,currentCapsule.height*.5,0));postureClearanceRay.set(postureRayOrigin,postureRayUp);postureClearanceRay.far=Math.max(.05,standingCapsule.height-currentCapsule.height+.08);return !postureClearanceRay.intersectObjects(scene.children,true).some(hit=>{let node=hit.object;while(node){if(node===walkCharacter)return false;node=node.parent;}return hit.distance<postureClearanceRay.far-.04;});}
- function setWalkPosture(next){const target=walkPosture===next?'standing':next;if(target==='standing'&&walkPosture!=='standing'&&!canStandFromPosture())return;walkPosture=target;if(walkPosture!=='standing')setWalkSpeedMode(0);crouchButton.classList.toggle('is-active',walkPosture==='crouching');proneButton.classList.toggle('is-active',walkPosture==='prone');crouchButton.setAttribute('aria-pressed',String(walkPosture==='crouching'));proneButton.setAttribute('aria-pressed',String(walkPosture==='prone'));crouchButton.textContent=walkPosture==='crouching'?'STAND':'CROUCH';proneButton.textContent=walkPosture==='prone'?'GET UP':'PRONE';if(walkCharacter?.userData){walkCharacter.userData.walkPosture=walkPosture;}}
+ function setWalkPosture(next){const previousPosture=walkPosture,target=walkPosture===next?'standing':next;if(target==='standing'&&walkPosture!=='standing'&&!canStandFromPosture())return;walkPosture=target;if(target==='standing'&&previousPosture!=='standing')humanStateMachine.transition('getting-up');if(walkPosture!=='standing')setWalkSpeedMode(0);crouchButton.classList.toggle('is-active',walkPosture==='crouching');proneButton.classList.toggle('is-active',walkPosture==='prone');crouchButton.setAttribute('aria-pressed',String(walkPosture==='crouching'));proneButton.setAttribute('aria-pressed',String(walkPosture==='prone'));crouchButton.textContent=walkPosture==='crouching'?'STAND':'CROUCH';proneButton.textContent=walkPosture==='prone'?'GET UP':'PRONE';if(walkCharacter?.userData){walkCharacter.userData.walkPosture=walkPosture;}}
  for(const [button,state] of [[crouchButton,'crouching'],[proneButton,'prone']]){button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setWalkPosture(state)});}
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
@@ -1034,11 +1034,11 @@ function updateStreetWalk(dt){
  }
  walkCharacter.position.x=resolvedX;walkCharacter.position.z=resolvedZ;
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
- let movementTurnAmount=0;
+ let movementTurnAmount=0,movementTurnDirection=0;
  if(movingNow){
   const targetHeading=Math.atan2(velocity.x,-velocity.z);
   const delta=Math.atan2(Math.sin(targetHeading-walkHeading),Math.cos(targetHeading-walkHeading));
-  movementTurnAmount=Math.abs(delta);
+  movementTurnAmount=Math.abs(delta);movementTurnDirection=Math.sign(delta);
   walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
   walkCharacter.rotation.y=-walkHeading;
  }
@@ -1049,7 +1049,7 @@ function updateStreetWalk(dt){
  const animationState=humanStateMachine.update(dt,{
   posture,jumping:ud.walkJumping,verticalVelocity:ud.walkVerticalVelocity,
   landing:ud.walkLandingTimer>0,moving:movingNow,turning:movementTurnAmount>.62,
-  sprinting,running,jogging
+  sprinting,running,jogging,turnDirection:movementTurnDirection,turn180:movementTurnAmount>2.65
  });
  ud.walkAnimationState=animationState;
  ud.walkStateRevision=humanStateMachine.revision;
@@ -1067,7 +1067,7 @@ function updateStreetWalk(dt){
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
  }
- if(ud.walkAvatar){const avatar=ud.walkAvatar;avatar.rotation.x=posture==='prone'?-Math.PI/2:0;avatar.scale.y=posture==='crouching'?.76:posture==='prone'?.48:1;avatar.position.y=posture==='prone'?.22:0;}if(ud.walkFallback){ud.walkFallback.rotation.x=ud.walkAvatar?0:(posture==='prone'?-Math.PI/2:0);ud.walkFallback.position.y=ud.walkAvatar?0:(posture==='prone'?.2:0);}
+ if(ud.walkAvatar){const avatar=ud.walkAvatar;avatar.rotation.x=THREE.MathUtils.damp(avatar.rotation.x,posture==='prone'?-Math.PI/2:0,9,dt);avatar.scale.y=THREE.MathUtils.damp(avatar.scale.y,posture==='crouching'?.76:posture==='prone'?.48:1,9,dt);avatar.position.y=THREE.MathUtils.damp(avatar.position.y,posture==='prone'?.22:0,9,dt);}if(ud.walkFallback){ud.walkFallback.rotation.x=ud.walkAvatar?0:(posture==='prone'?-Math.PI/2:0);ud.walkFallback.position.y=ud.walkAvatar?0:(posture==='prone'?.2:0);}
  if(rig&&ud.walkFallback?.visible){
   const legSwing=Math.sin(phase)*stride*blend;
   if(ud.walkJumping){
