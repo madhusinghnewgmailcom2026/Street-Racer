@@ -26,28 +26,35 @@ const canvas=$('game');
 let cameraYaw=0,walkCameraYaw=0,cameraPitch=.48,lookPointer=null,lastLookX=0,lastLookY=0,lastTapAt=0;
 const lookHint=document.createElement('div');
 lookHint.id='camera-look-hint';
-lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
+lookHint.textContent='RIGHT SIDE • DRAG TO LOOK';
 document.body.appendChild(lookHint);
-canvas.addEventListener('pointerdown',event=>{
+// Dedicated right-thumb look surface. It is independent of the left joystick,
+// steering and pedals, and tracks one pointer ID without stealing other fingers.
+const cameraLookZone=document.createElement('div');
+cameraLookZone.id='camera-look-zone';
+cameraLookZone.setAttribute('aria-label','Drag here to rotate the camera');
+document.body.appendChild(cameraLookZone);
+cameraLookZone.addEventListener('pointerdown',event=>{
  if(event.pointerType==='mouse'&&event.button!==0)return;
+ if(lookPointer!==null)return;
+ event.preventDefault();
  lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;
- try{canvas.setPointerCapture(event.pointerId)}catch{}
+ try{cameraLookZone.setPointerCapture(event.pointerId)}catch{}
  const now=Date.now();
- if(now-lastTapAt<320){if(onFoot)walkCameraYaw=0;else cameraYaw=0;cameraPitch=onFoot ? .32 : .48;lookHint.textContent='CAMERA RESET'}
+ if(now-lastTapAt<320){if(onFoot)walkCameraYaw=0;else cameraYaw=0;cameraPitch=onFoot?.32:.48;lookHint.textContent='CAMERA RESET'}
  lastTapAt=now;
 });
-canvas.addEventListener('pointermove',event=>{
+cameraLookZone.addEventListener('pointermove',event=>{
  if(lookPointer!==event.pointerId)return;
+ event.preventDefault();
  const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;
  lastLookX=event.clientX;lastLookY=event.clientY;
- if(onFoot)walkCameraYaw-=dx*.006;else cameraYaw-=dx*.0065;
- cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.0032:.0035),.16,1.08);
+ if(onFoot)walkCameraYaw-=dx*.0052;else cameraYaw-=dx*.0055;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.0028:.003),.12,1.12);
  lookHint.textContent='360° FREE LOOK';
 });
 const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
-canvas.addEventListener('pointerup',stopCameraLook);
-canvas.addEventListener('pointercancel',stopCameraLook);
-canvas.addEventListener('lostpointercapture',stopCameraLook);
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])cameraLookZone.addEventListener(ev,stopCameraLook);
 
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0xa8c5d6,190,920);
 // Layered sky dome gives the world a natural horizon instead of a flat blue backdrop.
@@ -648,9 +655,11 @@ const forwardGears=[3.60,2.09,1.48,1.00,.75,.62],reverseGearRatio=3.20,finalDriv
 let currentGear=1,engineRPM=850,gearShiftTimer=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
 let onFoot=false,activeVehicleKind='creta',nearbyVehicle=null;
+let vehicleTransition=false,vehicleState='DRIVING'; // ON_FOOT → ENTERING_VEHICLE → DRIVING → EXITING_VEHICLE
 const parkedVehicles=[];
 let walkCharacter=null,walkHeading=0;
 const walkCameraRaycaster=new THREE.Raycaster(),walkCameraDirection=new THREE.Vector3();
+const vehicleCameraRaycaster=new THREE.Raycaster(),vehicleCameraDirection=new THREE.Vector3();
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
 function syncModeUI(){
@@ -762,7 +771,8 @@ function setVehicleProfile(kind){
  if(kind==='creta'){Object.assign(vehiclePhysics,{mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000});vehicleMaxSpeed=48;vehicleAcceleration=8.8;vehicleBrake=9.2;vehicleReverse=8;}
 }
 function exitCurrentVehicle(){
- if(onFoot||!player)return;
+ if(vehicleTransition||onFoot||!player)return;
+ vehicleTransition=true;vehicleState='EXITING_VEHICLE';
  speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;
  const mesh=player,kind=activeVehicleKind,origin=worldPosition(mesh);
  if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':kind==='auto'?'Auto Rickshaw':kind==='bike'?'Motorcycle':'Parked Car'});
@@ -796,15 +806,17 @@ function exitCurrentVehicle(){
  // Last-resort safe-side placement if every sampled direction is obstructed.
  if(!chosen)chosen={x:origin.x+right.x*(base+3.5),z:origin.z+right.z*(base+3.5)};
  walkCharacter.position.set(chosen.x,0,chosen.z);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
- onFoot=true;walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
+ onFoot=true;vehicleState='ON_FOOT';walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
  interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • 360° LOOK';walkCameraYaw=0;cameraPitch=.32;
  if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
  for(const key of Object.keys(keys))keys[key]=false;
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,9);
  vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
+ syncModeUI();vehicleTransition=false;
 }
 function enterNearbyVehicle(){
- if(!onFoot||!nearbyVehicle)return;
+ if(vehicleTransition||!onFoot||!nearbyVehicle)return;
+ vehicleTransition=true;vehicleState='ENTERING_VEHICLE';
  const v=nearbyVehicle,mesh=v.mesh;
  const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
  if(v.trafficRef)v.trafficRef.driven=true;
@@ -813,9 +825,9 @@ function enterNearbyVehicle(){
  else if(mesh.parent!==scene)scene.attach(mesh);
  player=mesh;setVehicleProfile(v.kind);
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
- onFoot=false;setWalkSprint(false);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
+ onFoot=false;vehicleState='DRIVING';setWalkSprint(false);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
- if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();
+ if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
 }
 function resolveWalkCollision(x,z){
  const radius=.48;
@@ -1186,10 +1198,24 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   const orbitRadius=8.6+Math.min(Math.abs(speed)*.018,1.5),horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
   const orbitTarget=player.position.clone().add(new THREE.Vector3(0,1.45,0));
   const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
-  const desired=orbitTarget.clone().add(behind);
+  // A small shoulder offset gives a readable chase view without changing vehicle heading.
+  const desired=orbitTarget.clone().add(behind).add(new THREE.Vector3(Math.cos(viewHeading)*.48,0,Math.sin(viewHeading)*.48));
   desired.y+=Math.sin(distance*.035)*Math.min(Math.abs(speed)/1800,.018);
+  vehicleCameraDirection.copy(desired).sub(orbitTarget);
+  const desiredDistance=vehicleCameraDirection.length();
+  vehicleCameraDirection.normalize();
+  vehicleCameraRaycaster.set(orbitTarget,vehicleCameraDirection);
+  vehicleCameraRaycaster.far=desiredDistance;
+  const cameraHits=vehicleCameraRaycaster.intersectObjects(scene.children,true);
+  let safeDistance=desiredDistance;
+  for(const hit of cameraHits){
+   let node=hit.object,belongsToVehicle=false;
+   while(node){if(node===player){belongsToVehicle=true;break;}node=node.parent;}
+   if(!belongsToVehicle&&hit.distance>.35){safeDistance=Math.max(1.15,hit.distance-.42);break;}
+  }
+  const safePosition=orbitTarget.clone().addScaledVector(vehicleCameraDirection,safeDistance);
   camera.up.set(0,1,0);
-  camera.position.lerp(desired,1-Math.exp(-5.2*dt));
+  camera.position.lerp(safePosition,1-Math.exp(-6.8*dt));
   camera.lookAt(orbitTarget);
  }
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.12,7),2.8,dt);camera.updateProjectionMatrix();
