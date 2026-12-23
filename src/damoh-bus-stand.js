@@ -86,6 +86,22 @@ export function buildDamohBusStand(scene, THREE) {
   return g;
  }
  for(const [i,x] of [-53,-43,53].entries()){const a=makeAuto([0x168b55,0xe2b52c,0x237aa0][i]);a.position.set(x,0,43);a.rotation.y=i===1?Math.PI:0;root.add(a)}
+ // Dedicated two-wheeler parking row with locally common commuter motorcycles.
+ const bikePaints=[0x202a31,0x9b2e26,0x1d4d7b,0x4b4f53,0xc1a02c,0x26734c];
+ function makeBike(color){
+  const g=new THREE.Group(),paint=mat(color,.42,.12),rubber=mat(0x101315,.98),chrome=mat(0xb9c0c3,.28,.7),seatMat=mat(0x242629);
+  const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+  for(const z of [-.82,.82]){const w=part(new THREE.TorusGeometry(.31,.095,8,16),rubber,0,.36,z);w.rotation.y=Math.PI/2;const hub=part(new THREE.CylinderGeometry(.13,.13,.13,12),chrome,0,.36,z);hub.rotation.z=Math.PI/2}
+  part(new THREE.BoxGeometry(.12,.13,1.25),chrome,0,.72,0);
+  part(new THREE.BoxGeometry(.5,.27,.55),paint,0,.95,-.12);
+  part(new THREE.BoxGeometry(.34,.16,.62),seatMat,0,1.08,.47);
+  part(new THREE.BoxGeometry(.13,.58,.13),chrome,0,.67,-.7);
+  part(new THREE.BoxGeometry(.72,.08,.12),chrome,0,1.22,-.78);
+  part(new THREE.SphereGeometry(.14,10,8),mat(0xffe6a5),0,1.05,-.92);
+  part(new THREE.BoxGeometry(.12,.1,.18),tail,0,.78,.85);
+  return g;
+ }
+ for(let i=0;i<6;i++){const bike=makeBike(bikePaints[i]);bike.position.set(-25+i*10,0,31);bike.rotation.y=Math.PI;root.add(bike)}
  // Low-poly waiting passengers standing near bays and shops.
  const skin=mat(0x986c50),shirts=[mat(0x315f8a),mat(0xb84b36),mat(0x47744b),mat(0xd0a64c),mat(0x8a6b9b)],trousers=mat(0x303943);
  for(let i=0;i<18;i++){
@@ -116,16 +132,14 @@ export function buildDamohBusStand(scene, THREE) {
  }
  const buses=[];const parked=[[-48,-18,0xc62e26,'SAGAR'],[-24,-18,0xe7d9b6,'JABALPUR'],[0,-18,0x1e6b9d,'BHOPAL'],[24,-18,0x28734c,'CHHATARPUR'],[48,-18,0xd1a32e,'KATNI'],[0,27,0xb83b30,'TIKAMGARH']];
  for(const [x,z,c,d] of parked){const b=makeBus(c,d);b.position.set(x,0,z);if(z>0)b.rotation.y=Math.PI;root.add(b);buses.push({mesh:b,moving:false})}
- const busPath=[[-60,43],[-60,20],[-60,-28],[-42,-34],[42,-34],[60,-28],[60,20],[60,43]];
+ const busPath=[[-60,43],[-60,20],[-60,-28],[-42,-34],[42,-34],[60,-28],[60,20],[60,43],[42,54],[0,54],[-42,54],[-60,43]];
  const pathLengths=[];let pathTotal=0;for(let i=0;i<busPath.length-1;i++){const len=Math.hypot(busPath[i+1][0]-busPath[i][0],busPath[i+1][1]-busPath[i][1]);pathLengths.push(len);pathTotal+=len}
- for(let i=0;i<2;i++){const b=makeBus(i?0x226b8b:0xc43a2d,i?'PANNA':'DAMOH LOCAL');root.add(b);buses.push({mesh:b,moving:true,pathDistance:i?pathTotal:0,direction:i?-1:1,speed:4.2+i*.45})}
+ for(let i=0;i<2;i++){const b=makeBus(i?0x226b8b:0xc43a2d,i?'PANNA':'DAMOH LOCAL');root.add(b);buses.push({mesh:b,moving:true,pathDistance:i?pathTotal*.5:0,direction:1,speed:4.2+i*.45})}
  function update(dt){for(const v of buses){if(!v.moving)continue;
-  v.pathDistance+=v.direction*v.speed*dt;
-  if(v.pathDistance>=pathTotal){v.pathDistance=pathTotal;v.direction=-1}
-  if(v.pathDistance<=0){v.pathDistance=0;v.direction=1}
+  v.pathDistance=(v.pathDistance+v.speed*dt)%pathTotal;
   let d=v.pathDistance,index=0;while(index<pathLengths.length-1&&d>pathLengths[index]){d-=pathLengths[index];index++}
   const a=busPath[index],b=busPath[index+1],t=Math.max(0,Math.min(1,d/pathLengths[index]));const dx=b[0]-a[0],dz=b[1]-a[1];
-  v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz)+(v.direction<0?Math.PI:0);
+  v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz);
   for(const wheel of v.mesh.userData.wheels||[])wheel.rotation.x+=v.direction*v.speed*dt/.58;
  }}
  scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:0},update,origin};
