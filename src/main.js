@@ -594,9 +594,10 @@ let walkCharacter=null,walkHeading=0;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
 function makeWalkingCharacter(){
- const g=new THREE.Group(),skin=mat(0xb9825d,.12,.82),shirt=mat(0x1b4f76,.08,.78),pants=mat(0x202a35,.05,.9),shoe=mat(0x17191b,.12,.72),hair=mat(0x24201d,.02,.95),trim=mat(0x17364b,.12,.65);
- const part=(geo,ma,x,y,z,parent)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m};
- const pelvis=new THREE.Group();pelvis.position.y=.91;g.add(pelvis);
+ const g=new THREE.Group(),fallback=new THREE.Group(),skin=mat(0xb9825d,.12,.82),shirt=mat(0x1b4f76,.08,.78),pants=mat(0x202a35,.05,.9),shoe=mat(0x17191b,.12,.72),hair=mat(0x24201d,.02,.95),trim=mat(0x17364b,.12,.65);
+ g.name='Player • animated pedestrian';fallback.name='Procedural fallback';g.add(fallback);
+ const part=(geo,ma,x,y,z,parent)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||fallback).add(m);return m};
+ const pelvis=new THREE.Group();pelvis.position.y=.91;fallback.add(pelvis);
  part(new THREE.CapsuleGeometry(.205,.23,4,10),pants,0,0,0,pelvis);
  const torso=new THREE.Group();torso.position.set(0,.12,0);pelvis.add(torso);
  part(new THREE.CapsuleGeometry(.285,.55,5,12),shirt,0,.34,0,torso);
@@ -624,7 +625,7 @@ function makeWalkingCharacter(){
   part(new THREE.SphereGeometry(.07,9,8),skin,0,-.36,-.01,elbow);
   arms.push({shoulder,elbow});
  }
- g.userData.walkRig={pelvis,torso,headRig,legs,arms};
+ g.userData.walkRig={pelvis,torso,headRig,legs,arms};g.userData.walkFallback=fallback;g.userData.walkMixer=null;g.userData.walkActions={};g.userData.walkActiveAction=null;
  g.userData.walkVelocity=new THREE.Vector3();
  g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;
  return g;
