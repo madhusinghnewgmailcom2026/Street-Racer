@@ -77,22 +77,23 @@ export function buildDamohBusStand(scene, THREE) {
  }
  // Three-wheel auto-rickshaw rank near the passenger entrance.
  function makeAuto(color){
-  const g=new THREE.Group(),paint=mat(color,.55),black=mat(0x171b1c,.95),vinyl=mat(0x273d42,.35),chrome=mat(0xb8c0c3,.3,.6);
+  const g=new THREE.Group(),paint=mat(color,.55),black=mat(0x171b1c,.95),vinyl=mat(0x273d42,.35),chrome=mat(0xb8c0c3,.3,.6),wheels=[];
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   part(new THREE.BoxGeometry(1.45,.9,2.5),paint,0,1.0,0);part(new THREE.BoxGeometry(1.38,1.05,1.25),vinyl,0,1.75,.25);
   part(new THREE.BoxGeometry(1.35,.75,.08),vinyl,0,1.75,-.4);part(new THREE.BoxGeometry(1.55,.15,2.6),black,0,.52,0);
-  for(const x of [-.76,.76]){part(new THREE.BoxGeometry(.07,.9,.08),chrome,x,1.65,-.42);part(new THREE.CylinderGeometry(.34,.34,.18,12),black,x,.4,-.68).rotation.z=Math.PI/2}
-  part(new THREE.CylinderGeometry(.34,.34,.18,12),black,0,.4,1.0);
+  for(const x of [-.76,.76]){part(new THREE.BoxGeometry(.07,.9,.08),chrome,x,1.65,-.42);const w=part(new THREE.CylinderGeometry(.34,.34,.18,12),black,x,.4,-.68);w.rotation.z=Math.PI/2;wheels.push(w)}
+  const front=part(new THREE.CylinderGeometry(.34,.34,.18,12),black,0,.4,1.0);front.rotation.z=Math.PI/2;wheels.push(front);
   part(new THREE.BoxGeometry(.35,.18,.1),chrome,-.42,1.0,-1.27);part(new THREE.BoxGeometry(.35,.18,.1),chrome,.42,1.0,-1.27);
-  return g;
+  g.userData.wheels=wheels;return g;
  }
- for(const [i,x] of [-53,-43,53].entries()){const a=makeAuto([0x168b55,0xe2b52c,0x237aa0][i]);a.position.set(x,0,43);a.rotation.y=i===1?Math.PI:0;root.add(a)}
+ const autos=[];
+ for(const [i,x] of [-53,-43,53].entries()){const a=makeAuto([0x168b55,0xe2b52c,0x237aa0][i]);a.position.set(x,0,43);a.rotation.y=i===1?Math.PI:0;root.add(a);autos.push({mesh:a,driven:false})}
  // Dedicated two-wheeler parking row with locally common commuter motorcycles.
  const bikePaints=[0x202a31,0x9b2e26,0x1d4d7b,0x4b4f53,0xc1a02c,0x26734c];
  function makeBike(color){
-  const g=new THREE.Group(),paint=mat(color,.42,.12),rubber=mat(0x101315,.98),chrome=mat(0xb9c0c3,.28,.7),seatMat=mat(0x242629),tailLamp=mat(0xd52b20,.3);
+  const g=new THREE.Group(),paint=mat(color,.42,.12),rubber=mat(0x101315,.98),chrome=mat(0xb9c0c3,.28,.7),seatMat=mat(0x242629),tailLamp=mat(0xd52b20,.3),wheels=[];
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-  for(const z of [-.82,.82]){const w=part(new THREE.TorusGeometry(.31,.095,8,16),rubber,0,.36,z);w.rotation.y=Math.PI/2;const hub=part(new THREE.CylinderGeometry(.13,.13,.13,12),chrome,0,.36,z);hub.rotation.z=Math.PI/2}
+  for(const z of [-.82,.82]){const w=part(new THREE.TorusGeometry(.31,.095,8,16),rubber,0,.36,z);w.rotation.y=Math.PI/2;wheels.push(w);const hub=part(new THREE.CylinderGeometry(.13,.13,.13,12),chrome,0,.36,z);hub.rotation.z=Math.PI/2}
   part(new THREE.BoxGeometry(.12,.13,1.25),chrome,0,.72,0);
   part(new THREE.BoxGeometry(.5,.27,.55),paint,0,.95,-.12);
   part(new THREE.BoxGeometry(.34,.16,.62),seatMat,0,1.08,.47);
@@ -100,9 +101,10 @@ export function buildDamohBusStand(scene, THREE) {
   part(new THREE.BoxGeometry(.72,.08,.12),chrome,0,1.22,-.78);
   part(new THREE.SphereGeometry(.14,10,8),mat(0xffe6a5),0,1.05,-.92);
   part(new THREE.BoxGeometry(.12,.1,.18),tailLamp,0,.78,.85);
-  return g;
+  g.userData.wheels=wheels;return g;
  }
- for(let i=0;i<6;i++){const bike=makeBike(bikePaints[i]);bike.position.set(-25+i*10,0,31);bike.rotation.y=Math.PI;root.add(bike)}
+ const bikes=[];
+ for(let i=0;i<6;i++){const bike=makeBike(bikePaints[i]);bike.position.set(-25+i*10,0,31);bike.rotation.y=Math.PI;root.add(bike);bikes.push({mesh:bike,driven:false})}
  // Low-poly waiting passengers standing near bays and shops.
  const skin=mat(0x986c50),shirts=[mat(0x315f8a),mat(0xb84b36),mat(0x47744b),mat(0xd0a64c),mat(0x8a6b9b)],trousers=mat(0x303943);
  for(let i=0;i<18;i++){
@@ -148,5 +150,5 @@ export function buildDamohBusStand(scene, THREE) {
   v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz);
   for(const wheel of v.mesh.userData.wheels||[])wheel.rotation.x+=v.direction*v.speed*dt/.58;
  }}
- scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:Math.PI},update,origin,buses};
+ scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:Math.PI},update,origin,buses,autos,bikes};
 }
