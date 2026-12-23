@@ -7,8 +7,8 @@ export const HUMAN_CAPSULES = Object.freeze({
 });
 
 const VALID_STATES = new Set([
-  'idle', 'walk', 'run', 'sprint', 'turn', 'jump', 'falling', 'landing',
-  'crouch', 'prone', 'crawl', 'getting-up',
+  'idle', 'start', 'stop', 'walk', 'jog', 'run', 'sprint', 'turn', 'turn-left', 'turn-right', 'turn-180', 'jump', 'falling', 'landing', 'landing-recovery',
+  'crouch', 'crouch-walk', 'prone', 'crawl', 'getting-up',
   'entering-vehicle', 'driving', 'exiting-vehicle'
 ]);
 
@@ -34,14 +34,16 @@ export class HumanCharacterStateMachine {
     const {
       posture = 'standing', jumping = false, verticalVelocity = 0,
       landing = false, moving = false, turning = false,
-      sprinting = false, running = false
+      sprinting = false, running = false, jogging = false
     } = input || {};
     let next;
     if (jumping) next = verticalVelocity > 0.05 ? 'jump' : 'falling';
-    else if (landing) next = 'landing';
+    else if (landing) next = this.elapsed < .11 ? 'landing' : 'landing-recovery';
     else if (posture === 'prone') next = moving ? 'crawl' : 'prone';
-    else if (posture === 'crouching') next = 'crouch';
-    else if (moving) next = turning ? 'turn' : sprinting ? 'sprint' : running ? 'run' : 'walk';
+    else if (posture === 'crouching') next = moving ? 'crouch-walk' : 'crouch';
+    else if (moving && (this.current === 'idle' || this.current === 'stop') && this.elapsed < .16) next = 'start';
+    else if (!moving && (this.current === 'walk' || this.current === 'jog' || this.current === 'run' || this.current === 'sprint' || this.current === 'turn') && this.elapsed < .16) next = 'stop';
+    else if (moving) next = turning ? 'turn' : sprinting ? 'sprint' : running ? 'run' : jogging ? 'jog' : 'walk';
     else next = 'idle';
     this.transition(next);
     return this.current;
