@@ -67,7 +67,9 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
-const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[]};
+const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[]};
+let activeDestination=null;
+let destinationStatus=null;
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
@@ -75,6 +77,8 @@ loadDamohCity(scene,THREE).then(result=>{
  damohMapState.roadConnections=result.roadConnections||[];
  damohMapState.trafficSignals=result.trafficSignals||[];
  damohMapState.buildingCollision=result.buildingCollision||[];
+ damohMapState.points=result.points||[];
+ buildExplorePanel(damohMapState.points);
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  mapNotice.textContent='DAMOH • OPENSTREETMAP DATA';
  mapNotice.classList.add('map-ready');
@@ -86,6 +90,30 @@ loadDamohCity(scene,THREE).then(result=>{
  // A minimal road grid keeps the game playable if the free map service is unavailable.
  for(let n=-3;n<=3;n++){const p=n*90;road(p,0,13,700);road(0,p,700,13)}
 });
+function buildExplorePanel(points){
+ const toggle=document.createElement('button');toggle.id='explore-toggle';toggle.type='button';toggle.textContent='EXPLORE CITY';
+ const panel=document.createElement('section');panel.id='explore-panel';panel.innerHTML='<div class="explore-head"><strong>DAMOH CITY</strong><button type="button" id="explore-close">✕</button></div><p>Choose a real mapped place as your destination.</p><div id="explore-list"></div>';
+ destinationStatus=document.createElement('div');destinationStatus.id='destination-status';destinationStatus.textContent='NO DESTINATION SELECTED';
+ document.body.append(toggle,panel,destinationStatus);
+ const list=panel.querySelector('#explore-list');
+ const rank={landmark:0,transport:1,medical:2,fuel:3,parking:4,leisure:5,shop:6,place:7};
+ points.slice().sort((a,b)=>(rank[a.kind]??8)-(rank[b.kind]??8)||a.name.localeCompare(b.name)).forEach(point=>{
+  const item=document.createElement('button');item.type='button';item.className='explore-place';
+  const label=point.kind==='landmark'?'LANDMARK':point.kind==='transport'?'TRANSPORT':point.kind==='medical'?'HEALTH':point.kind==='fuel'?'FUEL':point.kind==='parking'?'PARKING':point.kind==='leisure'?'LEISURE':point.kind==='shop'?'SHOP':String(point.category).toUpperCase();
+  item.innerHTML='<span></span><span class="explore-place-name"></span><small></small>';
+  item.querySelector('span').textContent=label;
+  item.querySelector('.explore-place-name').textContent=point.name;
+  item.querySelector('small').textContent='SET DESTINATION';
+  item.addEventListener('click',()=>{
+   activeDestination=point;panel.classList.remove('open');toggle.textContent='EXPLORE CITY';
+   $('toast').textContent='DESTINATION SET';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
+  });
+  list.appendChild(item);
+ });
+ if(!points.length){list.textContent='No named places were returned by OpenStreetMap in this map area. Connect to the internet and reload the city.'}
+ toggle.addEventListener('click',()=>{panel.classList.toggle('open');toggle.textContent=panel.classList.contains('open')?'CLOSE CITY':'EXPLORE CITY'});
+ panel.querySelector('#explore-close').addEventListener('click',()=>{panel.classList.remove('open');toggle.textContent='EXPLORE CITY'});
+}
 // trees, streetlights, signs
 function resolveBuildingCollision(){
  const radius=1.25,px=player.position.x,pz=player.position.z;
@@ -497,6 +525,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
+ if(destinationStatus&&activeDestination){const d=Math.hypot(activeDestination.x-player.position.x,activeDestination.z-player.position.z);destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' AWAY';}
  renderer.render(scene,camera);
  fpsFrames++;
  const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(isMobile){if(fps<34&&renderScale>.62){renderScale=Math.max(.62,renderScale-.1);applyRenderSize()}else if(fps>54&&renderScale<.85){renderScale=Math.min(.85,renderScale+.05);applyRenderSize()}}fpsFrames=0;lastFpsCheck=fpsNow}
