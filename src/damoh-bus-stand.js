@@ -29,7 +29,7 @@ export function buildDamohBusStand(scene, THREE) {
  }
  // Street lamps and a simple entry/exit sign over the approach road.
  for(const x of [-19,19])for(const z of [76,112,148]){
-  cylinder(steel,x,4,z,.12,8);const lamp=new THREE.PointLight(0xffd6a0,0,16,2);lamp.position.set(x,7.7,z);lamp.userData.nightStreetLight=true;root.add(lamp);
+  cyl(steel,x,4,z,.12,8);const lamp=new THREE.PointLight(0xffd6a0,0,16,2);lamp.position.set(x,7.7,z);lamp.userData.nightStreetLight=true;root.add(lamp);
  }
  box(blue,0,5.8,65,34,1.1,.8);
  const gateCanvas=document.createElement('canvas');gateCanvas.width=900;gateCanvas.height=120;const gc=gateCanvas.getContext('2d');gc.fillStyle='#123e5a';gc.fillRect(0,0,900,120);gc.fillStyle='#fff';gc.font='bold 58px Arial';gc.textAlign='center';gc.textBaseline='middle';gc.fillText('BUS STAND  •  ENTRY / EXIT',450,62);const gateTex=new THREE.CanvasTexture(gateCanvas);gateTex.colorSpace=THREE.SRGBColorSpace;const gateSign=new THREE.Mesh(new THREE.PlaneGeometry(24,3.2),new THREE.MeshBasicMaterial({map:gateTex}));gateSign.position.set(0,5.8,64.55);root.add(gateSign);
