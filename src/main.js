@@ -103,7 +103,7 @@ function updateNavigationMap(){
  const direction=onFoot?walkHeading:heading,ctx=navigationContext,w=480,h=480,cx=w/2,cy=h/2;
  const radius=214,worldRadius=82/navigationZoom;
  const cos=Math.cos(direction),sin=Math.sin(direction);
- const project=(x,z)=>{const dx=x-center.x,dz=z-center.z;return {x:cx+(dx*cos+dz*sin)*(radius/worldRadius),y:cy+(dx*sin-dz*cos)*(radius/worldRadius)}};
+ const project=(x,z)=>{const dx=x-center.x,dz=z-center.z;return {x:cx+(dx*cos+dz*sin)*(radius/worldRadius),y:cy+(-dx*sin+dz*cos)*(radius/worldRadius)}};
  ctx.clearRect(0,0,w,h);
  ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
  const bg=ctx.createRadialGradient(cx,cy,8,cx,cy,radius);bg.addColorStop(0,'#263d43');bg.addColorStop(1,'#101c27');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
