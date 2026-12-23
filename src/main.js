@@ -875,6 +875,10 @@ function enterNearbyVehicle(){
  bodyRoll=player.rotation.z||0;bodyPitch=player.rotation.x||0;suspensionCompression.fill(0);suspensionVelocity.fill(0);suspensionPhase=0;
  (player.userData.frontWheels||[]).forEach(w=>w.rotation.y=0);
  currentGear=1;engineRPM=850;gearShiftTimer=0;
+ // Keep the hidden pedestrian anchored at the correct seat while driving;
+ // the exit transition will move them to a clear roadside dismount point.
+ const seatOffset=v.kind==='bus'?new THREE.Vector3(-.62,0,-1.15):v.kind==='auto'?new THREE.Vector3(-.22,0,.12):v.kind==='bike'?new THREE.Vector3(0,.12,.08):new THREE.Vector3(-.48,0,.08);
+ walkCharacter.position.copy(player.localToWorld(seatOffset));walkCharacter.rotation.y=-heading;
  onFoot=false;vehicleState='DRIVING';setWalkSpeedMode(0);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
