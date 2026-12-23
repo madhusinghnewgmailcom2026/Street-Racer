@@ -70,6 +70,20 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
 const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[]};
+function makeFallbackRoadNetwork(){
+ const routes=[];
+ for(let n=-3;n<=3;n++){
+  const p=n*60,vertical=[],horizontal=[];
+  for(let i=0;i<=8;i++){
+   const v=-220+i*55;
+   vertical.push({x:p,z:v});
+   horizontal.push({x:v,z:p});
+  }
+  routes.push(vertical,horizontal);
+ }
+ damohMapState.roadConnections=routes.map(()=>({start:[],end:[]}));
+ return routes;
+}
 let activeDestination=null;
 let destinationStatus=null,destinationArrow=null,destinationMarker=null,discoveredCount=0,exploreTotal=0,updateExploreTitle=()=>{};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
@@ -82,12 +96,14 @@ loadDamohCity(scene,THREE).then(result=>{
  damohMapState.points=result.points||[];
  buildExplorePanel(damohMapState.points);
  buildEntranceMarkers(damohMapState.points);
- if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
  if((result.buildings||0)<35||(result.roads||0)<15){
   const fallback=buildFallbackTown(scene,THREE);
+  if(!damohMapState.roadNetwork.length)damohMapState.roadNetwork=makeFallbackRoadNetwork();
+  spawnDamohTraffic();
   mapNotice.textContent='DAMOH • LOCAL CITY MODE';
   console.warn('OpenStreetMap returned too little city detail; added offline town:',fallback);
  }else{
+  spawnDamohTraffic();
   mapNotice.textContent='DAMOH CITY • '+result.buildings+' BUILDINGS';
  }
  mapNotice.classList.add('map-ready');
@@ -97,6 +113,8 @@ loadDamohCity(scene,THREE).then(result=>{
  console.warn('Damoh OSM map could not load:',error);
  // Never leave the player in an empty grid: provide a complete procedural town scene offline.
  const fallback=buildFallbackTown(scene,THREE);
+ damohMapState.roadNetwork=makeFallbackRoadNetwork();
+ spawnDamohTraffic();
  buildExplorePanel([]);
  mapNotice.textContent='DAMOH • OFFLINE CITY MODE';
  mapNotice.classList.add('map-ready');
