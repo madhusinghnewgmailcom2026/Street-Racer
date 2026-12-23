@@ -553,7 +553,7 @@ const pauseButton=document.createElement('button');pauseButton.id='pause-toggle'
 const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
 pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';for(const key of Object.keys(keys))keys[key]=false;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
 recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(busStand.spawn.x,0,busStand.spawn.z);heading=busStand.spawn.heading??Math.PI;player.rotation.set(0,-heading,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
-cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
+cameraModeButton.addEventListener('click',()=>{if(player!==heroVehicle){cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';return}cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
  if(traffic.length||!damohMapState.roadNetwork.length)return;
@@ -577,6 +577,7 @@ const keys={};let steer=0,steeringAngle=0,speed=0,heading=busStand.spawn.heading
 player.rotation.y=-heading;
 // Four-corner Creta-inspired vehicle parameters. Estimates for gameplay tuning, not OEM calibration.
 const vehiclePhysics={mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000};
+let vehicleMaxSpeed=48,vehicleAcceleration=8.8,vehicleBrake=9.2,vehicleReverse=8;
 const suspensionCompression=[0,0,0,0],suspensionVelocity=[0,0,0,0],wheelNormalLoads=[0,0,0,0];
 // Six-speed automatic drivetrain: approximate Creta-class SUV ratios, not OEM calibration.
 const forwardGears=[3.60,2.09,1.48,1.00,.75,.62],reverseGearRatio=3.20,finalDrive=4.10,drivetrainEfficiency=.86,wheelRadius=.43;
@@ -657,7 +658,7 @@ async function start(e){
  try{await cityReadyPromise}catch(error){startLoading=false;showStartupError(error);return}
  if(!graphicsReady){startLoading=false;return}
  startLoading=false;
- started=true;
+ started=true;vehicleAction.hidden=false;
  // Enter immersive landscape mode from the player's Start tap (supported Android browsers).
  try{
   const enterFullscreen=document.documentElement.requestFullscreen?document.documentElement.requestFullscreen():Promise.resolve();
@@ -693,6 +694,7 @@ menuElement.addEventListener('click',event=>{
 });
 function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.min(clock.getDelta(),.04);busStand.update(dt);
  if(interiorState.mode){updateInterior(dt);return;}
+ if(onFoot){updateStreetWalk(dt);return;}
  const forward=keys.ArrowUp||keys.w,back=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward,braking=back&&speed>.8,reversing=back&&speed<=.8;
  // Responsive SUV dynamics: acceleration, braking, yaw inertia and tyre-limited
@@ -705,20 +707,20 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   const forwardSpeed=Math.max(0,speed);
   const torqueCurve=8.8*(1-.72*Math.pow(THREE.MathUtils.clamp(forwardSpeed/52,0,1),.82));
   const launchTorque=forwardSpeed<8?1.04:1;
-  const driveAccel=speed<0?8.2:Math.max(1.45,torqueCurve*launchTorque);
+  const driveAccel=speed<0?vehicleReverse:Math.max(1.45,torqueCurve*launchTorque)*(vehicleAcceleration/8.8);
   speed+=driveAccel*dt;
  }else if(braking){
-  speed=Math.max(0,speed-9.2*dt);
+  speed=Math.max(0,speed-vehicleBrake*dt);
  }else if(reversing){
-  speed-=Math.max(1.8,3.0*(1-Math.abs(speed)/10))*dt;
+  speed-=Math.max(1.2,vehicleReverse*(1-Math.abs(speed)/Math.max(4,vehicleReverse+2)))*dt;
  }else{
   const coastLoss=(.16+Math.abs(speed)*.018)*dt;
   speed-=Math.sign(speed)*Math.min(Math.abs(speed),coastLoss);
  }
- speed=THREE.MathUtils.clamp(speed,-8,48);
+ speed=THREE.MathUtils.clamp(speed,-vehicleReverse,vehicleMaxSpeed);
  if(Math.abs(speed)<.06)speed=0;
  const longitudinalAccel=(speed-previousSpeed)/Math.max(dt,.001);
- const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/48,0,1);
+ const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/vehicleMaxSpeed,0,1);
  const maxSteerAngle=THREE.MathUtils.lerp(.48,.105,speedFactor);
  steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,8.5,dt);
  const desiredYawRate=Math.abs(speed)>.35?THREE.MathUtils.clamp(Math.tan(steeringAngle)*speed/vehiclePhysics.wheelbase,-1.25,1.25):0;
@@ -760,10 +762,10 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  player.rotation.z=bodyRoll;
  player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(speedFactor,.7)*.007;
  player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]-suspensionMean});
- player.userData.frontWheels.forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,-steeringAngle,10,dt)});
- player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});
+ (player.userData.frontWheels||[]).forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,-steeringAngle,10,dt)});
+ (player.userData.tailLights||[]).forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});
  const indicatorOn=Math.abs(steeringInput)>.1&&Math.sin(performance.now()*.012)>0;
- player.userData.indicators.forEach(light=>{light.material.emissive.setHex(indicatorOn?0xff8a12:0x000000);light.material.emissiveIntensity=indicatorOn?2.2:0});
+ (player.userData.indicators||[]).forEach(light=>{light.material.emissive.setHex(indicatorOn?0xff8a12:0x000000);light.material.emissiveIntensity=indicatorOn?2.2:0});
  // Integrate forward and lateral velocity in the car's local frame.
  player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;
  player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;
@@ -773,7 +775,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  // Traffic obeys the central junction's alternating signal.
  updateSignals(dt);
  // traffic follows streets and stops at red lights
- for(const t of traffic){const p=t.mesh.position;t.phase+=dt*.35;
+ for(const t of traffic){if(t.driven)continue;const p=t.mesh.position;t.phase+=dt*.35;
   if(t.route){
    // Mapped traffic lights: slow approaching vehicles and stop them during red phase.
    const aNow=t.route[t.segment],bNow=t.route[t.segment+1];
@@ -873,7 +875,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  }
  // Switch between 360-degree chase view and an in-car driver-seat view.
  const viewHeading=heading+cameraYaw;
- if(cameraMode==='driver'){
+ if(cameraMode==='driver'&&player===heroVehicle){
   const driverPos=player.localToWorld(new THREE.Vector3(-.48,1.55,.08));
   const driverLook=player.localToWorld(new THREE.Vector3(Math.sin(cameraYaw)*12,1.52+Math.sin(cameraPitch-.48)*5,-Math.cos(cameraYaw)*12));
   camera.position.lerp(driverPos,1-Math.exp(-9*dt));camera.lookAt(driverLook);
