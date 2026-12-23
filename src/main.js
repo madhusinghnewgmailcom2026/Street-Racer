@@ -389,7 +389,9 @@ function makeHyundaiCreta(){
  return g;
 }
 const busStand=buildDamohBusStand(scene,THREE);
-const player=makeHyundaiCreta();player.position.set(busStand.spawn.x,0,busStand.spawn.z);scene.add(player);
+const drivableBuses=busStand.buses||[];
+const heroVehicle=makeHyundaiCreta();heroVehicle.position.set(busStand.spawn.x,0,busStand.spawn.z);scene.add(heroVehicle);
+let player=heroVehicle;
 const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walkZ:1.6,nearest:null};
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
@@ -532,7 +534,7 @@ let cameraMode='chase';
 const cameraModeButton=document.createElement('button');cameraModeButton.id='camera-mode-toggle';cameraModeButton.type='button';cameraModeButton.textContent='DRIVER VIEW';cameraModeButton.setAttribute('aria-label','Switch camera view');document.body.appendChild(cameraModeButton);
 let headlightsOn=false;
 const lightButton=document.createElement('button');lightButton.id='headlight-toggle';lightButton.type='button';lightButton.textContent='HEADLIGHTS OFF';lightButton.setAttribute('aria-label','Toggle headlights');document.body.appendChild(lightButton);
-function setHeadlights(on){headlightsOn=on;player.userData.headBeams.forEach(light=>{light.intensity=on?3.2:0});lightButton.textContent=on?'HEADLIGHTS ON':'HEADLIGHTS OFF';}
+function setHeadlights(on){headlightsOn=on;(player.userData.headBeams||[]).forEach(light=>{light.intensity=on?3.2:0});lightButton.textContent=on?'HEADLIGHTS ON':'HEADLIGHTS OFF';}
 lightButton.addEventListener('click',()=>setHeadlights(!headlightsOn));
 let nightMode=false;
 const timeButton=document.createElement('button');timeButton.id='time-mode-toggle';timeButton.type='button';timeButton.textContent='NIGHT MODE OFF';timeButton.setAttribute('aria-label','Toggle day and night lighting');document.body.appendChild(timeButton);
