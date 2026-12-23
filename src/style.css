@@ -113,6 +113,17 @@ body.on-foot #walk-controls{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 }
 
 
+/* Analog circular joystick for natural pedestrian movement. */
+#walk-controls{left:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);align-items:center;gap:10px}
+#walk-joystick{width:132px;height:132px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#walk-joystick .joystick-ring{position:relative;width:118px;height:118px;border:2px solid #d8f5ff9c;border-radius:50%;background:radial-gradient(circle,#25465bba 0 35%,#102536c9 68%,#071522df 100%);box-shadow:inset 0 0 20px #0008,0 5px 18px #0008}
+#walk-joystick .joystick-ring:before,#walk-joystick .joystick-ring:after{content:"";position:absolute;background:#ffffff20;pointer-events:none}
+#walk-joystick .joystick-ring:before{left:50%;top:8%;bottom:8%;width:1px}
+#walk-joystick .joystick-ring:after{top:50%;left:8%;right:8%;height:1px}
+#walk-joystick .joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;border:2px solid #b9f4ff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#70eaff,#14799b 72%,#07364c);box-shadow:0 3px 12px #0009;transform:translate(-50%,-50%);pointer-events:none}
+#walk-controls .walk-action-row{flex-direction:column;gap:8px}
+#walk-controls .walk-action-row button{width:68px;height:48px}
+@media(orientation:landscape){#walk-controls{left:20px;bottom:calc(env(safe-area-inset-bottom) + 16px)}#walk-joystick{width:142px;height:142px}#walk-joystick .joystick-ring{width:126px;height:126px}}
 /* Pedestrian mode: clear directional pad, sprint control and readable state. */
 #walk-controls{gap:6px;filter:drop-shadow(0 5px 12px #0008)}
 #walk-controls button{width:50px;height:47px;border:1px solid #d8f5ff99;border-radius:13px;background:linear-gradient(145deg,#19384eeF,#071b2beF);color:#f3fbff;font-size:19px;font-weight:1000;box-shadow:inset 0 1px 0 #ffffff28,0 4px 10px #0005;touch-action:none;user-select:none;-webkit-user-select:none}
