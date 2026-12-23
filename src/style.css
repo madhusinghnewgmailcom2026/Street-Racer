@@ -94,3 +94,17 @@ button,canvas{
 .loading-meta{display:flex;justify-content:space-between;gap:12px;color:#b7d2e2;font:900 9px system-ui;letter-spacing:.8px}
 #loading-status{min-height:16px;color:#d8edf7;font:11px system-ui}
 #start:disabled{opacity:.48;filter:saturate(.55);cursor:wait}
+
+
+/* Street free-roam and enter/exit vehicle interaction. */
+#vehicle-action{position:absolute;z-index:12;right:14px;bottom:calc(env(safe-area-inset-bottom) + 112px);max-width:min(48vw,250px);padding:13px 16px;border:1px solid #9cefff;border-radius:13px;background:#07334aef;color:#fff;font:1000 10px system-ui;letter-spacing:.8px;box-shadow:0 5px 22px #000a;touch-action:manipulation}
+#vehicle-action[hidden],#walk-hint[hidden]{display:none}
+#walk-hint{position:absolute;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);padding:8px 12px;border:1px solid #ffffff66;border-radius:10px;background:#102536dd;color:#d9f8ff;font:900 9px system-ui;letter-spacing:.8px;white-space:nowrap;pointer-events:none}
+body.on-foot .controls{display:none}
+body.on-foot #vehicle-action{right:14px;bottom:calc(env(safe-area-inset-bottom) + 24px)}
+body.on-foot #walk-controls{bottom:calc(env(safe-area-inset-bottom) + 18px)}
+@media(orientation:landscape){
+ #vehicle-action{right:20px;bottom:calc(env(safe-area-inset-bottom) + 100px)}
+ body.on-foot #vehicle-action{right:22px;bottom:calc(env(safe-area-inset-bottom) + 20px)}
+ #walk-hint{top:calc(env(safe-area-inset-top) + 12px)}
+}
