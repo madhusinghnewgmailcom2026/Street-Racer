@@ -82,7 +82,58 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Damoh city map: load real OpenStreetMap roads and building footprints.
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
+
 const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[],usingFallbackNetwork:false};
+// Live circular navigation HUD. It draws the same loaded road graph used by
+// traffic and city exploration; the world itself is never rotated.
+const navigationRoot=document.createElement('section');
+navigationRoot.id='navigation-hud';
+navigationRoot.setAttribute('aria-label','Live navigation map');
+navigationRoot.innerHTML='<div class="nav-map-frame"><canvas id="navigation-map" width="480" height="480"></canvas><div class="nav-player-arrow">▲</div><div class="nav-compass">N</div><div class="nav-zoom"><button type="button" id="nav-zoom-in" aria-label="Zoom in">+</button><button type="button" id="nav-zoom-out" aria-label="Zoom out">−</button></div></div><div class="nav-map-footer"><strong id="nav-mode">DRIVE NAV</strong><span id="nav-heading">N 000°</span></div><div class="nav-gps-state"><i></i> LIVE GAME MAP</div>';
+document.body.appendChild(navigationRoot);
+const navigationCanvas=$('navigation-map'),navigationContext=navigationCanvas.getContext('2d');
+let navigationZoom=1,navigationLastDraw=0;
+$('nav-zoom-in').addEventListener('click',event=>{event.stopPropagation();navigationZoom=Math.min(2.6,navigationZoom*1.25);});
+$('nav-zoom-out').addEventListener('click',event=>{event.stopPropagation();navigationZoom=Math.max(.55,navigationZoom/1.25);});
+function updateNavigationMap(){
+ if(!navigationContext||!navigationCanvas)return;
+ const now=performance.now();if(now-navigationLastDraw<55)return;navigationLastDraw=now;
+ const center=onFoot?walkCharacter.position:player.position;
+ if(!center)return;
+ const direction=onFoot?walkHeading:heading,ctx=navigationContext,w=480,h=480,cx=w/2,cy=h/2;
+ const radius=214,worldRadius=82/navigationZoom;
+ const cos=Math.cos(direction),sin=Math.sin(direction);
+ const project=(x,z)=>{const dx=x-center.x,dz=z-center.z;return {x:cx+(dx*cos+dz*sin)*(radius/worldRadius),y:cy+(dx*sin-dz*cos)*(radius/worldRadius)}};
+ ctx.clearRect(0,0,w,h);
+ ctx.save();ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.clip();
+ const bg=ctx.createRadialGradient(cx,cy,8,cx,cy,radius);bg.addColorStop(0,'#263d43');bg.addColorStop(1,'#101c27');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ // Subtle navigation grid.
+ ctx.strokeStyle='rgba(177,216,224,.10)';ctx.lineWidth=1;
+ for(let r=55;r<radius;r+=55){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(cx-radius,cy);ctx.lineTo(cx+radius,cy);ctx.moveTo(cx,cy-radius);ctx.lineTo(cx,cy+radius);ctx.stroke();
+ // Road graph from the actual Damoh OSM/fallback map data.
+ const roads=damohMapState.roadNetwork||[];
+ for(const route of roads){
+  if(!route||route.length<2)continue;
+  ctx.beginPath();let startedPath=false;
+  for(const p of route){const q=project(p.x,p.z);if(Math.hypot(q.x-cx,q.y-cy)>radius+24){startedPath=false;continue;}if(!startedPath){ctx.moveTo(q.x,q.y);startedPath=true;}else ctx.lineTo(q.x,q.y);}
+  ctx.strokeStyle='rgba(157,190,194,.78)';ctx.lineWidth=10;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  ctx.strokeStyle='rgba(235,239,221,.72)';ctx.lineWidth=2.2;ctx.setLineDash([7,8]);ctx.stroke();ctx.setLineDash([]);
+ }
+ // Selected destination: live bearing line and destination point.
+ if(activeDestination){const d=project(activeDestination.x,activeDestination.z);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(d.x,d.y);ctx.strokeStyle='#36d9ff';ctx.lineWidth=5;ctx.setLineDash([12,9]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(d.x,d.y,9,0,Math.PI*2);ctx.fillStyle='#ffd35a';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();}
+ // Nearby mapped points are small landmarks, not fake roads.
+ for(const p of damohMapState.points||[]){const q=project(p.x,p.z);if(Math.hypot(q.x-cx,q.y-cy)<radius-5){ctx.beginPath();ctx.arc(q.x,q.y,3.4,0,Math.PI*2);ctx.fillStyle=p.kind==='fuel'?'#ffc85a':'#79d9df';ctx.fill();}}
+ ctx.restore();
+ // Circular rim and north tick.
+ ctx.beginPath();ctx.arc(cx,cy,radius,0,Math.PI*2);ctx.strokeStyle='rgba(118,226,244,.9)';ctx.lineWidth=5;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(cx,cy-radius+8);ctx.lineTo(cx,cy-radius+24);ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+ const degrees=((direction*180/Math.PI)%360+360)%360;
+ const compass=['N','NE','E','SE','S','SW','W','NW'][Math.round(degrees/45)%8];
+ $('nav-heading').textContent=compass+' '+String(Math.round(degrees)).padStart(3,'0')+'°';
+ $('nav-mode').textContent=onFoot?'WALK NAV':'DRIVE NAV';
+}
+
 function makeFallbackRoadNetwork(){
  // Model the offline town as a real junction graph: every block edge is an
  // independently traversable road segment and every intersection has turn links.
@@ -874,7 +925,7 @@ function updateStreetWalk(dt){
  const safePosition=target.clone().addScaledVector(walkCameraDirection,safeDistance);
  camera.up.set(0,1,0);
  camera.position.lerp(safePosition,1-Math.exp(-12*dt));
- camera.lookAt(target);renderer.render(scene,camera);
+ updateNavigationMap();camera.lookAt(target);renderer.render(scene,camera);
  // Walking mode returns early from the main loop, so it must schedule its own next frame.
  requestAnimationFrame(loop);
 }
@@ -1153,7 +1204,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   if(destinationMarker){destinationMarker.position.set(activeDestination.x,Math.sin(performance.now()*.003)*.18,activeDestination.z);destinationMarker.rotation.y+=dt*.65;}
   }
  }else if(destinationArrow){destinationArrow.style.opacity='0';}
- renderer.render(scene,camera);
+ updateNavigationMap();renderer.render(scene,camera);
  fpsFrames++;
  const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(fps<29&&renderScale>.78){renderScale=Math.max(.78,renderScale-.08);applyRenderSize()}else if(fps>50&&renderScale<1){renderScale=Math.min(1,renderScale+.04);applyRenderSize()}fpsFrames=0;lastFpsCheck=fpsNow}
  requestAnimationFrame(loop);
