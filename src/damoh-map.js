@@ -69,7 +69,7 @@ function addSidewalks(THREE,group,points,width){
  if(vertices.length){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
   const mat=new THREE.MeshStandardMaterial({color:0xaaa79d,roughness:.98,side:THREE.DoubleSide});
-  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;group.add(mesh);
+  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='sidewalk';group.add(mesh);
  }
 }
 function addRoadsideDetails(THREE,group,way,seed){
@@ -139,7 +139,7 @@ function addRoad(THREE,group,way,material,markings){
    }
   }
  }
- if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh)}
+ if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='road';group.add(mesh)}
  addSidewalks(THREE,group,points,width);
 }
 function addBuilding(THREE,group,way,index){
