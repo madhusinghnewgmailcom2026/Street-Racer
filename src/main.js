@@ -110,7 +110,16 @@ function makeFallbackRoadNetwork(){
 let activeDestination=null;
 let destinationStatus=null,destinationArrow=null,destinationMarker=null,discoveredCount=0,exploreTotal=0,updateExploreTitle=()=>{};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
-loadDamohCity(scene,THREE).then(result=>{
+let cityReady=false,graphicsReady=false,startLoading=false;
+const loadingStatus=$('loading-status'),loadingFill=$('loading-fill'),loadingPercent=$('loading-percent');
+function setLoadingProgress(percent,message){
+ const value=Math.max(0,Math.min(100,Math.round(percent)));
+ if(loadingStatus)loadingStatus.textContent=message;
+ if(loadingFill)loadingFill.style.width=value+'%';
+ if(loadingPercent)loadingPercent.textContent=value+'%';
+}
+setLoadingProgress(4,'Preparing game engine…');
+const cityReadyPromise=loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
  damohMapState.roadNetwork=result.roadNetwork||[];
  damohMapState.roadConnections=result.roadConnections||[];
@@ -135,7 +144,6 @@ loadDamohCity(scene,THREE).then(result=>{
 }).catch(error=>{
  damohMapState.error=error;
  console.warn('Damoh OSM map could not load:',error);
- // Never leave the player in an empty grid: provide a complete procedural town scene offline.
  const fallback=buildFallbackTown(scene,THREE);
  damohMapState.buildingCollision=fallback.buildingCollision||[];
  damohMapState.roadNetwork=makeFallbackRoadNetwork();
@@ -144,6 +152,30 @@ loadDamohCity(scene,THREE).then(result=>{
  mapNotice.textContent='DAMOH • OFFLINE CITY MODE';
  mapNotice.classList.add('map-ready');
  console.info('Offline Damoh town loaded:',fallback);
+}).then(async()=>{
+ cityReady=true;
+ setLoadingProgress(76,'City ready • preparing HD graphics…');
+ // Pre-upload textures and compile scene shaders before the player enters the world.
+ scene.traverse(object=>{
+  if(!object.isMesh)return;
+  const materials=Array.isArray(object.material)?object.material:[object.material];
+  for(const material of materials)if(material){
+   for(const key of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','alphaMap']){
+    const texture=material[key];
+    if(texture&&renderer.initTexture){try{renderer.initTexture(texture)}catch(error){console.info('Texture warm-up deferred:',error)}}
+   }
+  }
+ });
+ try{
+  if(renderer.compileAsync)await renderer.compileAsync(scene,camera);
+  else renderer.compile(scene,camera);
+ }catch(error){console.warn('Shader warm-up partially deferred to gameplay:',error)}
+ renderer.render(scene,camera);
+ graphicsReady=true;
+ setLoadingProgress(100,'READY • all essential game assets prepared');
+ const startButton=$('start');
+ if(startButton){startButton.disabled=false;startButton.textContent='START DRIVING';}
+ console.info('Street Racer loading complete: city, traffic, textures and shaders prepared.');
 });
 function buildExplorePanel(points){
  const toggle=document.createElement('button');toggle.id='explore-toggle';toggle.type='button';toggle.textContent='EXPLORE CITY';
@@ -548,9 +580,14 @@ const suspensionCompression=[0,0,0,0],suspensionVelocity=[0,0,0,0],wheelNormalLo
 const forwardGears=[3.60,2.09,1.48,1.00,.75,.62],reverseGearRatio=3.20,finalDrive=4.10,drivetrainEfficiency=.86,wheelRadius=.43;
 let currentGear=1,engineRPM=850,gearShiftTimer=0;
 const hudSpeed=$('speed'), hudGear=$('gear');
-function start(e){
+async function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
- if(started)return;
+ if(started||startLoading)return;
+ if(!graphicsReady){setLoadingProgress(cityReady?78:18,cityReady?'Preparing graphics…':'Loading Damoh city…');return}
+ startLoading=true;
+ try{await cityReadyPromise}catch(error){startLoading=false;showStartupError(error);return}
+ if(!graphicsReady){startLoading=false;return}
+ startLoading=false;
  started=true;
  // Enter immersive landscape mode from the player's Start tap (supported Android browsers).
  try{
@@ -833,7 +870,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  }
 }
 camera.position.set(0,7.2,13);camera.lookAt(0,1,-8);renderer.render(scene,camera);
-// Honour a tap made while the city scene was still being constructed.
-if(window.__streetRacerPendingStart){window.__streetRacerPendingStart=false;start();}
+// The player can enter only after the city and graphics warm-up have completed.
+window.__streetRacerPendingStart=false;
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyRenderSize()});
 document.addEventListener('visibilitychange',()=>{gameHidden=document.hidden;if(gameHidden){if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});return}if(started&&!contextLost){clock.start();lastFpsCheck=performance.now();fpsFrames=0;requestAnimationFrame(loop)}});
