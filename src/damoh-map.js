@@ -8,11 +8,11 @@ function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER
 function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,service:3.5})[kind]||5}
 function roadMaterial(THREE,color){return new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0})}
 async function getOSM(){
- const cacheKey='street-racer-damoh-osm-v3';
+ const cacheKey='street-racer-damoh-osm-v4';
  let cached=null;
  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch{}
  if(cached&&Array.isArray(cached.elements)&&cached.elements.length&&Date.now()-(cached.savedAt||0)<86400000)return cached.elements;
- const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');node["highway"="traffic_signals"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+'););out body geom;';
+ const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');node["name"]["leisure"]('+BBOX+');node["name"]["sport"]('+BBOX+');node["name"]["public_transport"]('+BBOX+');node["name"]["natural"]('+BBOX+');node["name"]["emergency"]('+BBOX+');node["name"]["office"]('+BBOX+');node["name"]["craft"]('+BBOX+');node["highway"="traffic_signals"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+');way["name"]["leisure"]('+BBOX+');way["name"]["sport"]('+BBOX+');way["name"]["public_transport"]('+BBOX+');way["name"]["natural"]('+BBOX+');way["name"]["emergency"]('+BBOX+');way["name"]["office"]('+BBOX+');way["name"]["craft"]('+BBOX+'););out body geom;';
  let last;
  for(const endpoint of endpoints){
   const controller=new AbortController();let timer;
@@ -160,7 +160,7 @@ export async function loadDamohCity(scene,THREE){
    const key=String(tags.name).toLowerCase()+'|'+category;
    if(point&&!seenPlaces.has(key)){
     seenPlaces.add(key);const p=project(point.lat,point.lon);
-    const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'?'transport':tags.shop?'shop':tags.tourism||tags.historic?'landmark':tags.leisure?'leisure':'place';
+    const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'||tags.public_transport?'transport':tags.shop?'shop':tags.tourism||tags.historic||tags.amenity==='place_of_worship'?'landmark':tags.leisure?'leisure':'place';
     addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');
     points.push({id:String(way.id),name:tags.name,category,kind,x:p.x,z:p.z,lat:point.lat,lon:point.lon});
     if(kind!=='place')addPlaceModel(THREE,group,{name:tags.name,kind,x:p.x,z:p.z});
