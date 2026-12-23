@@ -488,7 +488,7 @@ cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
  if(traffic.length||!damohMapState.roadNetwork.length)return;
- const routes=damohMapState.roadNetwork.filter(route=>route.length>3);
+ const routes=damohMapState.roadNetwork.filter(route=>route.length>1);
  for(let i=0;i<22&&routes.length;i++){
   const route=damohMapState.usingFallbackNetwork&&i<5?routes[routes.length-1]:routes[Math.floor(Math.random()*routes.length)];
   const segment=damohMapState.usingFallbackNetwork&&i<5?Math.min(route.length-2,i):Math.floor(Math.random()*(route.length-1));
