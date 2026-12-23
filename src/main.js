@@ -485,7 +485,9 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoysti
 const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
 const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
  let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
- function setWalkPosture(next){walkPosture=walkPosture===next?'standing':next;if(walkPosture!=='standing')setWalkSpeedMode(0);crouchButton.classList.toggle('is-active',walkPosture==='crouching');proneButton.classList.toggle('is-active',walkPosture==='prone');crouchButton.setAttribute('aria-pressed',String(walkPosture==='crouching'));proneButton.setAttribute('aria-pressed',String(walkPosture==='prone'));crouchButton.textContent=walkPosture==='crouching'?'STAND':'CROUCH';proneButton.textContent=walkPosture==='prone'?'GET UP':'PRONE';if(walkCharacter?.userData){walkCharacter.userData.walkPosture=walkPosture;}}
+ const postureClearanceRay=new THREE.Raycaster(),postureRayOrigin=new THREE.Vector3(),postureRayUp=new THREE.Vector3(0,1,0);
+ function canStandFromPosture(){postureRayOrigin.copy(walkCharacter.position).add(new THREE.Vector3(0,walkPosture==='prone'?.42:.78,0));postureClearanceRay.set(postureRayOrigin,postureRayUp);postureClearanceRay.far=1.12;return !postureClearanceRay.intersectObjects(scene.children,true).some(hit=>{let node=hit.object;while(node){if(node===walkCharacter)return false;node=node.parent;}return hit.distance<.95;});}
+ function setWalkPosture(next){const target=walkPosture===next?'standing':next;if(target==='standing'&&walkPosture!=='standing'&&!canStandFromPosture())return;walkPosture=target;if(walkPosture!=='standing')setWalkSpeedMode(0);crouchButton.classList.toggle('is-active',walkPosture==='crouching');proneButton.classList.toggle('is-active',walkPosture==='prone');crouchButton.setAttribute('aria-pressed',String(walkPosture==='crouching'));proneButton.setAttribute('aria-pressed',String(walkPosture==='prone'));crouchButton.textContent=walkPosture==='crouching'?'STAND':'CROUCH';proneButton.textContent=walkPosture==='prone'?'GET UP':'PRONE';if(walkCharacter?.userData){walkCharacter.userData.walkPosture=walkPosture;}}
  for(const [button,state] of [[crouchButton,'crouching'],[proneButton,'prone']]){button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setWalkPosture(state)});}
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
@@ -1147,6 +1149,8 @@ addEventListener('keydown',e=>{
  else setKey(e.key,true);
  if(!e.repeat&&e.key==='Enter'&&!started)start();
  if(!e.repeat&&e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}
+ if(!e.repeat&&onFoot&&e.key.toLowerCase()==='c')setWalkPosture('crouching');
+ if(!e.repeat&&onFoot&&e.key.toLowerCase()==='p')setWalkPosture('prone');
  if(!e.repeat&&e.key.toLowerCase()==='l')setHeadlights(!headlightsOn);
 });
 addEventListener('keyup',e=>{
