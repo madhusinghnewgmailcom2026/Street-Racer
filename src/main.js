@@ -734,6 +734,8 @@ function updateStreetWalk(dt){
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.15,0)),radius=5.8,horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(cameraYaw)*horizontal));
  camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(target);renderer.render(scene,camera);
+ // Walking mode returns early from the main loop, so it must schedule its own next frame.
+ requestAnimationFrame(loop);
 }
 vehicleAction.addEventListener('click',()=>{if(onFoot)enterNearbyVehicle();else exitCurrentVehicle();});
 
