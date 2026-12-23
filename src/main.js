@@ -329,42 +329,60 @@ menuElement.addEventListener('click',event=>{
 function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.min(clock.getDelta(),.04);
  const forward=keys.ArrowUp||keys.w,back=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward,braking=back&&speed>.8,reversing=back&&speed<=.8;
- // Restore the responsive, speed-led handling from the earlier build, with a
- // smoother throttle/brake response instead of the over-damped tyre-force model.
- const targetSpeed=accelerating?42:braking?0:reversing?-8:0;
- const response=accelerating?1.55:braking?5.2:reversing?1.35:.62;
- speed=THREE.MathUtils.damp(speed,targetSpeed,response,dt);
- if(Math.abs(speed)<.08)speed=0;
+ // Responsive SUV dynamics: acceleration, braking, yaw inertia and tyre-limited
+ // lateral motion. Values are gameplay estimates, not manufacturer calibration.
  const steeringInput=(right?1:0)-(left?1:0);
- if(Math.abs(speed)>0.65){
-  const speedSteer=.82+Math.min(Math.abs(speed)/45,.95);
-  heading+=steeringInput*dt*speedSteer*Math.sign(speed);
+ const previousSpeed=speed;
+ if(accelerating){
+  const driveAccel=speed<0?7.5:Math.max(1.25,4.6*(1-Math.abs(speed)/49));
+  speed+=driveAccel*dt;
+ }else if(braking){
+  speed=Math.max(0,speed-9.2*dt);
+ }else if(reversing){
+  speed-=Math.max(1.8,3.0*(1-Math.abs(speed)/10))*dt;
+ }else{
+  const coastLoss=(.16+Math.abs(speed)*.018)*dt;
+  speed-=Math.sign(speed)*Math.min(Math.abs(speed),coastLoss);
  }
+ speed=THREE.MathUtils.clamp(speed,-8,42);
+ if(Math.abs(speed)<.06)speed=0;
+ const longitudinalAccel=(speed-previousSpeed)/Math.max(dt,.001);
  const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/42,0,1);
- const maxSteerAngle=THREE.MathUtils.lerp(.48,.09,speedFactor);
- steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,10,dt);
+ const maxSteerAngle=THREE.MathUtils.lerp(.48,.105,speedFactor);
+ steeringAngle=THREE.MathUtils.damp(steeringAngle,steeringInput*maxSteerAngle,8.5,dt);
+ const desiredYawRate=Math.abs(speed)>.35?THREE.MathUtils.clamp(Math.tan(steeringAngle)*speed/vehiclePhysics.wheelbase,-1.25,1.25):0;
+ yawRate=THREE.MathUtils.damp(yawRate,desiredYawRate,Math.abs(speed)>1?5.8:8.5,dt);
+ heading+=yawRate*dt;
+ // A small, grip-limited slip angle gives the body inertia without the numb,
+ // over-damped feeling of the earlier full tyre-force experiment.
+ const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*3.4,-vehiclePhysics.tyreMu*9.81,vehiclePhysics.tyreMu*9.81);
+ lateralVelocity+=lateralAccel*dt;
+ lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(1.2,Math.abs(speed)*.22),Math.max(1.2,Math.abs(speed)*.22));
+ if(Math.abs(speed)<.3){lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,5,dt);yawRate=THREE.MathUtils.damp(yawRate,0,5,dt)}
  gearShiftTimer=Math.max(0,gearShiftTimer-dt);
  const wheelRPM=Math.abs(speed)/wheelRadius*60/(2*Math.PI);
  engineRPM=Math.max(850,wheelRPM*forwardGears[currentGear-1]*finalDrive+(accelerating||reversing?1150:0));
  if(gearShiftTimer<=0&&speed>3&&engineRPM>5100&&currentGear<6){currentGear++;gearShiftTimer=.34}
  else if(gearShiftTimer<=0&&currentGear>1&&engineRPM<1850){currentGear--;gearShiftTimer=.3}
  engineRPM=Math.max(850,wheelRPM*forwardGears[currentGear-1]*finalDrive+(accelerating||reversing?1150:0));
- const rollTarget=-steeringInput*speedFactor*.085;
- const pitchTarget=braking?.045:accelerating?-.025:0;
- bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,5.5,dt);
- bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.2,dt);
+ const lateralG=THREE.MathUtils.clamp(yawRate*speed/9.81,-.85,.85);
+ const rollTarget=-lateralG*.105;
+ const pitchTarget=THREE.MathUtils.clamp(-longitudinalAccel*.008,-.055,.085);
+ bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,4.8,dt);
+ bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.6,dt);
  suspensionPhase+=dt*(5+Math.abs(speed)*.22);
  player.rotation.y=-heading;
  player.rotation.z=bodyRoll;
  player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(speedFactor,.7)*.007;
  player.position.y=THREE.MathUtils.damp(player.position.y,Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.028*speedFactor:0,8,dt);
  player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]});
- player.userData.frontWheels.forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,-steeringInput*.38,10,dt)});
+ player.userData.frontWheels.forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,-steeringAngle,10,dt)});
  player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});
  const indicatorOn=Math.abs(steeringInput)>.1&&Math.sin(performance.now()*.012)>0;
  player.userData.indicators.forEach(light=>{light.material.emissive.setHex(indicatorOn?0xff8a12:0x000000);light.material.emissiveIntensity=indicatorOn?2.2:0});
- player.position.x+=Math.sin(heading)*speed*dt;
- player.position.z-=Math.cos(heading)*speed*dt;
+ // Integrate forward and lateral velocity in the car's local frame.
+ player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;
+ player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;
  resolveBuildingCollision();
  distance+=Math.abs(speed)*dt;
  // The player is free to explore the imported Damoh street network without an artificial grid lock.
