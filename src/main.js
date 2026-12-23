@@ -69,7 +69,7 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 const buildings=[];
 const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[]};
 let activeDestination=null;
-let destinationStatus=null;
+let destinationStatus=null,destinationArrow=null,destinationMarker=null;
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
@@ -94,7 +94,16 @@ function buildExplorePanel(points){
  const toggle=document.createElement('button');toggle.id='explore-toggle';toggle.type='button';toggle.textContent='EXPLORE CITY';
  const panel=document.createElement('section');panel.id='explore-panel';panel.innerHTML='<div class="explore-head"><strong>DAMOH CITY</strong><button type="button" id="explore-close">✕</button></div><p>Choose a real mapped place as your destination.</p><div id="explore-list"></div>';
  destinationStatus=document.createElement('div');destinationStatus.id='destination-status';destinationStatus.textContent='NO DESTINATION SELECTED';
- document.body.append(toggle,panel,destinationStatus);
+ destinationArrow=document.createElement('div');destinationArrow.id='destination-arrow';destinationArrow.textContent='▲';destinationArrow.setAttribute('aria-label','Destination direction');
+ document.body.append(toggle,panel,destinationStatus,destinationArrow);
+ destinationMarker=new THREE.Group();destinationMarker.visible=false;
+ const markerStem=new THREE.Mesh(new THREE.CylinderGeometry(.12,.2,5,8),new THREE.MeshBasicMaterial({color:0x37eaff}));
+ markerStem.position.y=2.5;destinationMarker.add(markerStem);
+ const markerTop=new THREE.Mesh(new THREE.OctahedronGeometry(.8,1),new THREE.MeshBasicMaterial({color:0xffd34d,wireframe:false}));
+ markerTop.position.y=5.4;destinationMarker.add(markerTop);
+ const markerRing=new THREE.Mesh(new THREE.TorusGeometry(1.5,.12,8,28),new THREE.MeshBasicMaterial({color:0x37eaff}));
+ markerRing.rotation.x=Math.PI/2;markerRing.position.y=.35;destinationMarker.add(markerRing);
+ scene.add(destinationMarker);
  const list=panel.querySelector('#explore-list');
  const rank={landmark:0,transport:1,medical:2,fuel:3,parking:4,leisure:5,shop:6,place:7};
  points.slice().sort((a,b)=>(rank[a.kind]??8)-(rank[b.kind]??8)||a.name.localeCompare(b.name)).forEach(point=>{
@@ -105,7 +114,7 @@ function buildExplorePanel(points){
   item.querySelector('.explore-place-name').textContent=point.name;
   item.querySelector('small').textContent='SET DESTINATION';
   item.addEventListener('click',()=>{
-   activeDestination=point;panel.classList.remove('open');toggle.textContent='EXPLORE CITY';
+   activeDestination=point;destinationMarker.position.set(point.x,0,point.z);destinationMarker.visible=true;panel.classList.remove('open');toggle.textContent='EXPLORE CITY';
    $('toast').textContent='DESTINATION SET';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
   });
   list.appendChild(item);
@@ -525,7 +534,12 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
- if(destinationStatus&&activeDestination){const d=Math.hypot(activeDestination.x-player.position.x,activeDestination.z-player.position.z);destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' AWAY';}
+ if(destinationStatus&&activeDestination){
+  const dx=activeDestination.x-player.position.x,dz=activeDestination.z-player.position.z,d=Math.hypot(dx,dz);
+  destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' STRAIGHT-LINE';
+  if(destinationArrow){const bearing=Math.atan2(dx,-dz);destinationArrow.style.transform='rotate('+(bearing-heading)+'rad)';destinationArrow.style.opacity='1';}
+  if(destinationMarker){destinationMarker.position.set(activeDestination.x,Math.sin(performance.now()*.003)*.18,activeDestination.z);destinationMarker.rotation.y+=dt*.65;}
+ }else if(destinationArrow){destinationArrow.style.opacity='0';}
  renderer.render(scene,camera);
  fpsFrames++;
  const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(isMobile){if(fps<34&&renderScale>.62){renderScale=Math.max(.62,renderScale-.1);applyRenderSize()}else if(fps>54&&renderScale<.85){renderScale=Math.min(.85,renderScale+.05);applyRenderSize()}}fpsFrames=0;lastFpsCheck=fpsNow}
