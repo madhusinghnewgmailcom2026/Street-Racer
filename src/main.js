@@ -691,8 +691,14 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
      if(links.length){
       // Prefer a forward continuation at junctions; allow natural turns,
       // but strongly avoid an immediate U-turn back down the same street.
-      const oldRoute=t.route,oldA=oldRoute[t.segment],oldB=oldRoute[t.segment+1];
-      const incoming={x:(oldB.x-oldA.x)*t.direction,z:(oldB.z-oldA.z)*t.direction};
+      const oldRoute=t.route;
+      // At an endpoint, t.segment has already advanced outside the route.
+      // Derive the incoming vector from the final valid edge, never from an
+      // out-of-range route index (which previously caused "reading 'x'").
+      const oldA=endpoint==='end'?oldRoute[oldRoute.length-2]:oldRoute[0];
+      const oldB=endpoint==='end'?oldRoute[oldRoute.length-1]:oldRoute[1];
+      const travelSign=endpoint==='end'?1:-1;
+      const incoming={x:(oldB.x-oldA.x)*travelSign,z:(oldB.z-oldA.z)*travelSign};
       const candidates=links.map(link=>{const route=damohMapState.roadNetwork[link.routeIndex],atStart=link.endpoint==='start',next=atStart?route[1]:route[route.length-2],edge=atStart?route[0]:route[route.length-1],dx=next.x-edge.x,dz=next.z-edge.z,len=Math.hypot(dx,dz)||1;return {...link,score:(incoming.x*dx+incoming.z*dz)/len}});
       const forward=candidates.filter(c=>c.score>-.35),pool=forward.length?forward:candidates;
       const straight=pool.filter(c=>c.score>.72),choicePool=straight.length&&Math.random()<.68?straight:pool;
