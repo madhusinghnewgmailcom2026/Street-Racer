@@ -90,6 +90,10 @@ function addRoadsideDetails(THREE,group,way,seed){
   if(['primary','secondary','tertiary','trunk'].includes(kind)){
    const head=new THREE.Mesh(new THREE.BoxGeometry(.34,.12,.48),new THREE.MeshStandardMaterial({color:0xe4dfc8,emissive:0x514a2e,emissiveIntensity:.22,roughness:.45}));
    head.position.set(x+side*.82,5.48,z);head.rotation.y=Math.atan2(dx,dz);group.add(head);
+   if(seed%7===0){
+    const glow=new THREE.PointLight(0xffd9a6,0,17,2);
+    glow.position.set(x+side*.82,5.25,z);glow.userData.nightStreetLight=true;group.add(glow);
+   }
   }else{
    const cross=new THREE.Mesh(new THREE.BoxGeometry(1.2,.09,.12),poleMat);cross.position.set(x,5.15,z);group.add(cross);
    for(let n=0;n<3;n++){const ins=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.24,6),new THREE.MeshStandardMaterial({color:0x343b40}));ins.position.set(x-.42+n*.42,5.29,z);group.add(ins)}
