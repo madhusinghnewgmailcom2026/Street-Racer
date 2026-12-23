@@ -769,11 +769,13 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   const modelBounds=new THREE.Box3().setFromObject(gltf.scene),modelSize=modelBounds.getSize(new THREE.Vector3()),modelCenter=modelBounds.getCenter(new THREE.Vector3());
   const modelScale=1.78/Math.max(.01,modelSize.y);gltf.scene.scale.setScalar(modelScale);gltf.scene.position.set(-modelCenter.x*modelScale,-modelBounds.min.y*modelScale,-modelCenter.z*modelScale);
   avatar.add(gltf.scene);walkCharacter.add(avatar);
-  walkCharacter.userData.walkFallback.visible=false;
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
   for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('sprint'))actions.sprint=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);else if(key.includes('jump'))actions.jump=mixer.clipAction(clip);else if(key.includes('fall'))actions.falling=mixer.clipAction(clip);else if(key.includes('land'))actions.landing=mixer.clipAction(clip);else if(key.includes('turn'))actions.turn=mixer.clipAction(clip);}
-  if(!actions.idle&&actions.walk){const idleClip=actions.walk.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
-    walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
+  const locomotionSource=actions.walk||actions.run||actions.sprint;
+  if(!locomotionSource){walkCharacter.remove(avatar);console.warn('Rigged pedestrian has no locomotion clips; keeping the procedural animated character.');return;}
+  if(!actions.idle){const idleClip=locomotionSource.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
+  walkCharacter.userData.walkFallback.visible=false;
+  walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
   const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
   console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Casual Man by Grab3D (CC0 1.0)');
  }catch(error){console.warn('Rigged pedestrian unavailable; keeping procedural fallback:',error)}
