@@ -980,14 +980,14 @@ let walkCycle=0;
 const humanStateMachine=new HumanCharacterStateMachine();
 const walkGroundRaycaster=new THREE.Raycaster(),walkCeilingRaycaster=new THREE.Raycaster();
 const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3(0,-1,0),walkCeilingOrigin=new THREE.Vector3(),walkCeilingUp=new THREE.Vector3(0,1,0);
-const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);
-function sampleWalkGround(x,z){
+const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);\nconst walkFootNormals=[new THREE.Vector3(),new THREE.Vector3()];\nconst walkFootTargets=[{y:.16,z:0,normalY:1,normalZ:0},{y:.16,z:0,normalY:1,normalZ:0}];
+function sampleWalkGround(x,z,normalTarget=walkGroundNormal){
  walkGroundOrigin.set(x,4,z);
  if(!walkGroundTargets.length){walkGroundTargets.push(ground,roadGroup);scene.traverse(object=>{if(object.isMesh&&object.userData.walkableGround)walkGroundTargets.push(object);});}
  walkGroundRaycaster.set(walkGroundOrigin,walkGroundDown);walkGroundRaycaster.far=8;
  const hits=walkGroundRaycaster.intersectObjects(walkGroundTargets,true);
- if(hits.length){if(hits[0].face)walkGroundNormal.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld);else walkGroundNormal.set(0,1,0);return Math.max(-.18,hits[0].point.y);}
- walkGroundNormal.set(0,1,0);return -.18;
+ if(hits.length){if(hits[0].face)normalTarget.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld);else normalTarget.set(0,1,0);return Math.max(-.18,hits[0].point.y);}
+ normalTarget.set(0,1,0);return -.18;
 }
 function updateStreetWalk(dt){
  // Keep ambient traffic and signals alive while the player is walking.
@@ -1066,7 +1066,23 @@ function updateStreetWalk(dt){
  ud.walkAnimationState=animationState;
  ud.walkStateRevision=humanStateMachine.revision;
  if(ud.walkProceduralHumanoid?.visible){
-  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide);
+  let footTargets=null;
+  if(posture==='standing'&&!ud.walkJumping&&ud.walkLandingTimer<=0){
+   const yaw=walkCharacter.rotation.y,cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw);
+   for(let i=0;i<2;i++){
+    const side=i===0?-1:1,cycle=phase+(i===0?0:Math.PI);
+    const localX=side*.115,ankleLocalZ=Math.sin(cycle)*.075,soleLocalZ=ankleLocalZ-.105;
+    const worldX=walkCharacter.position.x+cosYaw*localX+sinYaw*soleLocalZ;
+    const worldZ=walkCharacter.position.z-sinYaw*localX+cosYaw*soleLocalZ;
+    const groundY=sampleWalkGround(worldX,worldZ,walkFootNormals[i]),normal=walkFootNormals[i],target=walkFootTargets[i];
+    target.y=groundY-walkCharacter.position.y+.16;
+    target.z=ankleLocalZ;
+    target.normalY=normal.y;
+    target.normalZ=sinYaw*normal.x+cosYaw*normal.z;
+   }
+   footTargets=walkFootTargets;
+  }
+  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets);
  }
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
