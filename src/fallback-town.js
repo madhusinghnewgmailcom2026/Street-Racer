@@ -24,7 +24,7 @@ export function buildFallbackTown(scene,THREE){
   }
  }
  // Low-rise mixed residential and market blocks around the starting area.
- let buildingNo=0;
+ let buildingNo=0;const buildingCollision=[];
  for(let bx=-2;bx<=1;bx++)for(let bz=-2;bz<=1;bz++){
   const cx=bx*step+step/2,cz=bz*step+step/2;
   for(let row=0;row<2;row++)for(let col=0;col<3;col++){
@@ -33,6 +33,7 @@ export function buildFallbackTown(scene,THREE){
    const market=Math.abs(bx)<=1&&Math.abs(bz)<=1&&(row===0||col===1);
    const wall=new THREE.MeshStandardMaterial({color:(market?shopPalette:wallPalette)[buildingNo%(market?shopPalette.length:wallPalette.length)],map:makeTexture('plaster'),roughness:.94});
    add(new THREE.BoxGeometry(w,h,d),wall,x,h/2,z);
+   buildingCollision.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,points:[{x:x-w/2,z:z-d/2},{x:x+w/2,z:z-d/2},{x:x+w/2,z:z+d/2},{x:x-w/2,z:z+d/2}]});
    add(new THREE.BoxGeometry(w+.28,.28,d+.28),roof,x,h+.14,z);
    // Street-facing windows, lintels, door and shopfront glazing.
    const frontZ=z+(row===0?1:-1)*(d/2+.06);
@@ -99,5 +100,5 @@ export function buildFallbackTown(scene,THREE){
   for(const wx of [-.88,.88])for(const wz of [-1.25,1.25])add(new THREE.CylinderGeometry(.34,.34,.18,10),mat(0x202428,.15,.7),x+wx,.42,z+wz,Math.PI/2);
  }
  scene.add(root);
- return {buildings:buildingNo,roads:14,group:root};
+ return {buildings:buildingNo,roads:14,group:root,buildingCollision};
 }
