@@ -1327,7 +1327,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
    for(const hit of cameraHits){
     let node=hit.object,belongsToVehicle=false;
     while(node){if(node===player){belongsToVehicle=true;break;}node=node.parent;}
-    if(!belongsToVehicle&&hit.distance>.35){vehicleCameraSafeDistance=Math.max(1.15,hit.distance-.42);break;}
+    if(!belongsToVehicle&&hit.distance>.35){vehicleCameraSafeDistance=Math.max(cameraPitch<.18?2.6:1.15,hit.distance-.42);break;}
    }
   }
   const safeDistance=Math.min(desiredDistance,vehicleCameraSafeDistance);
