@@ -776,7 +776,19 @@ walkCharacter.userData.walkProceduralHumanoid=proceduralHumanoid;
 walkCharacter.userData.walkSlopeNormal=new THREE.Vector3(0,1,0);
 walkCharacter.userData.walkGroundY=0;
 walkCharacter.userData.walkFallback.visible=false;
-// Load a high-detail, PBR-textured human with a real skinned rig and walk/run clips.
+// Release the superseded primitive fallback; the original skinned humanoid above
+// is now the guaranteed offline character, while the optional GLB can still load.
+const retiredFallback=walkCharacter.userData.walkFallback;
+if(retiredFallback){
+ retiredFallback.traverse(object=>{
+  if(!object.isMesh)return;
+  object.geometry?.dispose();
+  if(Array.isArray(object.material))object.material.forEach(material=>material.dispose());
+  else object.material?.dispose();
+ });
+ walkCharacter.remove(retiredFallback);
+}
+// Load the existing high-detail, PBR-textured human when the asset host is available. with a real skinned rig and walk/run clips.
 // The procedural character remains as an offline/error fallback.
 (async()=>{
  try{
