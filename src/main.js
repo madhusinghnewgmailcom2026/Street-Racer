@@ -316,6 +316,25 @@ function makeHyundaiCreta(){
   for(const z of [-.65,.55])part(new THREE.BoxGeometry(.045,.055,.23),chrome,x*1.01,1.24,z);
  }
  part(new THREE.BoxGeometry(1.88,.2,.16),trim,0,.55,2.12);
+ // Proper side glazing, door divisions and SUV trim break up the single-shell look.
+ for(const side of [-1,1]){
+  for(const z of [-.48,.48])part(new THREE.BoxGeometry(.045,.43,.78),glassMat,side*.875,1.58,z);
+  part(new THREE.BoxGeometry(.055,.48,.055),dark,side*.89,1.57,.02);
+  part(new THREE.BoxGeometry(.055,.5,.055),dark,side*.89,1.57,-.94);
+  part(new THREE.BoxGeometry(.055,.5,.055),dark,side*.89,1.57,.99);
+  for(const z of [-.53,.53])part(new THREE.BoxGeometry(.045,.045,.22),chrome,side*1.025,1.24,z);
+  for(const z of [-1.4,1.4]){
+   const arch=part(new THREE.TorusGeometry(.53,.075,8,28,Math.PI),trim,side*1.045,.49,z);
+   arch.rotation.z=Math.PI;
+  }
+  part(new THREE.BoxGeometry(.09,.18,1.55),trim,side*1.025,.48,.05);
+ }
+ for(const x of [-.48,.48]){
+  const wiper=part(new THREE.BoxGeometry(.58,.035,.045),dark,x,.99,-2.13);
+  wiper.rotation.y=x<0?-.18:.18;
+ }
+ part(new THREE.ConeGeometry(.055,.34,8),dark,0,2.17,.78,.18);
+ part(new THREE.BoxGeometry(1.72,.055,.12),chrome,0,1.27,2.22);
  // Four alloy wheels with steering pivots on the front axle.
  const wheels=[],frontWheels=[];
  for(const x of [-1.04,1.04])for(const z of [-1.4,1.4]){
