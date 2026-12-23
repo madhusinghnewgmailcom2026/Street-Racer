@@ -1013,7 +1013,7 @@ function updateStreetWalk(dt){
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
  }
- if(ud.walkAvatar){const avatar=ud.walkAvatar;avatar.rotation.x=posture==='prone'?-Math.PI/2:0;avatar.scale.y=posture==='crouching'?.76:posture==='prone'?.48:1;avatar.position.y=posture==='prone'?.22:0;}
+ if(ud.walkAvatar){const avatar=ud.walkAvatar;avatar.rotation.x=posture==='prone'?-Math.PI/2:0;avatar.scale.y=posture==='crouching'?.76:posture==='prone'?.48:1;avatar.position.y=posture==='prone'?.22:0;}if(ud.walkFallback){ud.walkFallback.rotation.x=ud.walkAvatar?0:(posture==='prone'?-Math.PI/2:0);ud.walkFallback.position.y=ud.walkAvatar?0:(posture==='prone'?.2:0);}
  if(rig&&ud.walkFallback?.visible){
   const legSwing=Math.sin(phase)*stride*blend;
   if(ud.walkJumping){
