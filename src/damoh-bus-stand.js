@@ -62,7 +62,7 @@ export function buildDamohBusStand(scene, THREE) {
  // Low-poly waiting passengers standing near bays and shops.
  const skin=mat(0x986c50),shirts=[mat(0x315f8a),mat(0xb84b36),mat(0x47744b),mat(0xd0a64c),mat(0x8a6b9b)],trousers=mat(0x303943);
  for(let i=0;i<18;i++){
-  const g=new THREE.Group(),x=-53+(i*19)%106,z=-1+(i%5)*7;
+  const g=new THREE.Group(),x=-53+(i*19)%106,z=-1+(i%4)*6;
   const torso=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,.85,7),shirts[i%shirts.length]);torso.position.y=1.25;g.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.18,8,7),skin);head.position.y=1.83;g.add(head);
   for(const dx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.65,6),trousers);leg.position.set(dx,.48,0);g.add(leg)}
