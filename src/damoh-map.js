@@ -6,7 +6,7 @@ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kum
 const metersPerLon=111320*Math.cos(CENTER.lat*Math.PI/180);
 function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER.lat)*111320}}
 function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,living_street:4.5,service:3.5,pedestrian:3.2,footway:1.8,path:1.5,track:2.6,steps:1.5})[kind]||5}
-function roadMaterial(THREE,color){return new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0})}
+function roadMaterial(THREE,color){const texture=makeSurfaceMap(THREE,'road');texture.repeat.set(1,1);return new THREE.MeshStandardMaterial({color,map:texture,roughness:.98,metalness:0})}
 async function getOSM(){
  const cacheKey='street-racer-damoh-osm-v7';
  let cached=null;
@@ -91,11 +91,11 @@ function addRoadsideDetails(THREE,group,way,seed){
 function addRoad(THREE,group,way,material,markings){
  const points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<2)return;
  const kind=way.tags?.highway,width=roadWidth(kind);
- const roadVertices=[],roadIndices=[];
+ const roadVertices=[],roadIndices=[],roadUvs=[];
  for(let i=1;i<points.length;i++){
   const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);if(len<.5)continue;
   const nx=-dz/len*width/2,nz=dx/len*width/2,base=roadVertices.length/3;
-  roadVertices.push(p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz);
+  roadVertices.push(p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz);\n   const repeat=len/8;roadUvs.push(0,0,1,0,1,repeat,0,repeat);
   roadIndices.push(base,base+1,base+2,base,base+2,base+3);
   // Markings are limited to wider streets so narrow residential lanes stay uncluttered.
   if(width>=7){
@@ -115,7 +115,7 @@ function addRoad(THREE,group,way,material,markings){
    }
   }
  }
- if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh)}
+ if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh)}
  addSidewalks(THREE,group,points,width);
 }
 function addBuilding(THREE,group,way,index){
@@ -133,7 +133,7 @@ function addBuilding(THREE,group,way,index){
  const fallback=hut?[0x9b8970,0x8e806c,0xb39b79,0x77766c][index%4]:paletteFor[index%paletteFor.length];
  let wallColor=fallback;
  try{if(tags['building:colour'])wallColor=new THREE.Color(tags['building:colour'])}catch{}
- const material=new THREE.MeshStandardMaterial({color:wallColor,roughness:.92});
+ const material=new THREE.MeshStandardMaterial({color:wallColor,map:makeSurfaceMap(THREE,'plaster'),roughness:.94});
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});
  geometry.rotateX(Math.PI/2);geometry.translate(0,height,0);
  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
