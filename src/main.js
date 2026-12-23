@@ -592,15 +592,40 @@ let walkCharacter=null,walkHeading=0;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
 function makeWalkingCharacter(){
- const g=new THREE.Group(),skin=mat(0xb9825d,.92),shirt=mat(0x1b4f76,.78),pants=mat(0x202a35,.9),shoe=mat(0x17191b,.9),hair=mat(0x24201d,.95),limbs={legs:[],arms:[]};
- const part=(geo,ma,x,y,z,parent=g)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m};
- part(new THREE.CapsuleGeometry(.28,.62,4,8),shirt,0,1.12,0);
- part(new THREE.SphereGeometry(.22,12,10),skin,0,1.72,-.02);part(new THREE.SphereGeometry(.225,12,8),hair,0,1.83,.015);
- for(const x of [-.13,.13]){
-  const leg=new THREE.Group();leg.position.set(x,.77,0);g.add(leg);part(new THREE.CapsuleGeometry(.085,.58,3,7),pants,0,-.27,0,leg);part(new THREE.BoxGeometry(.19,.12,.34),shoe,0,-.62,-.08,leg);limbs.legs.push(leg);
-  const arm=new THREE.Group();arm.position.set(x*2,1.38,0);g.add(arm);part(new THREE.CapsuleGeometry(.075,.52,3,7),skin,0,-.27,0,arm);limbs.arms.push(arm);
+ const g=new THREE.Group(),skin=mat(0xb9825d,.12,.82),shirt=mat(0x1b4f76,.08,.78),pants=mat(0x202a35,.05,.9),shoe=mat(0x17191b,.12,.72),hair=mat(0x24201d,.02,.95),trim=mat(0x17364b,.12,.65);
+ const part=(geo,ma,x,y,z,parent)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||g).add(m);return m};
+ const pelvis=new THREE.Group();pelvis.position.y=.91;g.add(pelvis);
+ part(new THREE.CapsuleGeometry(.205,.23,4,10),pants,0,0,0,pelvis);
+ const torso=new THREE.Group();torso.position.set(0,.12,0);pelvis.add(torso);
+ part(new THREE.CapsuleGeometry(.285,.55,5,12),shirt,0,.34,0,torso);
+ part(new THREE.BoxGeometry(.38,.11,.25),trim,0,.17,.015,torso);
+ const neck=part(new THREE.CylinderGeometry(.075,.09,.15,10),skin,0,.72,0,torso);
+ const headRig=new THREE.Group();headRig.position.set(0,.82,-.015);torso.add(headRig);
+ part(new THREE.SphereGeometry(.205,16,14),skin,0,.08,0,headRig);
+ part(new THREE.SphereGeometry(.211,16,10,0,Math.PI*2,0,Math.PI*.55),hair,0,.16,.012,headRig);
+ part(new THREE.BoxGeometry(.25,.055,.13),hair,0,.245,-.005,headRig);
+ for(const x of [-.075,.075])part(new THREE.SphereGeometry(.018,8,6),mat(0x171717),x,.105,-.188,headRig);
+ const legs=[],arms=[];
+ for(const side of [-1,1]){
+  const hip=new THREE.Group();hip.position.set(side*.125,-.04,0);pelvis.add(hip);
+  part(new THREE.CapsuleGeometry(.095,.39,4,9),pants,0,-.245,0,hip);
+  const knee=new THREE.Group();knee.position.set(0,-.47,0);hip.add(knee);
+  part(new THREE.CapsuleGeometry(.078,.34,4,9),pants,0,-.19,0,knee);
+  const foot=new THREE.Group();foot.position.set(0,-.39,-.045);knee.add(foot);
+  part(new THREE.BoxGeometry(.17,.105,.32),shoe,0,-.015,-.065,foot);
+  legs.push({hip,knee,foot});
+  const shoulder=new THREE.Group();shoulder.position.set(side*.31,.59,0);torso.add(shoulder);
+  part(new THREE.SphereGeometry(.105,10,8),shirt,0,0,0,shoulder);
+  part(new THREE.CapsuleGeometry(.073,.32,4,9),shirt,0,-.22,0,shoulder);
+  const elbow=new THREE.Group();elbow.position.set(0,-.43,0);shoulder.add(elbow);
+  part(new THREE.CapsuleGeometry(.062,.29,4,9),skin,0,-.17,0,elbow);
+  part(new THREE.SphereGeometry(.07,9,8),skin,0,-.36,-.01,elbow);
+  arms.push({shoulder,elbow});
  }
- g.userData.walkLimbs=limbs;return g;
+ g.userData.walkRig={pelvis,torso,headRig,legs,arms};
+ g.userData.walkVelocity=new THREE.Vector3();
+ g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;
+ return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
 function vehicleCandidates(){
@@ -712,14 +737,57 @@ function updateStreetWalk(dt){
   t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
   (t.mesh.userData.wheels||[]).forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
  }
- const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),len=Math.hypot(forward,side)||1,running=!!keys.Shift,walkSpeed=running?6.4:3.5,move=walkSpeed*dt;
+ const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+ const running=!!keys.Shift,walkSpeed=running?7.1:3.65,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
+ const inputLength=Math.hypot(forward,side),moving=inputLength>.01;
+ const desiredX=moving?(Math.sin(cameraYaw)*forward+Math.cos(cameraYaw)*side)/inputLength*walkSpeed:0;
+ const desiredZ=moving?(-Math.cos(cameraYaw)*forward+Math.sin(cameraYaw)*side)/inputLength*walkSpeed:0;
+ const response=moving? (running?8.5:10.5):13.5;
+ velocity.x=THREE.MathUtils.damp(velocity.x,desiredX,response,dt);
+ velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ,response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
- const nextX=oldX+(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len)*move;
- const nextZ=oldZ+(-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len)*move;
- const walkCollision=resolveWalkCollision(nextX,nextZ);walkCharacter.position.x=walkCollision.x;walkCharacter.position.z=walkCollision.z;
- if(forward||side){walkHeading=Math.atan2(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len,-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len);walkCharacter.rotation.y=-walkHeading;}
- const moving=!!(forward||side);walkCycle+=dt*(running?12:8)*(moving?1:0);
- const limbs=walkCharacter.userData.walkLimbs;if(limbs){limbs.legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(walkCycle+i*Math.PI)*.48:THREE.MathUtils.damp(leg.rotation.x,0,9,dt));limbs.arms.forEach((arm,i)=>arm.rotation.x=moving?-Math.sin(walkCycle+i*Math.PI)*.34:THREE.MathUtils.damp(arm.rotation.x,0,9,dt));walkCharacter.position.y=moving?Math.abs(Math.sin(walkCycle*2))*.035:0;}
+ const nextX=oldX+velocity.x*dt,nextZ=oldZ+velocity.z*dt;
+ const hitX=resolveWalkCollision(nextX,oldZ),hitZ=resolveWalkCollision(oldX,nextZ);
+ walkCharacter.position.x=hitX.blocked?oldX:hitX.x;
+ walkCharacter.position.z=hitZ.blocked?oldZ:hitZ.z;
+ if(hitX.blocked)velocity.x=0;if(hitZ.blocked)velocity.z=0;
+ const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
+ if(movingNow){
+  const targetHeading=Math.atan2(velocity.x,-velocity.z);
+  const delta=Math.atan2(Math.sin(targetHeading-walkHeading),Math.cos(targetHeading-walkHeading));
+  walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
+  walkCharacter.rotation.y=-walkHeading;
+ }
+ walkCycle+=dt*(running?13.2:9.2)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
+ const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=running?.72:.48;
+ if(rig){
+  const legSwing=Math.sin(phase)*stride*blend;
+  rig.legs.forEach((leg,i)=>{
+   const sign=i===0?1:-1,cycle=phase+(i===0?0:Math.PI);
+   leg.hip.rotation.x=Math.sin(cycle)*stride*blend;
+   leg.knee.rotation.x=Math.max(0,-Math.sin(cycle+.55))*(running?.95:.62)*blend;
+   leg.foot.rotation.x=-leg.knee.rotation.x*.45-Math.max(0,Math.sin(cycle))* .12*blend;
+  });
+  rig.arms.forEach((arm,i)=>{
+   const sign=i===0?1:-1,cycle=phase+(i===0?Math.PI:0);
+   arm.shoulder.rotation.x=-Math.sin(cycle)*(running?.58:.38)*blend;
+   arm.shoulder.rotation.z=sign*(running?-.08:.035);
+   arm.elbow.rotation.x=running?-.72*blend:-.18*blend;
+  });
+  const bob=movingNow?Math.abs(Math.sin(phase*2))*(running?.075:.045):0;
+  rig.pelvis.position.y=.91+bob;
+  rig.torso.rotation.x=(running?-.055:-.025)*blend+Math.sin(phase)*.018*blend;
+  rig.torso.rotation.z=THREE.MathUtils.damp(rig.torso.rotation.z,-side*.045,7,dt);
+  rig.headRig.rotation.x=THREE.MathUtils.damp(rig.headRig.rotation.x,0,6,dt);
+  if(!movingNow){rig.torso.rotation.x=THREE.MathUtils.damp(rig.torso.rotation.x,Math.sin(performance.now()*.0018)*.012,3,dt);rig.arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,7,dt);a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,0,7,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,7,dt)});rig.legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt);l.foot.rotation.x=THREE.MathUtils.damp(l.foot.rotation.x,0,8,dt)})}
+ }
+ // Space gives a short, gravity-driven jump with a soft landing.
+ if(keys[' ']&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;keys[' ']=false}
+ if(walkCharacter.userData.walkJumping){
+  walkCharacter.userData.walkVerticalVelocity-=14.5*dt;
+  walkCharacter.position.y+=walkCharacter.userData.walkVerticalVelocity*dt;
+  if(walkCharacter.position.y<=0){walkCharacter.position.y=0;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false}
+ }else walkCharacter.position.y=THREE.MathUtils.damp(walkCharacter.position.y,0,12,dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round((moving?walkSpeed:0)*3.6));if(hudGear)hudGear.textContent=running?'RUN':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
  let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
@@ -731,9 +799,9 @@ function updateStreetWalk(dt){
   if(d<18){activeDestination.item.classList.add('discovered');activeDestination.item.querySelector('small').textContent='DISCOVERED';if(!activeDestination.discovered){discoveredCount++;updateExploreTitle();discoveredIds.add(String(activeDestination.id));try{localStorage.setItem(discoveryKey,JSON.stringify([...discoveredIds]));}catch{}}destinationStatus.textContent='DISCOVERED: '+activeDestination.name;activeDestination=null;if(destinationMarker)destinationMarker.visible=false;if(destinationArrow)destinationArrow.style.opacity='0';}
   else{destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' STRAIGHT-LINE';if(destinationArrow){destinationArrow.style.transform='rotate('+(Math.atan2(dx,-dz)-walkHeading)+'rad)';destinationArrow.style.opacity='1';}}
  }
- const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.15,0)),radius=5.8,horizontal=Math.cos(cameraPitch)*radius;
+ const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.28,0)),radius=THREE.MathUtils.lerp(6.1,7.0,THREE.MathUtils.clamp(actualSpeed/7.1,0,1)),horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(cameraYaw)*horizontal));
- camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(target);renderer.render(scene,camera);
+ camera.up.set(0,1,0);camera.position.lerp(desired,1-Math.exp(-8.5*dt));camera.lookAt(target);renderer.render(scene,camera);
  // Walking mode returns early from the main loop, so it must schedule its own next frame.
  requestAnimationFrame(loop);
 }
