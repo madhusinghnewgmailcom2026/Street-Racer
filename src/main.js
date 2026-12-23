@@ -264,6 +264,80 @@ function makeHyundaiCreta(){
  return g;
 }
 const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
+const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walkZ:1.6,nearest:null};
+const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
+const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
+const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<button data-walk="ArrowUp">▲</button><div><button data-walk="ArrowLeft">◀</button><button data-walk="ArrowDown">▼</button><button data-walk="ArrowRight">▶</button></div>';document.body.appendChild(walkControls);
+walkControls.querySelectorAll('button').forEach(button=>{const key=button.dataset.walk;button.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;button.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys[key]=false)});
+function makeInterior(point){
+ const group=new THREE.Group();group.name='Walkable interior • '+point.name;
+ const floorMat=mat(0x77736a,0,.92),wallMat=mat(0xd8d0bd,0,.95),trimMat=mat(0x6a4934,.05,.8),woodMat=mat(0x805638,.05,.75),glassMat2=new THREE.MeshStandardMaterial({color:0x7db4c8,roughness:.25,metalness:.12});
+ function part(geo,material,x,y,z){const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh}
+ part(new THREE.BoxGeometry(12,.25,12),floorMat,0,-.15,0);
+ part(new THREE.BoxGeometry(12,4,.25),wallMat,0,1.85,-6);
+ part(new THREE.BoxGeometry(.25,4,12),wallMat,-6,1.85,0);
+ part(new THREE.BoxGeometry(.25,4,12),wallMat,6,1.85,0);
+ // Split rear wall leaves a proper walk-through doorway on the south side.
+ part(new THREE.BoxGeometry(4.1,4,.25),wallMat,-3.95,1.85,6);
+ part(new THREE.BoxGeometry(4.1,4,.25),wallMat,3.95,1.85,6);
+ part(new THREE.BoxGeometry(3.8,.55,.3),trimMat,0,3.58,6);
+ part(new THREE.BoxGeometry(12,.25,12),wallMat,0,3.9,0);
+ for(const x of [-4,4]){part(new THREE.BoxGeometry(1.45,1.25,.12),glassMat2,x,2.1,-5.82);part(new THREE.BoxGeometry(1.55,.12,.18),trimMat,x,2.1,-5.72)}
+ // A category-aware furnished public interior, with a clear central aisle.
+ const kind=point.kind;
+ if(kind==='medical'){
+  part(new THREE.BoxGeometry(4.8,1.05,1.1),woodMat,0,.55,-3.8);
+  part(new THREE.BoxGeometry(1.8,.22,.65),mat(0xf2f2ed),0,1.18,-3.8);
+  for(const x of [-3.8,3.8]){part(new THREE.BoxGeometry(1.1,.8,2.1),mat(0x9bb7c0),x,.4,1.4);part(new THREE.BoxGeometry(1.1,.12,2.1),mat(0xe9eceb),x,.86,1.4)}
+  part(new THREE.BoxGeometry(.35,1.7,.18),mat(0xf4f4f0),0,2.35,-5.7);part(new THREE.BoxGeometry(1.35,.35,.18),mat(0xf4f4f0),0,2.35,-5.7);
+ }else if(kind==='shop'||kind==='fuel'){
+  for(const x of [-4.2,4.2])for(const z of [-2.8,0,2.8]){part(new THREE.BoxGeometry(1.15,2.25,.75),woodMat,x,1.12,z);for(let y=.55;y<2.2;y+=.55)part(new THREE.BoxGeometry(1.2,.07,.82),trimMat,x,y,z)}
+  part(new THREE.BoxGeometry(4.8,1.05,1.15),woodMat,0,.55,-4.2);
+  part(new THREE.BoxGeometry(5,.12,1.25),mat(0xc9b28b),0,1.12,-4.2);
+ }else if(kind==='transport'){
+  for(const x of [-3.7,0,3.7]){part(new THREE.BoxGeometry(2.5,.18,1),woodMat,x,.65,-2.7);for(const z of [-3.1,-2.3])part(new THREE.BoxGeometry(.12,1.3,.12),trimMat,x,.65,z)}
+  part(new THREE.BoxGeometry(5,.8,.22),mat(0x176b79),0,2.55,-5.65);
+ }else{
+  part(new THREE.BoxGeometry(3.8,.35,2.2),woodMat,0,.35,-2.4);
+  part(new THREE.BoxGeometry(1.2,1.5,1.2),mat(0xc7b38b),-3, .75,1.6);
+  part(new THREE.BoxGeometry(1.2,1.5,1.2),mat(0xc7b38b),3,.75,1.6);
+  for(const x of [-2,2]){part(new THREE.CylinderGeometry(.08,.08,2.5,8),trimMat,x,1.25,-4.5);part(new THREE.SphereGeometry(.35,10,8),mat(0xe7c56c),x,2.7,-4.5)}
+ }
+ const signMat=mat(0x176b79,.05,.6);
+ part(new THREE.BoxGeometry(5,.7,.15),signMat,0,3.05,-5.7);
+ // Soft ceiling lights make the interior legible on mid-range phones.
+ for(const x of [-3.5,0,3.5]){const light=new THREE.PointLight(0xffe8c4,1.25,10);light.position.set(x,3.35,0);group.add(light);part(new THREE.BoxGeometry(1.3,.06,.35),mat(0xfff0ce),x,3.55,0)}
+ group.position.set(point.x+12,0,point.z+12);scene.add(group);return group;
+}
+function enterInterior(){
+ const point=interiorState.nearest;if(!point)return;
+ interiorState.point=point;interiorState.group=makeInterior(point);interiorState.mode=true;
+ interiorState.walkX=0;interiorState.walkZ=1.6;speed=0;lateralVelocity=0;yawRate=0;
+ player.visible=false;interiorPrompt.hidden=true;interiorExit.hidden=false;walkControls.classList.add('active');
+ const entrance=interiorState.group.position;cameraYaw=0;cameraPitch=.48;
+ destinationStatus&&(destinationStatus.textContent='INSIDE • '+point.name);
+ lookHint.textContent='WALK • DRAG TO LOOK';
+}
+function exitInterior(){
+ if(interiorState.group){scene.remove(interiorState.group);interiorState.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
+ interiorState.group=null;interiorState.mode=false;interiorState.point=null;interiorState.nearest=null;
+ player.visible=true;interiorExit.hidden=true;walkControls.classList.remove('active');
+ interiorPrompt.hidden=true;lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
+ if(destinationStatus)destinationStatus.textContent='BACK ON DAMOH STREET';
+}
+interiorPrompt.addEventListener('click',enterInterior);interiorExit.addEventListener('click',exitInterior);
+function updateInterior(dt){
+ const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);
+ const side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+ const move=THREE.MathUtils.clamp(Math.hypot(forward,side),0,1)*3.1*dt;
+ interiorState.walkX=THREE.MathUtils.clamp(interiorState.walkX+Math.sin(cameraYaw)*forward*move+Math.cos(cameraYaw)*side*move,-4.75,4.75);
+ interiorState.walkZ=THREE.MathUtils.clamp(interiorState.walkZ-Math.cos(cameraYaw)*forward*move+Math.sin(cameraYaw)*side*move,-4.75,4.75);
+ const base=interiorState.group.position;
+ camera.position.set(base.x+interiorState.walkX,1.65,base.z+interiorState.walkZ);
+ camera.lookAt(base.x+interiorState.walkX+Math.sin(cameraYaw)*8,1.55,base.z+interiorState.walkZ-Math.cos(cameraYaw)*8);
+ renderer.render(scene,camera);requestAnimationFrame(loop);
+}
+
 // Creta-specific cabin: layered dashboard, instrument binnacle, center display,
 // vents, mirror housings and a steering wheel that follows the front-wheel input.
 const cockpit=new THREE.Group();player.add(cockpit);
@@ -371,6 +445,7 @@ menuElement.addEventListener('click',event=>{
  if(event.target.closest('#start'))start(event);
 });
 function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.min(clock.getDelta(),.04);
+ if(interiorState.mode){updateInterior(dt);return;}
  const forward=keys.ArrowUp||keys.w,back=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward,braking=back&&speed>.8,reversing=back&&speed<=.8;
  // Responsive SUV dynamics: acceleration, braking, yaw inertia and tyre-limited
@@ -541,6 +616,13 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
  hudSpeed.textContent=Math.round(Math.abs(speed)*3.6);hudGear.textContent=speed<-.5?'R':String(currentGear);
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
+ // Detect a safe roadside entrance to a nearby mapped public place.
+ let nearest=null,nearestDistance=Infinity;
+ for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(player.position.x-ex,player.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez}}}
+ interiorState.nearest=nearest&&nearestDistance<10&&Math.abs(speed)<1.2?nearest:null;
+ interiorPrompt.hidden=!interiorState.nearest;
+ if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
+ 
  if(destinationStatus&&activeDestination){
   const dx=activeDestination.x-player.position.x,dz=activeDestination.z-player.position.z,d=Math.hypot(dx,dz);
   if(d<18){
