@@ -40,8 +40,8 @@ canvas.addEventListener('pointermove',event=>{
  if(lookPointer!==event.pointerId)return;
  const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;
  lastLookX=event.clientX;lastLookY=event.clientY;
- if(onFoot)walkCameraYaw-=dx*.006;else cameraYaw-=dx*.006;
- cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,.12,1.18);
+ if(onFoot)walkCameraYaw-=dx*.0017;else cameraYaw-=dx*.006;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.00135:.004),.12,1.18);
  lookHint.textContent='360° FREE LOOK';
 });
 const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
@@ -660,14 +660,15 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   const gltf=await loader.loadAsync('https://grab3d.com/dl/man-base-character-rigged/man-base-character-rigged.glb');
   if(!walkCharacter||!gltf.scene)return;
   const avatar=new THREE.Group();avatar.name='Rigged humanoid avatar';
-  gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.7)}}});
-  avatar.add(gltf.scene);avatar.scale.setScalar(.92);walkCharacter.add(avatar);
+  gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.48,o.material.roughness??.7);o.material.envMapIntensity=1.0}}});
+  const modelBounds=new THREE.Box3().setFromObject(gltf.scene),modelSize=modelBounds.getSize(new THREE.Vector3()),modelCenter=modelBounds.getCenter(new THREE.Vector3());
+  const modelScale=1.78/Math.max(.01,modelSize.y);gltf.scene.scale.setScalar(modelScale);gltf.scene.position.set(-modelCenter.x*modelScale,-modelBounds.min.y*modelScale,-modelCenter.z*modelScale);
+  avatar.add(gltf.scene);walkCharacter.add(avatar);
   walkCharacter.userData.walkFallback.visible=false;
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
   for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);}
-  if(!actions.idle&&gltf.animations[0])actions.idle=mixer.clipAction(gltf.animations[0]);
-  walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
-  const initial=actions.idle||actions.walk||actions.run;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
+    walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
+  const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
   console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Man Base Mesh by Grab3D (CC0 1.0)');
  }catch(error){console.warn('Rigged pedestrian unavailable; keeping procedural fallback:',error)}
 })();
@@ -807,8 +808,9 @@ function updateStreetWalk(dt){
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
  if(mixer){
-  const next=ud.walkJumping?(actions.run||actions.idle):(movingNow?(running?actions.run:actions.walk):(actions.idle||actions.walk));
-  if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.18);next.reset().fadeIn(.18).play();ud.walkActiveAction=next;}
+  const next=ud.walkJumping?(actions.run||actions.walk):(movingNow?(running?actions.run:actions.walk):actions.idle);
+  if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.2);next.reset().fadeIn(.2).play();ud.walkActiveAction=next;}
+  if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
  }
  if(rig&&ud.walkFallback?.visible){
