@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HumanCharacterStateMachine, capsuleForPosture } from './human-character-system.js';
+import { createProceduralHumanoid } from './procedural-humanoid.js';
 import './style.css';
 
 const $=id=>document.getElementById(id);
@@ -766,6 +767,10 @@ function makeWalkingCharacter(){
  return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
+const proceduralHumanoid=createProceduralHumanoid(THREE);
+walkCharacter.add(proceduralHumanoid);
+walkCharacter.userData.walkProceduralHumanoid=proceduralHumanoid;
+walkCharacter.userData.walkFallback.visible=false;
 // Load a high-detail, PBR-textured human with a real skinned rig and walk/run clips.
 // The procedural character remains as an offline/error fallback.
 (async()=>{
@@ -784,6 +789,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   if(!locomotionSource){walkCharacter.remove(avatar);console.warn('Rigged pedestrian has no locomotion clips; keeping the procedural animated character.');return;}
   if(!actions.idle){const idleClip=locomotionSource.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
   walkCharacter.userData.walkFallback.visible=false;
+  if(walkCharacter.userData.walkProceduralHumanoid)walkCharacter.userData.walkProceduralHumanoid.visible=false;
   walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
   const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
   console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Casual Man by Grab3D (CC0 1.0)');
@@ -957,13 +963,14 @@ let walkCycle=0;
 const humanStateMachine=new HumanCharacterStateMachine();
 const walkGroundRaycaster=new THREE.Raycaster();
 const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3(0,-1,0);
-const walkGroundTargets=[];
+const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);
 function sampleWalkGround(x,z){
  walkGroundOrigin.set(x,4,z);
  walkGroundTargets.length=0;walkGroundTargets.push(ground,roadGroup);
  walkGroundRaycaster.set(walkGroundOrigin,walkGroundDown);walkGroundRaycaster.far=8;
  const hits=walkGroundRaycaster.intersectObjects(walkGroundTargets,true);
- return hits.length?Math.max(-.18,hits[0].point.y):-.18;
+ if(hits.length){walkGroundNormal.copy(hits[0].face?.normal||new THREE.Vector3(0,1,0)).transformDirection(hits[0].object.matrixWorld);return Math.max(-.18,hits[0].point.y);}
+ walkGroundNormal.set(0,1,0);return -.18;
 }
 function updateStreetWalk(dt){
  // Keep ambient traffic and signals alive while the player is walking.
@@ -1010,10 +1017,15 @@ function updateStreetWalk(dt){
  const stepX=velocity.x*dt/steps,stepZ=velocity.z*dt/steps;
  let resolvedX=oldX,resolvedZ=oldZ;
  for(let step=0;step<steps;step++){
-  const hitX=resolveWalkCollision(resolvedX+stepX,resolvedZ);
-  if(!hitX.blocked)resolvedX=hitX.x;else velocity.x=0;
-  const hitZ=resolveWalkCollision(resolvedX,resolvedZ+stepZ);
-  if(!hitZ.blocked)resolvedZ=hitZ.z;else velocity.z=0;
+  const candidateX=resolvedX+stepX,candidateZ=resolvedZ+stepZ;
+  const candidateGround=sampleWalkGround(candidateX,candidateZ);
+  const currentGround=walkCharacter.userData.walkGroundY??walkCharacter.position.y;
+  const steep=walkGroundNormal.y<.48;
+  const blockedStep=!airborne&&(candidateGround-currentGround)>.30;
+  const hitX=resolveWalkCollision(candidateX,resolvedZ);
+  if(!hitX.blocked&&!steep&&!blockedStep)resolvedX=hitX.x;else velocity.x=0;
+  const hitZ=resolveWalkCollision(resolvedX,candidateZ);
+  if(!hitZ.blocked&&!steep&&!blockedStep)resolvedZ=hitZ.z;else velocity.z=0;
  }
  walkCharacter.position.x=resolvedX;walkCharacter.position.z=resolvedZ;
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
@@ -1036,6 +1048,9 @@ function updateStreetWalk(dt){
  });
  ud.walkAnimationState=animationState;
  ud.walkStateRevision=humanStateMachine.revision;
+ if(ud.walkProceduralHumanoid?.visible){
+  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide);
+ }
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
   const runAction=actions.run||actions.walk||actions.sprint;
@@ -1085,6 +1100,8 @@ function updateStreetWalk(dt){
   walkCharacter.position.y+=walkCharacter.userData.walkVerticalVelocity*dt;
   if(walkCharacter.position.y<=groundY){walkCharacter.position.y=groundY;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false;walkCharacter.userData.walkLandingTimer=.22}
  }else walkCharacter.position.y=THREE.MathUtils.damp(walkCharacter.position.y,groundY,18,dt);
+ walkCharacter.userData.walkGroundY=groundY;
+ walkCharacter.userData.walkSlopeNormal.copy(walkGroundNormal);
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
