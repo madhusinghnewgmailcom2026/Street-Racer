@@ -428,10 +428,16 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   const driverLook=player.localToWorld(new THREE.Vector3(Math.sin(cameraYaw)*12,1.52+Math.sin(cameraPitch-.48)*5,-Math.cos(cameraYaw)*12));
   camera.position.lerp(driverPos,1-Math.exp(-9*dt));camera.lookAt(driverLook);
  }else{
-  const orbitRadius=15,horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
+  // True orbit camera: rotate the camera around a fixed point on the car.
+  // The aim point stays attached to the vehicle; never rotate the world or move the aim point with the swipe.
+  const orbitRadius=13,horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
+  const orbitTarget=player.position.clone().add(new THREE.Vector3(0,1.45,0));
   const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
-  const desired=player.position.clone().add(behind);desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/900,.045);camera.position.lerp(desired,1-Math.exp(-4.2*dt));
-  const look=player.position.clone().add(new THREE.Vector3(Math.sin(viewHeading)*8,1.6+Math.sin(distance*.08)*Math.min(Math.abs(speed)/1300,.025),-Math.cos(viewHeading)*8));camera.lookAt(look);
+  const desired=orbitTarget.clone().add(behind);
+  desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/1100,.035);
+  camera.up.set(0,1,0);
+  camera.position.lerp(desired,1-Math.exp(-6.5*dt));
+  camera.lookAt(orbitTarget);
  }
  camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.18,8),3,dt);camera.updateProjectionMatrix();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
