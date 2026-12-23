@@ -71,6 +71,7 @@ export function buildFallbackTown(scene,THREE){
   add(new THREE.CylinderGeometry(.08,.13,5.8,7),poleMat,x,2.9,z);
   add(new THREE.BoxGeometry(1.3,.1,.12),poleMat,x,5.55,z);
   add(new THREE.BoxGeometry(.4,.13,.52),mat(0xe3ddc8,.5),x+side*.55,5.5,z);
+  if((n+k)%3===0){const glow=new THREE.PointLight(0xffd9a6,0,15,2);glow.position.set(x+side*.55,5.35,z);glow.userData.nightStreetLight=true;root.add(glow)}
   wirePoints.push(new THREE.Vector3(x,5.9,z));
   if((n+k)%2===0){
    const tx=p+side*3.8,tz=q+12;
