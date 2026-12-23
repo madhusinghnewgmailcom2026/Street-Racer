@@ -49,8 +49,10 @@ cameraLookZone.addEventListener('pointermove',event=>{
  event.preventDefault();
  const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;
  lastLookX=event.clientX;lastLookY=event.clientY;
- if(onFoot)walkCameraYaw-=dx*.0052;else cameraYaw-=dx*.0055;
- cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.0028:.003),.12,1.12);
+ // Drag right looks right; drag upward looks upward. Yaw is continuous,
+ // so repeated swipes can orbit through multiple full 360-degree turns.
+ if(onFoot)walkCameraYaw+=dx*.0072;else cameraYaw+=dx*.0075;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch-dy*(onFoot?.0035:.0038),.12,1.12);
  lookHint.textContent='360° FREE LOOK';
 });
 const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
