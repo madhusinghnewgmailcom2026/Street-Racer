@@ -148,5 +148,5 @@ export function buildDamohBusStand(scene, THREE) {
   v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz);
   for(const wheel of v.mesh.userData.wheels||[])wheel.rotation.x+=v.direction*v.speed*dt/.58;
  }}
- scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:Math.PI},update,origin};
+ scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:Math.PI},update,origin,buses};
 }
