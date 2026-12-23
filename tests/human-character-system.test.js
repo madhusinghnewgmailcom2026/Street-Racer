@@ -28,8 +28,9 @@ test('jump, falling, landing recovery and vehicle states are represented', () =>
   const machine = new HumanCharacterStateMachine();
   assert.equal(machine.update(.016, { jumping: true, verticalVelocity: 5 }), 'jump');
   assert.equal(machine.update(.016, { jumping: true, verticalVelocity: 0 }), 'falling');
-  assert.equal(machine.update(.01, { landing: true }), 'landing');
-  assert.equal(machine.update(.15, { landing: true }), 'landing-recovery');
+  assert.equal(machine.update(.04, { landing: true }), 'landing');
+  assert.equal(machine.update(.04, { landing: true }), 'landing');
+  assert.equal(machine.update(.04, { landing: true }), 'landing-recovery');
   for (const state of ['getting-up', 'entering-vehicle', 'driving', 'exiting-vehicle']) {
     assert.equal(machine.transition(state), true);
     assert.equal(machine.current, state);
