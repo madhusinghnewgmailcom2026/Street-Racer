@@ -27,7 +27,8 @@ button,canvas{
 
 #headlight-toggle{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 154px);right:14px;padding:10px 12px;border:1px solid #ffffff80;border-radius:11px;background:#102536dc;color:#fff;font:900 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0006;touch-action:manipulation}
 
-#pause-toggle,#recover-car{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 204px);right:14px;padding:9px 11px;border:1px solid #ffffff80;border-radius:10px;background:#102536dc;color:#fff;font:900 9px system-ui;letter-spacing:.7px;box-shadow:0 4px 14px #0006;touch-action:manipulation}#recover-car{top:calc(env(safe-area-inset-top) + 250px)}
+#time-mode-toggle{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 204px);right:14px;padding:9px 11px;border:1px solid #ffffff80;border-radius:10px;background:#102536dc;color:#fff;font:900 9px system-ui;letter-spacing:.7px;box-shadow:0 4px 14px #0006;touch-action:manipulation}
+#pause-toggle,#recover-car{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 252px);right:14px;padding:9px 11px;border:1px solid #ffffff80;border-radius:10px;background:#102536dc;color:#fff;font:900 9px system-ui;letter-spacing:.7px;box-shadow:0 4px 14px #0006;touch-action:manipulation}#recover-car{top:calc(env(safe-area-inset-top) + 298px)}
 
 
 #explore-toggle{position:absolute;z-index:6;top:calc(env(safe-area-inset-top) + 104px);left:14px;padding:11px 13px;border:1px solid #ffffff8a;border-radius:11px;background:#102536ed;color:#fff;font:1000 10px system-ui;letter-spacing:.8px;box-shadow:0 4px 14px #0007;touch-action:manipulation}
@@ -77,8 +78,9 @@ button,canvas{
  #camera-look-hint{top:calc(env(safe-area-inset-top) + 12px)}
  #camera-mode-toggle{top:calc(env(safe-area-inset-top) + 58px)}
  #headlight-toggle{top:calc(env(safe-area-inset-top) + 106px)}
- #pause-toggle{top:calc(env(safe-area-inset-top) + 154px)}
- #recover-car{top:calc(env(safe-area-inset-top) + 198px)}
+ #time-mode-toggle{top:calc(env(safe-area-inset-top) + 154px)}
+ #pause-toggle{top:calc(env(safe-area-inset-top) + 202px)}
+ #recover-car{top:calc(env(safe-area-inset-top) + 246px)}
  #city-map-status{top:calc(env(safe-area-inset-top) + 12px)}
  .panel{width:min(520px,76vw);padding:20px 26px}
  .panel h1{font-size:clamp(26px,5vw,38px);margin:7px 0}
