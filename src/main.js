@@ -597,6 +597,7 @@ const hudSpeed=$('speed'), hudGear=$('gear');
 let onFoot=false,activeVehicleKind='creta',nearbyVehicle=null;
 const parkedVehicles=[];
 let walkCharacter=null,walkHeading=0;
+const walkCameraRaycaster=new THREE.Raycaster(),walkCameraDirection=new THREE.Vector3();
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
 function syncModeUI(){
@@ -847,9 +848,28 @@ function updateStreetWalk(dt){
   if(d<18){activeDestination.item.classList.add('discovered');activeDestination.item.querySelector('small').textContent='DISCOVERED';if(!activeDestination.discovered){discoveredCount++;updateExploreTitle();discoveredIds.add(String(activeDestination.id));try{localStorage.setItem(discoveryKey,JSON.stringify([...discoveredIds]));}catch{}}destinationStatus.textContent='DISCOVERED: '+activeDestination.name;activeDestination=null;if(destinationMarker)destinationMarker.visible=false;if(destinationArrow)destinationArrow.style.opacity='0';}
   else{destinationStatus.textContent=activeDestination.name+' • '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(2)+' km')+' STRAIGHT-LINE';if(destinationArrow){destinationArrow.style.transform='rotate('+(Math.atan2(dx,-dz)-walkHeading)+'rad)';destinationArrow.style.opacity='1';}}
  }
- const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.28,0)),radius=THREE.MathUtils.lerp(6.1,7.0,THREE.MathUtils.clamp(actualSpeed/7.1,0,1)),horizontal=Math.cos(cameraPitch)*radius;
+ // Close third-person human camera: keep the avatar readable while orbiting
+ // independently from the vehicle camera. Raycast shortens the boom near walls.
+ const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.18,0));
+ const radius=THREE.MathUtils.lerp(3.35,3.75,THREE.MathUtils.clamp(actualSpeed/7.1,0,1));
+ const horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal));
- camera.up.set(0,1,0);camera.position.lerp(desired,1-Math.exp(-8.5*dt));camera.lookAt(target);renderer.render(scene,camera);
+ walkCameraDirection.copy(desired).sub(target);
+ const desiredDistance=walkCameraDirection.length();
+ walkCameraDirection.normalize();
+ walkCameraRaycaster.set(target,walkCameraDirection);
+ walkCameraRaycaster.far=desiredDistance;
+ const cameraHits=walkCameraRaycaster.intersectObjects(scene.children,true);
+ let safeDistance=desiredDistance;
+ for(const hit of cameraHits){
+  let node=hit.object,belongsToAvatar=false;
+  while(node){if(node===walkCharacter){belongsToAvatar=true;break;}node=node.parent;}
+  if(!belongsToAvatar&&hit.distance>.18){safeDistance=Math.max(.48,hit.distance-.28);break;}
+ }
+ const safePosition=target.clone().addScaledVector(walkCameraDirection,safeDistance);
+ camera.up.set(0,1,0);
+ camera.position.lerp(safePosition,1-Math.exp(-12*dt));
+ camera.lookAt(target);renderer.render(scene,camera);
  // Walking mode returns early from the main loop, so it must schedule its own next frame.
  requestAnimationFrame(loop);
 }
