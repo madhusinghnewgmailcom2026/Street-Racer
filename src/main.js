@@ -947,9 +947,11 @@ function updateStreetWalk(dt){
  walkCharacter.position.z=hitZ.blocked?oldZ:hitZ.z;
  if(hitX.blocked)velocity.x=0;if(hitZ.blocked)velocity.z=0;
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
+ let movementTurnAmount=0;
  if(movingNow){
   const targetHeading=Math.atan2(velocity.x,-velocity.z);
   const delta=Math.atan2(Math.sin(targetHeading-walkHeading),Math.cos(targetHeading-walkHeading));
+  movementTurnAmount=Math.abs(delta);
   walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
   walkCharacter.rotation.y=-walkHeading;
  }
@@ -957,15 +959,14 @@ function updateStreetWalk(dt){
  const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
- const turnAmount=movingNow?Math.abs(Math.atan2(Math.sin(Math.atan2(velocity.x,-velocity.z)-walkHeading),Math.cos(Math.atan2(velocity.x,-velocity.z)-walkHeading))):0;
- const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(sprinting?'sprint':running?'run':'walk'):(turnAmount>.08?'turn':'idle'));
+ const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(movementTurnAmount>.62?'turn':sprinting?'sprint':running?'run':'walk'):'idle');
  ud.walkAnimationState=animationState;
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
   const runAction=actions.run||actions.walk||actions.sprint;
   const sprintAction=actions.sprint||actions.run||actions.walk;
   const fallbackMove=sprinting?sprintAction:running?runAction:walkAction;
-  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||actions.idle):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='walk'?walkAction:actions.idle;
+  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||fallbackMove):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='walk'?walkAction:actions.idle;
   if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.16);next.reset().fadeIn(.16).play();ud.walkActiveAction=next;}
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
