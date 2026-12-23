@@ -980,7 +980,8 @@ let walkCycle=0;
 const humanStateMachine=new HumanCharacterStateMachine();
 const walkGroundRaycaster=new THREE.Raycaster(),walkCeilingRaycaster=new THREE.Raycaster();
 const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3(0,-1,0),walkCeilingOrigin=new THREE.Vector3(),walkCeilingUp=new THREE.Vector3(0,1,0);
-const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);\nconst walkFootNormals=[new THREE.Vector3(),new THREE.Vector3()];\nconst walkFootTargets=[{y:.16,z:0,normalY:1,normalZ:0},{y:.16,z:0,normalY:1,normalZ:0}];
+const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);
+const walkFootNormals=[new THREE.Vector3(),new THREE.Vector3()];\nconst walkFootTargets=[{y:.16,z:0,normalY:1,normalZ:0},{y:.16,z:0,normalY:1,normalZ:0}];
 function sampleWalkGround(x,z,normalTarget=walkGroundNormal){
  walkGroundOrigin.set(x,4,z);
  if(!walkGroundTargets.length){walkGroundTargets.push(ground,roadGroup);scene.traverse(object=>{if(object.isMesh&&object.userData.walkableGround)walkGroundTargets.push(object);});}
