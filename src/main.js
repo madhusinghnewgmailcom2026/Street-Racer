@@ -61,7 +61,8 @@ scene.add(new THREE.HemisphereLight(0xd9efff,0x59614b,2.1));
 const sun=new THREE.DirectionalLight(0xfff0d6,2.7); sun.position.set(-80,140,80); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const mat=(c,m=0,r=.7)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const asphalt=mat(0x343a40,0,.92), concrete=mat(0xb9b7ad), white=mat(0xf4f0df), yellow=mat(0xe7bd43), grass=mat(0x58764b), glass=mat(0x243e50,.3,.22);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),grass); ground.rotation.x=-Math.PI/2;ground.position.y=-.18;scene.add(ground);
+const cityGround=mat(0x928b7d,0,.98);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),cityGround); ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 const roadGroup=new THREE.Group();scene.add(roadGroup);
 function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asphalt);m.position.set(x,-.06,z);m.receiveShadow=true;roadGroup.add(m)}
 // Damoh city map: load real OpenStreetMap roads and building footprints.
