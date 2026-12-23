@@ -1003,7 +1003,7 @@ function updateStreetWalk(dt){
   if(walkCharacter.position.y<=0){walkCharacter.position.y=0;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false;walkCharacter.userData.walkLandingTimer=.22}
  }else walkCharacter.position.y=THREE.MathUtils.damp(walkCharacter.position.y,0,12,dt);
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
- if(hudSpeed)hudSpeed.textContent=String(Math.round((moving?walkSpeed:0)*3.6));if(hudGear)hudGear.textContent=running?'RUN':'WALK';
+ if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
  let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
  interiorState.nearest=nearest&&nearestDistance<10?nearest:null;interiorPrompt.hidden=!interiorState.nearest;if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
