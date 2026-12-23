@@ -657,7 +657,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
 (async()=>{
  try{
   const loader=new GLTFLoader();
-  const gltf=await loader.loadAsync('https://grab3d.com/dl/man-base-character-rigged/man-base-character-rigged.glb');
+  const gltf=await loader.loadAsync('https://grab3d.com/dl/man-rigged/man-rigged.glb');
   if(!walkCharacter||!gltf.scene)return;
   const avatar=new THREE.Group();avatar.name='Rigged humanoid avatar';
   gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.48,o.material.roughness??.7);o.material.envMapIntensity=1.0}}});
@@ -669,7 +669,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);}
     walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
   const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
-  console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Man Base Mesh by Grab3D (CC0 1.0)');
+  console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Casual Man by Grab3D (CC0 1.0)');
  }catch(error){console.warn('Rigged pedestrian unavailable; keeping procedural fallback:',error)}
 })();
 function vehicleCandidates(){
