@@ -40,8 +40,8 @@ canvas.addEventListener('pointermove',event=>{
  if(lookPointer!==event.pointerId)return;
  const dx=event.clientX-lastLookX,dy=event.clientY-lastLookY;
  lastLookX=event.clientX;lastLookY=event.clientY;
- if(onFoot)walkCameraYaw-=dx*.0017;else cameraYaw-=dx*.006;
- cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.00135:.004),.12,1.18);
+ if(onFoot)walkCameraYaw-=dx*.006;else cameraYaw-=dx*.0065;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.0032:.0035),.16,1.08);
  lookHint.textContent='360° FREE LOOK';
 });
 const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
@@ -927,7 +927,7 @@ function updateStreetWalk(dt){
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.18,0));
- const radius=THREE.MathUtils.lerp(3.05,3.45,THREE.MathUtils.clamp(actualSpeed/4.8,0,1));
+ const radius=THREE.MathUtils.lerp(4.15,4.75,THREE.MathUtils.clamp(actualSpeed/4.8,0,1));
  const horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal));
  walkCameraDirection.copy(desired).sub(target);
@@ -1183,16 +1183,16 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  }else{
   // True orbit camera: rotate the camera around a fixed point on the car.
   // The aim point stays attached to the vehicle; never rotate the world or move the aim point with the swipe.
-  const orbitRadius=13,horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
+  const orbitRadius=8.6+Math.min(Math.abs(speed)*.018,1.5),horizontalRadius=Math.cos(cameraPitch)*orbitRadius;
   const orbitTarget=player.position.clone().add(new THREE.Vector3(0,1.45,0));
   const behind=new THREE.Vector3(-Math.sin(viewHeading)*horizontalRadius,Math.sin(cameraPitch)*orbitRadius,Math.cos(viewHeading)*horizontalRadius);
   const desired=orbitTarget.clone().add(behind);
-  desired.y+=Math.sin(distance*.08)*Math.min(Math.abs(speed)/1100,.035);
+  desired.y+=Math.sin(distance*.035)*Math.min(Math.abs(speed)/1800,.018);
   camera.up.set(0,1,0);
-  camera.position.lerp(desired,1-Math.exp(-6.5*dt));
+  camera.position.lerp(desired,1-Math.exp(-5.2*dt));
   camera.lookAt(orbitTarget);
  }
- camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.2,9),3.4,dt);camera.updateProjectionMatrix();
+ camera.fov=THREE.MathUtils.damp(camera.fov,66+Math.min(Math.abs(speed)*.12,7),2.8,dt);camera.updateProjectionMatrix();
  // Keep the shadow camera centred on the player: the bus stand is far from world origin.
  sun.position.set(player.position.x-65,player.position.y+105,player.position.z+55);sun.target.position.set(player.position.x,0,player.position.z);sun.target.updateMatrixWorld();
  if(engineOsc&&audioCtx){engineOsc.frequency.setTargetAtTime(32+engineRPM*.018,audioCtx.currentTime,.08);engineGain.gain.setTargetAtTime(.012+Math.min(engineRPM/150000,.035),audioCtx.currentTime,.1)}
