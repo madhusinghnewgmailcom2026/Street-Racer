@@ -118,7 +118,8 @@ function addRoad(THREE,group,way,material,markings){
  for(let i=1;i<points.length;i++){
   const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);if(len<.5)continue;
   const nx=-dz/len*width/2,nz=dx/len*width/2,base=roadVertices.length/3;
-  roadVertices.push(p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz);\n   const repeat=len/8;roadUvs.push(0,0,1,0,1,repeat,0,repeat);
+  roadVertices.push(p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz);
+   const repeat=len/8;roadUvs.push(0,0,1,0,1,repeat,0,repeat);
   roadIndices.push(base,base+1,base+2,base,base+2,base+3);
   // Markings are limited to wider streets so narrow residential lanes stay uncluttered.
   if(width>=7){
