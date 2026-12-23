@@ -237,6 +237,24 @@ function addTextLabel(THREE,group,text,x,z,kind='place'){
   marker.position.set(x,.38,z);group.add(marker);
  }
 }
+function addStreetNameSign(THREE,group,name,x,z,rotation=0){
+ const canvas=document.createElement('canvas');canvas.width=768;canvas.height=180;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#174b68';ctx.fillRect(0,0,768,180);
+ ctx.strokeStyle='#f0d58a';ctx.lineWidth=10;ctx.strokeRect(8,8,752,164);
+ ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold 48px Arial';ctx.fillText('DAMOH',384,55);
+ ctx.font='bold 58px Arial';ctx.fillText(String(name).toUpperCase(),384,119,710);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.05),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));
+ board.position.set(x,3.55,z);board.rotation.y=rotation;group.add(board);
+ const postMat=new THREE.MeshStandardMaterial({color:0x555b5a,metalness:.35,roughness:.7});
+ for(const dx of [-1.85,1.85]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,3.1,7),postMat);
+  const ox=Math.cos(rotation)*dx,oz=-Math.sin(rotation)*dx;
+  post.position.set(x+ox,1.55,z+oz);group.add(post);
+ }
+}
 function addLocalitySign(THREE,group,name,x,z){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
  const ctx=canvas.getContext('2d');if(!ctx)return;
@@ -277,7 +295,18 @@ export async function loadDamohCity(scene,THREE){
   if(way.type==='way'&&way.geometry){
    if(way.tags?.landuse||way.tags?.natural==='water'||way.tags?.natural==='wood'||way.tags?.leisure==='park'||way.tags?.leisure==='garden'||way.tags?.leisure==='playground'||way.tags?.leisure==='pitch')addLanduse(THREE,group,way);
    if(way.tags?.highway){addRoad(THREE,group,way,roads,markings);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1){roadNetwork.push(route);const refs=way.nodes||[];roadEndpoints.push({start:refs[0]!=null?String(refs[0]):null,end:refs.length?String(refs[refs.length-1]):null});}
-    if(way.tags.name&&roadLabels<45&&way.geometry.length>3){const mid=way.geometry[Math.floor(way.geometry.length/2)],p=project(mid.lat,mid.lon);addTextLabel(THREE,labels,way.tags.name,p.x,p.z,'road');roadLabels++;}
+    if(way.tags.name&&roadLabels<45&&way.geometry.length>3){
+     const mid=way.geometry[Math.floor(way.geometry.length/2)],p=project(mid.lat,mid.lon);
+     addTextLabel(THREE,labels,way.tags.name,p.x,p.z,'road');
+     if(roadLabels<22){
+      const before=project(way.geometry[Math.max(0,Math.floor(way.geometry.length/2)-1)].lat,way.geometry[Math.max(0,Math.floor(way.geometry.length/2)-1)].lon);
+      const after=project(way.geometry[Math.min(way.geometry.length-1,Math.floor(way.geometry.length/2)+1)].lat,way.geometry[Math.min(way.geometry.length-1,Math.floor(way.geometry.length/2)+1)].lon);
+      const dx=after.x-before.x,dz=after.z-before.z,len=Math.hypot(dx,dz)||1,offset=width/2+1.35;
+      const sx=p.x+(-dz/len)*offset,sz=p.z+(dx/len)*offset;
+      addStreetNameSign(THREE,labels,way.tags.name,sx,sz,Math.atan2(dx,dz));
+     }
+     roadLabels++;
+    }
    }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
   }
   const tags=way.tags||{};
