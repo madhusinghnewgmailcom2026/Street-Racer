@@ -1075,7 +1075,7 @@ function updateStreetWalk(dt){
     const worldX=walkCharacter.position.x+cosYaw*localX+sinYaw*soleLocalZ;
     const worldZ=walkCharacter.position.z-sinYaw*localX+cosYaw*soleLocalZ;
     const groundY=sampleWalkGround(worldX,worldZ,walkFootNormals[i]),normal=walkFootNormals[i],target=walkFootTargets[i];
-    target.y=groundY-walkCharacter.position.y+.16;
+    const legReach=.749;\n    target.y=groundY-walkCharacter.position.y+.885-Math.sqrt(Math.max(.0001,legReach*legReach-ankleLocalZ*ankleLocalZ));
     target.z=ankleLocalZ;
     target.normalY=normal.y;
     target.normalZ=sinYaw*normal.x+cosYaw*normal.z;
