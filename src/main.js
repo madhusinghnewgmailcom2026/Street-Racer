@@ -470,13 +470,13 @@ const interiorExit=document.createElement('button');interiorExit.id='interior-ex
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button><button id="walk-crouch" type="button" aria-pressed="false">CROUCH</button><button id="walk-prone" type="button" aria-pressed="false">PRONE</button></div>';document.body.appendChild(walkControls);
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
-let walkSpeedMode=0; // 0 walk, 1 run, 2 sprint
+let walkSpeedMode=0; // 0 walk, 1 jog, 2 run, 3 sprint
 function setWalkSpeedMode(mode){
- walkSpeedMode=THREE.MathUtils.clamp(Math.round(mode),0,2);
- const labels=['RUN','SPRINT','WALK'];
+ walkSpeedMode=THREE.MathUtils.clamp(Math.round(mode),0,3);
+ const labels=['JOG','RUN','SPRINT','WALK'];
  walkRunButton.textContent=labels[walkSpeedMode];
  walkRunButton.classList.toggle('is-running',walkSpeedMode>0);
- walkRunButton.dataset.mode=['walk','run','sprint'][walkSpeedMode];
+ walkRunButton.dataset.mode=['walk','jog','run','sprint'][walkSpeedMode];
  walkRunButton.setAttribute('aria-pressed',String(walkSpeedMode>0));
 }
 function resetWalkStick(){walkStick.x=0;walkStick.y=0;walkStick.pointer=null;walkKnob.style.transform='translate(-50%,-50%)'}
@@ -484,7 +484,7 @@ walkJoystick.addEventListener('pointerdown',e=>{if(walkStick.pointer!==null)retu
 walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.pointer)moveWalkStick(e)});
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
-const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
+const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%4);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
 const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
  let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
  const postureClearanceRay=new THREE.Raycaster(),postureRayOrigin=new THREE.Vector3(),postureRayUp=new THREE.Vector3(0,1,0);
@@ -997,8 +997,8 @@ function updateStreetWalk(dt){
  const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1),side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
  const inputLength=Math.hypot(forward,side),inputMagnitude=THREE.MathUtils.clamp(inputLength,0,1);
  const normalizedForward=inputLength>1?forward/inputLength:forward,normalizedSide=inputLength>1?side/inputLength:side;
- const posture=walkPosture,movementMode=posture==='standing'?(keys.Shift?2:walkSpeedMode):0,running=movementMode>0,sprinting=movementMode===2;
- const postureSpeed=posture==='prone'?.62:posture==='crouching'?1.35:1,walkSpeed=(movementMode===2?5.35:movementMode===1?3.65:2.05)*postureSpeed,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
+ const posture=walkPosture,movementMode=posture==='standing'?(keys.Shift?3:walkSpeedMode):0,jogging=movementMode===1,running=movementMode>=2,sprinting=movementMode===3;
+ const postureSpeed=posture==='prone'?.62:posture==='crouching'?1.35:1,walkSpeed=(movementMode===3?5.35:movementMode===2?3.65:movementMode===1?2.85:2.05)*postureSpeed,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
  const moving=inputMagnitude>.035;
  // Camera yaw is world-space and independent of character facing, exactly as in a third-person shooter.
  const walkViewYaw=walkCameraYaw;
@@ -1008,7 +1008,7 @@ function updateStreetWalk(dt){
  const desiredZ=moving?(-Math.cos(walkViewYaw)*normalizedForward+Math.sin(walkViewYaw)*normalizedSide)*walkSpeed:0;
  const airborne=walkCharacter.userData.walkJumping;
  const airControl=airborne?.34:1;
- const response=moving?(sprinting?11.5:running?9.5:10.5):14.5;
+ const response=moving?(sprinting?11.5:running?9.5:jogging?10:10.5):14.5;
  velocity.x=THREE.MathUtils.damp(velocity.x,desiredX*airControl,airborne?2.8:response,dt);
  velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ*airControl,airborne?2.8:response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
@@ -1039,14 +1039,14 @@ function updateStreetWalk(dt){
   walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
   walkCharacter.rotation.y=-walkHeading;
  }
- walkCycle+=dt*(sprinting?18.2:running?14.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
- const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:.43;
+ walkCycle+=dt*(sprinting?18.2:running?14.2:jogging?12.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
+ const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:jogging?.51:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
  const animationState=humanStateMachine.update(dt,{
   posture,jumping:ud.walkJumping,verticalVelocity:ud.walkVerticalVelocity,
   landing:ud.walkLandingTimer>0,moving:movingNow,turning:movementTurnAmount>.62,
-  sprinting,running
+  sprinting,running,jogging
  });
  ud.walkAnimationState=animationState;
  ud.walkStateRevision=humanStateMachine.revision;
@@ -1055,10 +1055,11 @@ function updateStreetWalk(dt){
  }
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
-  const runAction=actions.run||actions.walk||actions.sprint;
+  const jogAction=actions.jog||actions.run||walkAction;
+  const runAction=actions.run||actions.sprint||walkAction;
   const sprintAction=actions.sprint||actions.run||actions.walk;
-  const fallbackMove=sprinting?sprintAction:running?runAction:walkAction;
-  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||fallbackMove):animationState==='prone'?(actions.prone||actions.crouch||actions.idle):animationState==='crawl'?(actions.crawl||actions.crouch||walkAction):animationState==='crouch'?(actions.crouch||walkAction):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='walk'?walkAction:actions.idle;
+  const fallbackMove=sprinting?sprintAction:running?runAction:jogging?jogAction:walkAction;
+  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState.startsWith('turn')?(actions.turn||fallbackMove):animationState==='start'?(actions.start||fallbackMove):animationState==='stop'?(actions.stop||actions.idle||fallbackMove):animationState==='landing-recovery'?(actions.idle||fallbackMove):animationState==='crouch-walk'?(actions.crawl||actions.crouch||walkAction):animationState==='prone'?(actions.prone||actions.crouch||actions.idle):animationState==='crawl'?(actions.crawl||actions.crouch||walkAction):animationState==='crouch'?(actions.crouch||walkAction):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='jog'?jogAction:animationState==='walk'?walkAction:actions.idle;
   if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.16);next.reset().fadeIn(.16).play();ud.walkActiveAction=next;}
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
@@ -1105,7 +1106,7 @@ function updateStreetWalk(dt){
  walkCharacter.userData.walkGroundY=groundY;
  walkCharacter.userData.walkSlopeNormal.copy(walkGroundNormal);
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
- if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':'WALK';
+ if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':jogging?'JOG':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
  let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
  interiorState.nearest=nearest&&nearestDistance<10?nearest:null;interiorPrompt.hidden=!interiorState.nearest;if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
