@@ -106,18 +106,23 @@ export function buildDamohBusStand(scene, THREE) {
  const skin=mat(0x986c50),shirts=[mat(0x315f8a),mat(0xb84b36),mat(0x47744b),mat(0xd0a64c),mat(0x8a6b9b)],trousers=mat(0x303943);
  for(let i=0;i<18;i++){
   const g=new THREE.Group(),x=-53+(i*19)%106,z=-1+(i%4)*6;
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,.85,7),shirts[i%shirts.length]);torso.position.y=1.25;g.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.18,8,7),skin);head.position.y=1.83;g.add(head);
-  for(const dx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.65,6),trousers);leg.position.set(dx,.48,0);g.add(leg)}
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.55,4,8),shirts[i%shirts.length]);torso.position.y=1.28;torso.castShadow=true;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),skin);head.position.y=1.9;head.castShadow=true;g.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.195,10,8,0,Math.PI*2,0,Math.PI*.48),dark);hair.position.y=1.97;g.add(hair);
+  for(const dx of [-.13,.13]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.7,8),trousers);leg.position.set(dx,.48,0);leg.castShadow=true;g.add(leg);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.48,3,7),shirts[i%shirts.length]);arm.position.set(dx<0?-.29:.29,1.32,0);arm.rotation.z=dx<0?-.16:.16;g.add(arm)}
   const bag=new THREE.Mesh(new THREE.BoxGeometry(.25,.35,.16),dark);bag.position.set(.29,1.2,.06);g.add(bag);
   g.position.set(x,0,z);root.add(g);
  }
  // Distinct regional buses with side windows, windshield, wheel sets and destination boards.
- function makeBus(color,destination){const g=new THREE.Group(),paint=mat(color,.4,.12),win=mat(0x172d38,.2,.2),rubber=mat(0x111416,.98),rim=mat(0xb8c0c3,.3,.7),lamp=mat(0xffe6a3,.25),tail=mat(0xd52b20,.3);
+ function makeBus(color,destination){const g=new THREE.Group(),paint=mat(color,.34,.18),win=new THREE.MeshPhysicalMaterial({color:0x132a36,metalness:.18,roughness:.12,clearcoat:.8,clearcoatRoughness:.12}),rubber=mat(0x111416,.98),rim=mat(0xb8c0c3,.3,.7),lamp=new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0xffb94d,emissiveIntensity:.55,roughness:.18}),tail=new THREE.MeshStandardMaterial({color:0xd52b20,emissive:0x8a0808,emissiveIntensity:.65});
   const wheels=[];
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
-  part(new THREE.BoxGeometry(2.72,2.65,10.4),paint,0,1.75,0);part(new THREE.BoxGeometry(2.75,.35,10.2),dark,0,.48,0);part(new THREE.BoxGeometry(2.5,.2,10),roof,0,3.12,0);
-  part(new THREE.BoxGeometry(2.5,1.45,.12),win,0,2,-5.23);part(new THREE.BoxGeometry(2.5,1.3,.12),win,0,2,5.23);
+  part(new RoundedBoxGeometry(2.72,2.65,10.4,4,.18),paint,0,1.75,0);part(new RoundedBoxGeometry(2.78,.38,10.15,3,.09),dark,0,.48,0);part(new RoundedBoxGeometry(2.55,.2,9.95,3,.08),roof,0,3.12,0);
+  // Large glazed windscreens and visible roof-mounted air-conditioning equipment.
+  part(new RoundedBoxGeometry(2.48,1.43,.16,3,.09),win,0,2.12,-5.18);part(new RoundedBoxGeometry(2.48,1.3,.16,3,.09),win,0,2.08,5.18);
+  part(new THREE.BoxGeometry(2.1,.08,.07),dark,0,2.85,-5.28);part(new THREE.BoxGeometry(2.1,.08,.07),dark,0,2.78,5.28);
+  part(new RoundedBoxGeometry(1.35,.22,1.65,2,.08),steel,0,3.31,.7);part(new THREE.BoxGeometry(1.1,.08,1.35),dark,0,3.45,.7);
+  for(const x of [-.92,.92]){part(new THREE.BoxGeometry(.08,.045,.78),dark,x,3.24,-2.2);part(new THREE.BoxGeometry(.08,.045,.78),dark,x,3.24,2.2)}
   part(new THREE.BoxGeometry(2.55,.14,.12),steel,0,1.15,-5.3);part(new THREE.BoxGeometry(2.55,.14,.12),steel,0,1.15,5.3);
   for(const side of [-1,1]){for(let n=0;n<8;n++){const z=-3.8+n*1.08;part(new THREE.BoxGeometry(.1,1.1,.9),win,side*1.37,2.2,z);part(new THREE.BoxGeometry(.08,.08,.94),steel,side*1.43,2.83,z)}
    // Passenger door, grab rail and side mirrors.
