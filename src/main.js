@@ -72,17 +72,25 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 const buildings=[];
 const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[]};
 function makeFallbackRoadNetwork(){
- const routes=[];
- for(let n=-3;n<=3;n++){
-  const p=n*60,vertical=[],horizontal=[];
-  for(let i=0;i<=8;i++){
-   const v=-220+i*55;
-   vertical.push({x:p,z:v});
-   horizontal.push({x:v,z:p});
-  }
-  routes.push(vertical,horizontal);
+ // Model the offline town as a real junction graph: every block edge is an
+ // independently traversable road segment and every intersection has turn links.
+ const routes=[],nodes=[];
+ const coords=[];for(let n=-3;n<=3;n++)coords.push(n*60);
+ for(const x of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x,z:coords[i]},{x,z:coords[i+1]}]);
+ for(const z of coords)for(let i=0;i<coords.length-1;i++)routes.push([{x:coords[i],z},{x:coords[i+1],z}]);
+ // Free offline connector from the old Damoh bus stand's exit road to the
+ // southwest edge of the procedural town. The terminal remains the spawn.
+ const connector=[{x:-570,z:892},{x:-570,z:840},{x:-535,z:780},{x:-490,z:720},{x:-440,z:650},{x:-385,z:575},{x:-330,z:500},{x:-270,z:410},{x:-220,z:310},{x:-180,z:180}];
+ routes.push(connector);
+ // Draw the connector as asphalt, with centre dashes, so it is drivable too.
+ for(let i=1;i<connector.length;i++){
+  const a=connector[i-1],b=connector[i],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),angle=Math.atan2(dx,dz);
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(10,.16,len),asphalt);slab.position.set((a.x+b.x)/2,-.055,(a.z+b.z)/2);slab.rotation.y=angle;slab.receiveShadow=true;roadGroup.add(slab);
+  for(let d=9;d<len-3;d+=15){const dash=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,3.2),white);dash.position.set(a.x+dx*d/len,.04,a.z+dz*d/len);dash.rotation.y=angle;roadGroup.add(dash)}
  }
- damohMapState.roadConnections=routes.map(()=>({start:[],end:[]}));
+ const endpointMap=new Map();
+ routes.forEach((route,routeIndex)=>{for(const endpoint of ['start','end']){const p=route[endpoint==='start'?0:route.length-1],key=p.x.toFixed(1)+','+p.z.toFixed(1);if(!endpointMap.has(key))endpointMap.set(key,[]);endpointMap.get(key).push({routeIndex,endpoint})}});
+ damohMapState.roadConnections=routes.map((route,routeIndex)=>{const out={start:[],end:[]};for(const endpoint of ['start','end']){const p=route[endpoint==='start'?0:route.length-1],key=p.x.toFixed(1)+','+p.z.toFixed(1);out[endpoint]=(endpointMap.get(key)||[]).filter(link=>link.routeIndex!==routeIndex)}return out});
  return routes;
 }
 let activeDestination=null;
@@ -475,7 +483,7 @@ timeButton.addEventListener('click',()=>setNightMode(!nightMode));
 const pauseButton=document.createElement('button');pauseButton.id='pause-toggle';pauseButton.type='button';pauseButton.textContent='PAUSE';pauseButton.setAttribute('aria-label','Pause or resume driving');document.body.appendChild(pauseButton);
 const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
 pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';for(const key of Object.keys(keys))keys[key]=false;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
-recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(busStand.spawn.x,0,busStand.spawn.z);player.rotation.set(0,0,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
+recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(busStand.spawn.x,0,busStand.spawn.z);heading=busStand.spawn.heading??Math.PI;player.rotation.set(0,-heading,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
@@ -496,7 +504,8 @@ function spawnDamohTraffic(){
  }
 }
 function roadWidthForTraffic(){return 2.2}
-const keys={};let steer=0,steeringAngle=0,speed=0,heading=0,lateralVelocity=0,yawRate=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
+const keys={};let steer=0,steeringAngle=0,speed=0,heading=busStand.spawn.heading??Math.PI,lateralVelocity=0,yawRate=0,started=false,clock=new THREE.Clock(),distance=0,collisions=0,bodyRoll=0,bodyPitch=0,suspensionPhase=0;
+player.rotation.y=-heading;
 // Four-corner Creta-inspired vehicle parameters. Estimates for gameplay tuning, not OEM calibration.
 const vehiclePhysics={mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000};
 const suspensionCompression=[0,0,0,0],suspensionVelocity=[0,0,0,0],wheelNormalLoads=[0,0,0,0];
@@ -628,7 +637,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
    const trafficDirZ=(bNow.z-aNow.z)*t.direction;
    const trafficDirLen=Math.hypot(trafficDirX,trafficDirZ)||1;
    const dirX=trafficDirX/trafficDirLen,dirZ=trafficDirZ/trafficDirLen;
-   // Follow a player vehicle ahead in the same lane instead of driving through it.
+   // Follow the player and other traffic ahead in the same lane.
    const playerDX=player.position.x-routeX,playerDZ=player.position.z-routeZ;
    const playerAhead=playerDX*dirX+playerDZ*dirZ;
    const playerSide=playerDX*(-dirZ)+playerDZ*dirX;
@@ -636,6 +645,17 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
     const safeGap=4.8+Math.max(0,t.currentSpeed)*.72;
     const followSpeed=THREE.MathUtils.clamp((playerAhead-safeGap)*1.35,0,targetSpeed);
     targetSpeed=Math.min(targetSpeed,followSpeed);
+   }
+   // Vehicle-to-vehicle gap control prevents traffic bunching and rear-end
+   // overlaps, including where two OSM roads feed into the same junction.
+   for(const other of traffic){
+    if(other===t)continue;
+    const ox=other.mesh.position.x-routeX,oz=other.mesh.position.z-routeZ;
+    const ahead=ox*dirX+oz*dirZ,side=ox*(-dirZ)+oz*dirX;
+    if(ahead>0&&ahead<22&&Math.abs(side)<2.35){
+     const gap=5.5+Math.max(0,t.currentSpeed)*.8;
+     targetSpeed=Math.min(targetSpeed,THREE.MathUtils.clamp((ahead-gap)*1.15,0,targetSpeed));
+    }
    }
    for(const light of damohMapState.trafficSignals){
     const lightDX=light.x-routeX,lightDZ=light.z-routeZ;
@@ -664,7 +684,14 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
      const endpoint=t.segment>=t.route.length-1?'end':'start';
      const links=damohMapState.roadConnections[t.routeIndex]?.[endpoint]||[];
      if(links.length){
-      const link=links[Math.floor(Math.random()*links.length)];
+      // Prefer a forward continuation at junctions; allow natural turns,
+      // but strongly avoid an immediate U-turn back down the same street.
+      const oldRoute=t.route,oldA=oldRoute[t.segment],oldB=oldRoute[t.segment+1];
+      const incoming={x:(oldB.x-oldA.x)*t.direction,z:(oldB.z-oldA.z)*t.direction};
+      const candidates=links.map(link=>{const route=damohMapState.roadNetwork[link.routeIndex],atStart=link.endpoint==='start',next=atStart?route[1]:route[route.length-2],edge=atStart?route[0]:route[route.length-1],dx=next.x-edge.x,dz=next.z-edge.z,len=Math.hypot(dx,dz)||1;return {...link,score:(incoming.x*dx+incoming.z*dz)/len}});
+      const forward=candidates.filter(c=>c.score>-.35),pool=forward.length?forward:candidates;
+      const straight=pool.filter(c=>c.score>.72),choicePool=straight.length&&Math.random()<.68?straight:pool;
+      const link=choicePool[Math.floor(Math.random()*choicePool.length)];
       t.routeIndex=link.routeIndex;t.route=damohMapState.roadNetwork[link.routeIndex];
       if(link.endpoint==='start'){t.direction=1;t.segment=0;t.progress=0}
       else{t.direction=-1;t.segment=t.route.length-2;t.progress=1}
