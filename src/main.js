@@ -273,7 +273,7 @@ walkControls.querySelectorAll('button').forEach(button=>{const key=button.datase
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
  const pillarMat=mat(0xd8d0bd,.05,.8),signMat=mat(0x176b79,.1,.55),glowMat=new THREE.MeshBasicMaterial({color:0x62edff});
- const candidates=points.filter(p=>['shop','medical','transport','fuel','landmark'].includes(p.kind)).slice(0,42);
+ const candidates=points.filter(p=>['shop','medical','transport','fuel','landmark','leisure'].includes(p.kind)).slice(0,42);
  for(const point of candidates){
   const x=point.x+12,z=point.z+12;
   const left=new THREE.Mesh(new THREE.BoxGeometry(.22,2.5,.25),pillarMat);left.position.set(x-1.25,1.25,z+5.7);group.add(left);
@@ -647,7 +647,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  $('distance').textContent=(distance/1000).toFixed(2)+' km';
  // Detect a safe roadside entrance to a nearby mapped public place.
  let nearest=null,nearestDistance=Infinity;
- for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(player.position.x-ex,player.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez}}}
+ for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(player.position.x-ex,player.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez}}}
  interiorState.nearest=nearest&&nearestDistance<10&&Math.abs(speed)<1.2?nearest:null;
  interiorPrompt.hidden=!interiorState.nearest;
  if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
