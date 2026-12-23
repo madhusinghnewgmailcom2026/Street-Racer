@@ -38,6 +38,37 @@ export function buildDamohBusStand(scene, THREE) {
  for(const x of [-67,-43,43,67]){cyl(steel,x,3,35,.13,6);const l=new THREE.PointLight(0xffd6a0,0,18,2);l.position.set(x,5.5,35);l.userData.nightStreetLight=true;root.add(l)}
  box(cream,-65,5,48,5,10,5);box(blue,-65,10.4,48,5.4,.6,5.4);const face=new THREE.Mesh(new THREE.CircleGeometry(1.3,24),white);face.position.set(-65,7.7,45.42);root.add(face);
  for(const x of [-69,69])for(const z of [-43,35]){cyl(mat(0x76563a),x,1.5,z,.35,3);const crown=new THREE.Mesh(new THREE.SphereGeometry(2,8,7),mat(0x426b43));crown.position.set(x,3.8,z);root.add(crown)}
+ // Small roadside tea/snack/travel stalls typical of a busy town bus stand.
+ const stallNames=['TEA & POHA','SNACKS','TRAVEL BOOKING','COLD DRINKS'];
+ for(let i=0;i<4;i++){
+  const x=i<2?-65:65,z=i%2?19:-2,shade=[0xb83b30,0x24734e,0x15577d,0xd2a13a][i];
+  box(cream,x,1.55,z,9,3.1,5.5);box(mat(shade),x,3.2,z,9,.35,5.6);
+  box(dark,x,1.35,z-2.82,8.5,2.35,.12);box(steel,x,2.25,z-2.72,3.1,.13,.12);
+  const c=document.createElement('canvas');c.width=300;c.height=72;const q=c.getContext('2d');q.fillStyle='#174d70';q.fillRect(0,0,300,72);q.fillStyle='#fff';q.font='bold 27px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(stallNames[i],150,38);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(7.5,1.2),new THREE.MeshBasicMaterial({map:t}));p.position.set(x,3.1,z-2.9);root.add(p);
+ }
+ // Three-wheel auto-rickshaw rank near the passenger entrance.
+ function makeAuto(color){
+  const g=new THREE.Group(),paint=mat(color,.55),black=mat(0x171b1c,.95),vinyl=mat(0x273d42,.35),chrome=mat(0xb8c0c3,.3,.6);
+  const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+  part(new THREE.BoxGeometry(1.45,.9,2.5),paint,0,1.0,0);part(new THREE.BoxGeometry(1.38,1.05,1.25),vinyl,0,1.75,.25);
+  part(new THREE.BoxGeometry(1.35,.75,.08),vinyl,0,1.75,-.4);part(new THREE.BoxGeometry(1.55,.15,2.6),black,0,.52,0);
+  for(const x of [-.76,.76]){part(new THREE.BoxGeometry(.07,.9,.08),chrome,x,1.65,-.42);part(new THREE.CylinderGeometry(.34,.34,.18,12),black,x,.4,-.68).rotation.z=Math.PI/2}
+  part(new THREE.CylinderGeometry(.34,.34,.18,12),black,0,.4,1.0);
+  part(new THREE.BoxGeometry(.35,.18,.1),chrome,-.42,1.0,-1.27);part(new THREE.BoxGeometry(.35,.18,.1),chrome,.42,1.0,-1.27);
+  return g;
+ }
+ for(let i=0;i<3;i++){const a=makeAuto([0x168b55,0xe2b52c,0x237aa0][i]);a.position.set(-27+i*27,0,43);a.rotation.y=i===1?Math.PI:0;root.add(a)}
+ // Low-poly waiting passengers standing near bays and shops.
+ const skin=mat(0x986c50),shirts=[mat(0x315f8a),mat(0xb84b36),mat(0x47744b),mat(0xd0a64c),mat(0x8a6b9b)],trousers=mat(0x303943);
+ for(let i=0;i<18;i++){
+  const g=new THREE.Group(),x=-53+(i*19)%106,z=-1+(i%5)*7;
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,.85,7),shirts[i%shirts.length]);torso.position.y=1.25;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.18,8,7),skin);head.position.y=1.83;g.add(head);
+  for(const dx of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.65,6),trousers);leg.position.set(dx,.48,0);g.add(leg)}
+  const bag=new THREE.Mesh(new THREE.BoxGeometry(.25,.35,.16),dark);bag.position.set(.29,1.2,.06);g.add(bag);
+  g.position.set(x,0,z);root.add(g);
+ }
  // Distinct regional buses with side windows, windshield, wheel sets and destination boards.
  function makeBus(color,destination){const g=new THREE.Group(),paint=mat(color,.4,.12),win=mat(0x172d38,.2,.2),rubber=mat(0x111416,.98),rim=mat(0xb8c0c3,.3,.7);
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
