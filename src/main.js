@@ -780,7 +780,7 @@ function setVehicleProfile(kind){
 function exitCurrentVehicle(){
  if(vehicleTransition||onFoot||!player)return;
  vehicleTransition=true;vehicleState='EXITING_VEHICLE';
- speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;
+ speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;resetWalkStick();
  const mesh=player,kind=activeVehicleKind,origin=worldPosition(mesh);
  if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':kind==='auto'?'Auto Rickshaw':kind==='bike'?'Motorcycle':'Parked Car'});
  const busRef=drivableBuses.find(v=>v.mesh===mesh);if(busRef){scene.attach(mesh);busRef.driven=true;}
@@ -824,7 +824,7 @@ function exitCurrentVehicle(){
 function enterNearbyVehicle(){
  if(vehicleTransition||!onFoot||!nearbyVehicle)return;
  vehicleTransition=true;vehicleState='ENTERING_VEHICLE';
- const v=nearbyVehicle,mesh=v.mesh;
+ const v=nearbyVehicle,mesh=v.mesh;resetWalkStick();
  const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
  if(v.trafficRef)v.trafficRef.driven=true;
  if(v.busRef){v.busRef.driven=true;scene.attach(mesh);}
@@ -836,8 +836,10 @@ function enterNearbyVehicle(){
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
 }
-function resolveWalkCollision(x,z){
+function resolveWalkCollision(x,z,ignoreVehicle=null){
  const radius=.48;
+ // OSM building footprints are polygonal, so use their nearest edge rather than
+ // an oversized axis-aligned box that would make narrow streets feel blocked.
  for(const b of damohMapState.buildingCollision||[]){
   if(x<b.minX-radius||x>b.maxX+radius||z<b.minZ-radius||z>b.maxZ+radius)continue;
   let inside=false,best=Infinity,bx=x,bz=z;
@@ -848,6 +850,20 @@ function resolveWalkCollision(x,z){
    if(d<best){best=d;bx=qx;bz=qz;}
   }
   if(inside||best<radius){let nx=x-bx,nz=z-bz,n=Math.hypot(nx,nz);if(n<.001){nx=x-(b.minX+b.maxX)/2;nz=z-(b.minZ+b.maxZ)/2;n=Math.hypot(nx,nz)||1;}return {x:bx+nx/n*radius,z:bz+nz/n*radius,blocked:true};}
+ }
+ // Pedestrians must collide with parked and moving traffic too. Ignore the
+ // vehicle currently being exited while searching for a safe dismount position.
+ for(const vehicle of vehicleCandidates()){
+  const mesh=vehicle.mesh;
+  if(!mesh||mesh===ignoreVehicle||!mesh.visible)continue;
+  const p=worldPosition(mesh);
+  const vehicleRadius=vehicle.kind==='bus'?3.15:vehicle.kind==='bike'?.82:vehicle.kind==='auto'?1.12:1.48;
+  const minDistance=radius+vehicleRadius,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+  if(d<minDistance){
+   const fallbackX=Math.cos(mesh.rotation.y||0),fallbackZ=Math.sin(mesh.rotation.y||0);
+   const nx=d>.001?dx/d:fallbackX,nz=d>.001?dz/d:fallbackZ;
+   return {x:p.x+nx*minDistance,z:p.z+nz*minDistance,blocked:true};
+  }
  }
  return {x,z,blocked:false};
 }
