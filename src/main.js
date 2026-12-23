@@ -407,18 +407,31 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
    const aNow=t.route[t.segment],bNow=t.route[t.segment+1];
    const routeX=aNow.x+(bNow.x-aNow.x)*t.progress,routeZ=aNow.z+(bNow.z-aNow.z)*t.progress;
    let targetSpeed=t.speed;
+   const trafficDirX=(bNow.x-aNow.x)*t.direction;
+   const trafficDirZ=(bNow.z-aNow.z)*t.direction;
+   const trafficDirLen=Math.hypot(trafficDirX,trafficDirZ)||1;
+   const dirX=trafficDirX/trafficDirLen,dirZ=trafficDirZ/trafficDirLen;
+   // Follow a player vehicle ahead in the same lane instead of driving through it.
+   const playerDX=player.position.x-routeX,playerDZ=player.position.z-routeZ;
+   const playerAhead=playerDX*dirX+playerDZ*dirZ;
+   const playerSide=playerDX*(-dirZ)+playerDZ*dirX;
+   if(playerAhead>0&&playerAhead<17&&Math.abs(playerSide)<2.8){
+    const safeGap=4.8+Math.max(0,t.currentSpeed)*.72;
+    const followSpeed=THREE.MathUtils.clamp((playerAhead-safeGap)*1.35,0,targetSpeed);
+    targetSpeed=Math.min(targetSpeed,followSpeed);
+   }
    for(const light of damohMapState.trafficSignals){
-    const lightDistance=Math.hypot(light.x-routeX,light.z-routeZ);
+    const lightDX=light.x-routeX,lightDZ=light.z-routeZ;
+    const lightDistance=Math.hypot(lightDX,lightDZ);
     if(lightDistance<18){
-     const segX=(bNow.x-aNow.x)*t.direction,segZ=(bNow.z-aNow.z)*t.direction;
-     const toward=(light.x-routeX)*segX+(light.z-routeZ)*segZ;
+     const toward=lightDX*dirX+lightDZ*dirZ;
      if(toward>0){const phase=(signalClock+(light.phaseOffset||0))%24,redPhase=phase<10;
       if(redPhase)targetSpeed=lightDistance<4.5?0:Math.min(targetSpeed,Math.max(0,(lightDistance-4.5)*1.65));
       break;
      }
     }
    }
-   t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed,targetSpeed,3.2,dt);
+   t.currentSpeed=THREE.MathUtils.damp(t.currentSpeed,targetSpeed,targetSpeed<t.currentSpeed?4.8:2.5,dt);
    let remaining=t.currentSpeed*dt;
    let guard=0;
    while(remaining>0.0001&&guard++<5){
@@ -449,7 +462,18 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
    t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
   }
   t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
-  const dist=p.distanceTo(player.position);if(dist<3.1&&Math.abs(speed)>4&&t.lastHit!==true){speed*=-.35;t.lastHit=true;collisions++;$('toast').textContent='COLLISION';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop')}else if(dist>5){t.lastHit=false}
+  const dx=player.position.x-p.x,dz=player.position.z-p.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist<3.25&&Math.abs(speed)>4&&t.lastHit!==true){
+   const impact=Math.abs(speed-t.currentSpeed);
+   speed*=impact>12?-.28:.58;
+   const sideImpulse=(dx*Math.cos(heading)+dz*Math.sin(heading))>0?1:-1;
+   lateralVelocity+=sideImpulse*Math.min(3.2,impact*.16);
+   yawRate+=sideImpulse*Math.min(.22,impact*.012);
+   t.currentSpeed=Math.max(0,t.currentSpeed*.55);
+   t.lastHit=true;collisions++;
+   $('toast').textContent='VEHICLE IMPACT';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
+  }else if(dist>5){t.lastHit=false}
  }
  // Switch between 360-degree chase view and an in-car driver-seat view.
  const viewHeading=heading+cameraYaw;
