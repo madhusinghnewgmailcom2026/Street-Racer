@@ -225,3 +225,9 @@ body.in-interior #walk-jump{display:none!important}
 #walk-controls #walk-crouch.is-active,#walk-controls #walk-prone.is-active{background:linear-gradient(145deg,#147c78,#07524f);border-color:#8dfff0;box-shadow:0 0 0 2px #53e8d455,0 0 14px #20d7c477}
 #walk-controls #walk-jump{width:68px;height:42px}
 @media(max-width:520px){#walk-controls .walk-action-row{gap:4px}#walk-controls #walk-crouch,#walk-controls #walk-prone,#walk-controls #walk-jump{width:60px;font-size:9px}}
+
+
+/* Adjustable right-thumb free-look sensitivity control. */
+#camera-sensitivity-toggle{position:absolute;z-index:8;right:14px;top:calc(env(safe-area-inset-top) + 354px);padding:9px 11px;border:1px solid #a8efff99;border-radius:10px;background:#102536e8;color:#f2fbff;font:900 9px system-ui;letter-spacing:.6px;box-shadow:0 4px 14px #0007;touch-action:manipulation;}
+body.on-foot #camera-sensitivity-toggle{top:calc(env(safe-area-inset-top) + 104px);}
+@media(orientation:landscape){#camera-sensitivity-toggle{top:calc(env(safe-area-inset-top) + 294px)}body.on-foot #camera-sensitivity-toggle{top:calc(env(safe-area-inset-top) + 58px)}}
