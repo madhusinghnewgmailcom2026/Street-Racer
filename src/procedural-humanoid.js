@@ -1,5 +1,5 @@
 // Original, lightweight skinned humanoid fallback for Street Racer X.
-// All body pieces share one SkinnedMesh and one anatomical bone hierarchy.
+// One SkinnedMesh, a complete humanoid hierarchy and damped procedural poses.
 export function createProceduralHumanoid(THREE) {
   const group = new THREE.Group();
   group.name = 'Street Racer X original skinned humanoid';
@@ -31,7 +31,7 @@ export function createProceduralHumanoid(THREE) {
   ];
   const boneIndex = name => allBones.indexOf(bones[name]);
   const addEllipsoid = (name, center, scale, boneName, materialIndex) => {
-    const geometry = new THREE.SphereGeometry(1, 14, 10);
+    const geometry = new THREE.SphereGeometry(1, 18, 14);
     geometry.scale(scale[0], scale[1], scale[2]);
     geometry.translate(center[0], center[1], center[2]);
     geometry.computeVertexNormals();
@@ -55,11 +55,11 @@ export function createProceduralHumanoid(THREE) {
     const shoulder = makeBone('Shoulder_'+suffix, chest, [side*.235,.105,0]);
     const upperArm = makeBone('UpperArm_'+suffix, shoulder, [side*.115,-.035,0]);
     const forearm = makeBone('Forearm_'+suffix, upperArm, [0,-.285,0]);
-    const hand = makeBone('Hand_'+suffix, forearm, [0,-.255,-.008]);
+    makeBone('Hand_'+suffix, forearm, [0,-.255,-.008]);
     const hip = makeBone('Thigh_'+suffix, hips, [side*.115,-.055,0]);
-    const knee = makeBone('Knee_'+suffix, hip, [0,-.385,0]);
-    const ankle = makeBone('Ankle_'+suffix, knee, [0,-.365,0]);
-    const foot = makeBone('Foot_'+suffix, ankle, [0,-.035,-.055]);
+    makeBone('Knee_'+suffix, hip, [0,-.385,0]);
+    const ankle = makeBone('Ankle_'+suffix, bones['Knee_'+suffix], [0,-.365,0]);
+    makeBone('Foot_'+suffix, ankle, [0,-.035,-.055]);
     const shoulderPos=[side*.255,1.465,0], elbowPos=[side*.35,1.14,0], wristPos=[side*.35,.88,-.008];
     addEllipsoid('Shoulder pad '+suffix, shoulderPos, [.125,.125,.125], 'Shoulder_'+suffix, 1);
     segment('Upper arm '+suffix, shoulderPos, elbowPos, .078,.078,'UpperArm_'+suffix,1);
@@ -112,40 +112,60 @@ export function createProceduralHumanoid(THREE) {
   mesh.frustumCulled=false;
   group.userData.bones=bones;
   group.userData.skeleton=skeleton;
+
+  // Idle breathing has its own clock so the character never freezes when still.
+  let idleClock=0;
   group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput)=>{
     const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,dt)};
-    const moving=speedFactor>.045, fast=state==='sprint'||state==='run';
-    const stride=(state==='sprint'?.78:state==='run'?.62:.47)*Math.min(1,speedFactor);
+    idleClock+=Math.min(Math.max(dt,0),.05);
+    const moving=speedFactor>.045;
+    const fast=state==='sprint'||state==='run';
     const crouch=posture==='crouching',prone=posture==='prone';
     const airborne=state==='jump'||state==='falling';
+    const landing=state==='landing'||state==='landing-recovery';
+    const turning=state==='turn-left'||state==='turn-right'||state==='turn-180';
+    const stride=(state==='sprint'?.82:state==='run'?.66:state==='jog'?.54:.44)*Math.min(1,speedFactor);
+    const breath=Math.sin(idleClock*1.55);
+    const recovery=state==='getting-up'||state==='landing-recovery';
     damp(hips.position,'y',prone?.36:crouch?.66:.94,10);
-    damp(hips.rotation,'x',prone?-1.48:0,8);
-    damp(spine.rotation,'x',prone?-.10:crouch?.18:airborne?-.13:fast?-.08:-.025,8);
-    damp(spine.rotation,'z',-sideInput*.055,8);
-    damp(chest.rotation,'x',prone?-.06:crouch?.13:airborne?-.18:fast?-.09:Math.sin(phase*.5)*.012,8);
-    damp(chest.rotation,'z',-sideInput*.035,8);
-    damp(head.rotation,'x',airborne?.08:0,7);
+    damp(hips.rotation,'x',prone?-1.48:landing?.10:recovery?-.16:0,8);
+    damp(hips.rotation,'z',turning?Math.sin(idleClock*8)*.035:0,7);
+    damp(spine.rotation,'x',prone?-.10:crouch?.18:airborne?-.13:landing?.18:recovery?-.10:fast?-.10:breath*.012-.025,8);
+    damp(spine.rotation,'z',-sideInput*.065,8);
+    damp(chest.rotation,'x',prone?-.06:crouch?.13:airborne?-.18:landing?-.12:fast?-.09:breath*.009,8);
+    damp(chest.rotation,'z',-sideInput*.045,8);
+    damp(head.rotation,'x',airborne?.08:landing?-.06:Math.sin(idleClock*.8)*.008,7);
+    damp(head.rotation,'y',turning?Math.sin(idleClock*5)*.035:0,7);
+
     for(const side of [-1,1]){
       const suffix=side<0?'L':'R';
-      const leg= bones['Thigh_'+suffix],knee=bones['Knee_'+suffix],ankle=bones['Ankle_'+suffix],foot=bones['Foot_'+suffix];
+      const leg=bones['Thigh_'+suffix],knee=bones['Knee_'+suffix];
+      const ankle=bones['Ankle_'+suffix],foot=bones['Foot_'+suffix];
       const arm=bones['UpperArm_'+suffix],fore=bones['Forearm_'+suffix],hand=bones['Hand_'+suffix];
-      const offset=side<0?0:Math.PI,cycle=phase+offset;
+      const cycle=phase+(side<0?0:Math.PI);
       const swing=Math.sin(cycle)*stride;
-      const kneeFlex=prone?.12:crouch?.92:airborne?.82:Math.max(0,-Math.sin(cycle+.5))*(fast?1.02:.68)*Math.min(1,speedFactor);
-      damp(leg.rotation,'x',prone?-.08:airborne?-.35:swing,10);
+      const swingFoot=Math.max(0,Math.sin(cycle));
+      const kneeFlex=prone?.12:crouch?.92:airborne?.82:landing?.58:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
+      const thighTarget=prone?-.08:airborne?-.35:landing?-.12:recovery?-.18:swing;
+      damp(leg.rotation,'x',thighTarget,10);
       damp(knee.rotation,'x',kneeFlex,11);
-      damp(ankle.rotation,'x',prone?.03:-kneeFlex*.34-Math.max(0,Math.sin(cycle))*.12,10);
-      damp(foot.rotation,'x',prone?0:-kneeFlex*.16,10);
-      damp(arm.rotation,'x',prone?-.10:airborne?-.92:-Math.sin(cycle+Math.PI)*stride*(fast?1.05:.72),9);
-      damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:.025),9);
-      damp(fore.rotation,'x',prone?-.1:airborne?-.6:fast?-.72:-.18,9);
+      // Two-link leg compensation keeps the foot close to level while the thigh
+      // and knee swing. It is a lightweight procedural planting approximation,
+      // not a full terrain-aware inverse-kinematics solver.
+      const ankleTarget=-(thighTarget+kneeFlex*.86)+swingFoot*.16;
+      damp(ankle.rotation,'x',prone?.03:ankleTarget,10);
+      damp(foot.rotation,'x',prone?0:-ankleTarget-thighTarget-kneeFlex+swingFoot*.10,10);
+      const armTarget=prone?-1.12:airborne?-.92:landing?-.55:recovery?-.38:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78);
+      damp(arm.rotation,'x',armTarget,9);
+      damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
+      damp(fore.rotation,'x',prone?-.12:airborne?-.6:landing?-.48:fast?-.72:moving?-.22:-.12,9);
       damp(hand.rotation,'x',0,8);
     }
     if(prone){
       for(const suffix of ['L','R']){
         damp(bones['Thigh_'+suffix].rotation,'x',-.06,8);
-        damp(bones['Knee_'+suffix].rotation,'x',.10+Math.sin(phase*1.7)*.08,8);
-        damp(bones['UpperArm_'+suffix].rotation,'x',-.12+Math.sin(phase*1.7)*.08,8);
+        damp(bones['Knee_'+suffix].rotation,'x',.10+Math.sin(idleClock*1.7)*.035,8);
+        damp(bones['UpperArm_'+suffix].rotation,'x',-1.18+Math.sin(idleClock*1.7)*.035,8);
       }
     }
   };
