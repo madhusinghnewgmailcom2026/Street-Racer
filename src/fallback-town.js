@@ -2,6 +2,9 @@
 // It is a clearly-labelled procedural fallback, not a claim of exact surveyed Damoh geometry.
 export function buildFallbackTown(scene,THREE){
  const root=new THREE.Group();root.name='Damoh procedural offline town';
+ // Place the offline city beside the old bus stand instead of leaving it
+ // hundreds of metres away at the world origin.
+ const townOffset={x:-360,z:360};root.position.set(townOffset.x,0,townOffset.z);
  const mat=(color,roughness=.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
  const textureCache={};const makeTexture=(kind)=>{if(textureCache[kind])return textureCache[kind];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),im=x.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const n=((i*13)%31)-15,b=kind==='road'?54:190,v=Math.max(0,Math.min(255,b+n));im.data[i]=v;im.data[i+1]=Math.max(0,v-(kind==='road'?0:5));im.data[i+2]=Math.max(0,v-(kind==='road'?0:12));im.data[i+3]=255}x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;textureCache[kind]=t;return t};
  const roadMat=new THREE.MeshStandardMaterial({color:0xffffff,map:makeTexture('road'),roughness:.98}),walkMat=mat(0xaaa69c),curbMat=mat(0xd0c9b8),trim=mat(0xe6dcc9);
@@ -99,6 +102,8 @@ export function buildFallbackTown(scene,THREE){
   add(new THREE.BoxGeometry(1.78,.72,1.85),glass,x,1.48,z-.15);
   for(const wx of [-.88,.88])for(const wz of [-1.25,1.25])add(new THREE.CylinderGeometry(.34,.34,.18,10),mat(0x202428,.15,.7),x+wx,.42,z+wz,Math.PI/2);
  }
+ // Collision bounds are consumed in world coordinates by the driving system.
+ for(const b of buildingCollision){b.minX+=townOffset.x;b.maxX+=townOffset.x;b.minZ+=townOffset.z;b.maxZ+=townOffset.z;for(const p of b.points){p.x+=townOffset.x;p.z+=townOffset.z}}
  scene.add(root);
  return {buildings:buildingNo,roads:14,group:root,buildingCollision};
 }
