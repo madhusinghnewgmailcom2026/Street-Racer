@@ -63,6 +63,22 @@ export function buildFallbackTown(scene,THREE){
     }
     add(new THREE.BoxGeometry(.72,.58,.38),mat(0x8a9696,.7,.25),x+w*.28,h+.42,z);
    }
+   // Shop shades and residential balconies add depth to street-facing elevations.
+   if(market){
+    const awningMat=mat([0xb84f3d,0xd2ae5d,0x477c82,0x68844d][buildingNo%4],.82);
+    add(new THREE.BoxGeometry(w*.96,.12,1.05),awningMat,x,2.42,frontZ+(row===0?.62:-.62));
+    for(let stripe=-4;stripe<=4;stripe++)add(new THREE.BoxGeometry(.035,.13,1.02),trim,x+stripe*w*.095,2.42,frontZ+(row===0?.64:-.64));
+   }else if(h>5.2){
+    add(new THREE.BoxGeometry(w*.58,.12,.82),trim,x,3.18,frontZ+(row===0?.38:-.38));
+    for(let rail=-4;rail<=4;rail++)add(new THREE.BoxGeometry(.045,.48,.055),mat(0x697a7b,.5,.45),x+rail*w*.065,3.43,frontZ+(row===0?.77:-.77));
+    add(new THREE.BoxGeometry(w*.62,.08,.08),mat(0x697a7b,.5,.45),x,3.68,frontZ+(row===0?.77:-.77));
+   }
+   add(new THREE.BoxGeometry(.24,.36,.1),mat(0x9da6a1,.7,.2),x-w*.34,.62,frontZ+(row===0?.12:-.12));
+   add(new THREE.CylinderGeometry(.035,.035,h+.25,6),mat(0x777b78,.7,.2),x+w*.39,h/2,z+d*.43);
+   if(buildingNo%5===0){
+    add(new THREE.CylinderGeometry(.035,.035,1.8,6),mat(0x697174,.6,.35),x+w*.32,h+1,z);
+    add(new THREE.BoxGeometry(.72,.055,.055),mat(0x697174,.6,.35),x+w*.32,h+1.72,z);
+   }
    // Rooftop water tank.
    if(buildingNo%3===0){
     add(new THREE.CylinderGeometry(.62,.62,1.05,10),mat(0x66777a,.55,.12),x-w*.22,h+.78,z);
