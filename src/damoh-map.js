@@ -6,6 +6,25 @@ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kum
 const metersPerLon=111320*Math.cos(CENTER.lat*Math.PI/180);
 function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER.lat)*111320}}
 function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,living_street:4.5,service:3.5,pedestrian:3.2,footway:1.8,path:1.5,track:2.6,steps:1.5})[kind]||5}
+// Local, lightweight surface textures; shared per map type to avoid hundreds of canvases.
+const surfaceTextureCache={};
+function makeSurfaceMap(THREE,kind){
+ if(surfaceTextureCache[kind])return surfaceTextureCache[kind];
+ const canvas=document.createElement('canvas'),size=512;canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4,n=((x*17+y*31+(x*y)%97)%29)-14;
+  const base=kind==='road'?54:194,stain=kind==='plaster'?(Math.sin(x*.035+y*.021)+Math.sin(y*.047-x*.013))*5:0;
+  const v=Math.max(0,Math.min(255,base+n+stain));
+  img.data[i]=v;img.data[i+1]=Math.max(0,Math.min(255,v+(kind==='road'?2:-5)));
+  img.data[i+2]=Math.max(0,Math.min(255,v+(kind==='road'?4:-13)));img.data[i+3]=255;
+ }
+ ctx.putImageData(img,0,0);
+ if(kind==='road'){for(let k=0;k<34;k++){const x=(k*83)%size,y=(k*137)%size;ctx.strokeStyle='rgba(18,20,21,.22)';ctx.lineWidth=1+(k%2);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+((k*19)%35)-17,y+((k*23)%28)-14);ctx.stroke()}}
+ else{for(let k=0;k<26;k++){const x=(k*71)%size,y=(k*113)%size;ctx.fillStyle='rgba(80,65,48,.055)';ctx.beginPath();ctx.ellipse(x,y,8+(k%5)*5,3+(k%3)*4,k*.7,0,Math.PI*2);ctx.fill()}}
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
+ surfaceTextureCache[kind]=tex;return tex;
+}
 function roadMaterial(THREE,color){const texture=makeSurfaceMap(THREE,'road');texture.repeat.set(1,1);return new THREE.MeshStandardMaterial({color,map:texture,roughness:.98,metalness:0})}
 async function getOSM(){
  const cacheKey='street-racer-damoh-osm-v7';
