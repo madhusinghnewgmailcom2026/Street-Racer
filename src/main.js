@@ -2,6 +2,7 @@ import { loadDamohCity } from './damoh-map.js';
 import { buildFallbackTown } from './fallback-town.js';
 import { buildDamohBusStand } from './damoh-bus-stand.js';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import './style.css';
 
 const $=id=>document.getElementById(id);
@@ -47,7 +48,9 @@ canvas.addEventListener('pointerup',stopCameraLook);
 canvas.addEventListener('pointercancel',stopCameraLook);
 canvas.addEventListener('lostpointercapture',stopCameraLook);
 
-const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0x9fc9e4,150,760);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc9e4); scene.fog=new THREE.Fog(0xa8c5d6,190,920);
+// Layered sky dome gives the world a natural horizon instead of a flat blue backdrop.
+const skyCanvas=document.createElement('canvas');skyCanvas.width=4;skyCanvas.height=256;const skyCtx=skyCanvas.getContext('2d'),skyGrad=skyCtx.createLinearGradient(0,0,0,256);skyGrad.addColorStop(0,'#2868a4');skyGrad.addColorStop(.48,'#79acd0');skyGrad.addColorStop(.82,'#c7d8dc');skyGrad.addColorStop(1,'#e6d4b8');skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,4,256);const skyTex=new THREE.CanvasTexture(skyCanvas);skyTex.colorSpace=THREE.SRGBColorSpace;const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1100,32,20),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false}));scene.add(skyDome);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1800);
 const isMobile=matchMedia('(max-width: 700px)').matches;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false,alpha:false,stencil:false});
@@ -192,7 +195,7 @@ function resolveBuildingCollision(){
  return false;
 }
 const props=[];
-function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.5,7),mat(0x60442b));trunk.position.y=1.25;g.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,9,8),mat(0x2f633c));crown.position.y=3.5;crown.scale.y=1.2;crown.castShadow=true;g.add(crown);scene.add(g);props.push(g)}
+function tree(x,z){const g=new THREE.Group();g.position.set(x,0,z);const bark=mat(0x60442b,.98),leafMats=[mat(0x244f31,.96),mat(0x32683c,.94),mat(0x477b46,.96)];const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.34,3.2,10),bark);trunk.position.y=1.6;trunk.castShadow=true;g.add(trunk);for(let k=0;k<4;k++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.12,1.55,7),bark);branch.position.set(Math.cos(k*Math.PI/2)*.48,2.65,Math.sin(k*Math.PI/2)*.48);branch.rotation.z=(k%2?-.55:.55);branch.rotation.x=Math.sin(k*Math.PI/2)*.5;g.add(branch)}for(let k=0;k<9;k++){const a=k*2.399,radius=.55+(k%3)*.36,crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25+(k%3)*.16,2),leafMats[k%3]);crown.position.set(Math.cos(a)*radius,3.35+(k%4)*.55,Math.sin(a)*radius);crown.scale.set(1.08,.92,1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown)}scene.add(g);props.push(g)}
 for(let p=-360;p<=360;p+=30)for(let s of [-1,1]){tree(p+s*13,42);tree(42,p+s*13)}
 function makeCar(color=0x167ac0,player=false){
  const g=new THREE.Group(), bodyMat=mat(color,.55,.27);
