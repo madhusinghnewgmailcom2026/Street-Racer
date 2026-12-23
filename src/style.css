@@ -217,3 +217,11 @@ body.in-interior #walk-controls.active{display:flex}
 body.in-interior #walk-hint{display:block}
 
 body.in-interior #walk-jump{display:none!important}
+
+
+/* Additional third-person posture controls: independent touch targets. */
+#walk-controls .walk-action-row{gap:6px;align-items:center}
+#walk-controls #walk-crouch,#walk-controls #walk-prone{width:68px;height:42px;font-size:9px;letter-spacing:.35px;background:linear-gradient(145deg,#263b50,#101d2b);border-color:#9fc8dc}
+#walk-controls #walk-crouch.is-active,#walk-controls #walk-prone.is-active{background:linear-gradient(145deg,#147c78,#07524f);border-color:#8dfff0;box-shadow:0 0 0 2px #53e8d455,0 0 14px #20d7c477}
+#walk-controls #walk-jump{width:68px;height:42px}
+@media(max-width:520px){#walk-controls .walk-action-row{gap:4px}#walk-controls #walk-crouch,#walk-controls #walk-prone,#walk-controls #walk-jump{width:60px;font-size:9px}}
