@@ -728,7 +728,7 @@ function makeWalkingCharacter(){
  }
  for(const side of [-1,1]){const seam=part(new THREE.CapsuleGeometry(.008,.22,3,5),shirtLight,side*.19,.48,-.13,torso);seam.rotation.z=side*.2;}
  g.userData.walkRig={pelvis,torso,headRig,legs,arms};g.userData.walkFallback=fallback;g.userData.walkMixer=null;g.userData.walkActions={};g.userData.walkActiveAction=null;
- g.userData.walkVelocity=new THREE.Vector3();g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;
+ g.userData.walkVelocity=new THREE.Vector3();g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;g.userData.walkLandingTimer=0;g.userData.walkAnimationState='idle';
  return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
@@ -746,7 +746,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   avatar.add(gltf.scene);walkCharacter.add(avatar);
   walkCharacter.userData.walkFallback.visible=false;
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
-  for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);}
+  for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('sprint'))actions.sprint=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);else if(key.includes('jump'))actions.jump=mixer.clipAction(clip);else if(key.includes('fall'))actions.falling=mixer.clipAction(clip);else if(key.includes('land'))actions.landing=mixer.clipAction(clip);else if(key.includes('turn'))actions.turn=mixer.clipAction(clip);}
   if(!actions.idle&&actions.walk){const idleClip=actions.walk.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
     walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
   const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
@@ -891,14 +891,23 @@ function updateStreetWalk(dt){
  const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=running?.66:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
+ const turnAmount=movingNow?Math.abs(Math.atan2(Math.sin(Math.atan2(velocity.x,-velocity.z)-walkHeading),Math.cos(Math.atan2(velocity.x,-velocity.z)-walkHeading))):0;
+ const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(running?'sprint':'walk'):(turnAmount>.08?'turn':'idle'));
+ ud.walkAnimationState=animationState;
  if(mixer){
-  const next=ud.walkJumping?(actions.run||actions.walk):(movingNow?(running?actions.run:actions.walk):actions.idle);
-  if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.2);next.reset().fadeIn(.2).play();ud.walkActiveAction=next;}
+  const fallbackMove=running?(actions.sprint||actions.run||actions.walk):(actions.walk||actions.run);
+  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||actions.idle):animationState==='idle'?actions.idle:fallbackMove;
+  if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.16);next.reset().fadeIn(.16).play();ud.walkActiveAction=next;}
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
  }
  if(rig&&ud.walkFallback?.visible){
   const legSwing=Math.sin(phase)*stride*blend;
+  if(ud.walkJumping){
+   rig.legs.forEach(leg=>{leg.hip.rotation.x=THREE.MathUtils.damp(leg.hip.rotation.x,-.28,10,dt);leg.knee.rotation.x=THREE.MathUtils.damp(leg.knee.rotation.x,.72,10,dt);leg.foot.rotation.x=THREE.MathUtils.damp(leg.foot.rotation.x,-.18,10,dt)});
+   rig.arms.forEach(arm=>{arm.shoulder.rotation.x=THREE.MathUtils.damp(arm.shoulder.rotation.x,-.9,9,dt);arm.elbow.rotation.x=THREE.MathUtils.damp(arm.elbow.rotation.x,-.55,9,dt)});
+   rig.torso.rotation.x=THREE.MathUtils.damp(rig.torso.rotation.x,-.12,8,dt);
+  }else{
   rig.legs.forEach((leg,i)=>{
    const sign=i===0?1:-1,cycle=phase+(i===0?0:Math.PI);
    leg.hip.rotation.x=Math.sin(cycle)*stride*blend;
@@ -917,14 +926,16 @@ function updateStreetWalk(dt){
   rig.torso.rotation.z=THREE.MathUtils.damp(rig.torso.rotation.z,-side*.045,7,dt);
   rig.headRig.rotation.x=THREE.MathUtils.damp(rig.headRig.rotation.x,0,6,dt);
   if(!movingNow){rig.torso.rotation.x=THREE.MathUtils.damp(rig.torso.rotation.x,Math.sin(performance.now()*.0018)*.012,3,dt);rig.arms.forEach(a=>{a.shoulder.rotation.x=THREE.MathUtils.damp(a.shoulder.rotation.x,0,7,dt);a.shoulder.rotation.z=THREE.MathUtils.damp(a.shoulder.rotation.z,0,7,dt);a.elbow.rotation.x=THREE.MathUtils.damp(a.elbow.rotation.x,0,7,dt)});rig.legs.forEach(l=>{l.hip.rotation.x=THREE.MathUtils.damp(l.hip.rotation.x,0,8,dt);l.knee.rotation.x=THREE.MathUtils.damp(l.knee.rotation.x,0,8,dt);l.foot.rotation.x=THREE.MathUtils.damp(l.foot.rotation.x,0,8,dt)})}
+  }
  }
  // Space gives a short, gravity-driven jump with a soft landing.
  if(keys[' ']&&!walkCharacter.userData.walkJumping){walkCharacter.userData.walkJumping=true;walkCharacter.userData.walkVerticalVelocity=5.1;keys[' ']=false}
  if(walkCharacter.userData.walkJumping){
   walkCharacter.userData.walkVerticalVelocity-=14.5*dt;
   walkCharacter.position.y+=walkCharacter.userData.walkVerticalVelocity*dt;
-  if(walkCharacter.position.y<=0){walkCharacter.position.y=0;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false}
+  if(walkCharacter.position.y<=0){walkCharacter.position.y=0;walkCharacter.userData.walkVerticalVelocity=0;walkCharacter.userData.walkJumping=false;walkCharacter.userData.walkLandingTimer=.22}
  }else walkCharacter.position.y=THREE.MathUtils.damp(walkCharacter.position.y,0,12,dt);
+ walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round((moving?walkSpeed:0)*3.6));if(hudGear)hudGear.textContent=running?'RUN':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
  let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
