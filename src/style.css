@@ -55,3 +55,11 @@ button,canvas{
 
 .explore-place.discovered{border-color:#4fd39a88;background:#16463277}
 .explore-place.discovered small{color:#83f0b7}
+
+
+#interior-enter,#interior-exit{position:absolute;z-index:9;left:50%;bottom:calc(env(safe-area-inset-bottom) + 112px);transform:translateX(-50%);padding:13px 18px;border:1px solid #a8f4ff;border-radius:12px;background:#07334aee;color:#fff;font:1000 11px system-ui;letter-spacing:1px;box-shadow:0 5px 20px #0009;max-width:90vw}
+#interior-enter[hidden],#interior-exit[hidden]{display:none}
+#walk-controls{display:none;position:absolute;z-index:9;left:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);flex-direction:column;align-items:center;gap:7px}
+#walk-controls.active{display:flex}
+#walk-controls button{width:48px;height:45px;border:1px solid #ffffff88;border-radius:12px;background:#102536e8;color:white;font-size:19px;font-weight:900;touch-action:none}
+#walk-controls>div{display:flex;gap:7px}
