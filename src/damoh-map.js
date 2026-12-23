@@ -104,6 +104,10 @@ function addPlaceModel(THREE,group,point){
   put(new THREE.CylinderGeometry(.15,.8,4.8,8),roof,0,6.6,0);
   put(new THREE.ConeGeometry(1.15,1.5,8),roof,0,9.7,0);
   put(new THREE.BoxGeometry(1.15,2,.18),dark,0,1.9,-1.98);
+ }else if(point.kind==='parking'){
+  put(new THREE.BoxGeometry(12,.18,9),new THREE.MeshStandardMaterial({color:0x555b5e,roughness:1}),0,.09,0);
+  for(let x=-4.5;x<=4.5;x+=3)put(new THREE.BoxGeometry(.09,.025,7),cream,x,.2,0);
+  put(new THREE.BoxGeometry(3.5,1.4,.18),sign,0,.95,-4.3);
  }else if(point.kind==='leisure'){
   put(new THREE.CylinderGeometry(4.8,4.8,.16,16),green,0,.08,0);
   for(const [x,z] of [[-2,-1],[2,1],[-1,2],[2,-2]]){put(new THREE.CylinderGeometry(.12,.2,2,6),stone,x,1,z);put(new THREE.SphereGeometry(1.05,8,7),green,x,2.1,z);}
@@ -158,7 +162,7 @@ export async function loadDamohCity(scene,THREE){
   const category=tags.amenity||tags.shop||tags.tourism||tags.historic||tags.railway||tags.leisure||tags.sport||tags.public_transport||tags.natural||tags.emergency||tags.office||tags.craft||(municipalName?'municipal_landmark':null);
   if(tags.name&&category&&placeCount<140){
    const point=way.type==='node'?{lat:way.lat,lon:way.lon}:(way.center||(way.geometry?.length?way.geometry[Math.floor(way.geometry.length/2)]:null));
-   const key=String(tags.name).toLowerCase()+'|'+category;
+   const key=String(tags.name).toLowerCase();
    if(point&&!seenPlaces.has(key)){
     seenPlaces.add(key);const p=project(point.lat,point.lon);
     const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'||tags.public_transport?'transport':tags.shop||tags.amenity==='marketplace'?'shop':tags.tourism||tags.historic||tags.amenity==='place_of_worship'||municipalName?'landmark':tags.leisure?'leisure':'place';
