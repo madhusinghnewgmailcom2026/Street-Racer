@@ -91,6 +91,9 @@ function makeFallbackRoadNetwork(){
  const endpointMap=new Map();
  routes.forEach((route,routeIndex)=>{for(const endpoint of ['start','end']){const p=route[endpoint==='start'?0:route.length-1],key=p.x.toFixed(1)+','+p.z.toFixed(1);if(!endpointMap.has(key))endpointMap.set(key,[]);endpointMap.get(key).push({routeIndex,endpoint})}});
  damohMapState.roadConnections=routes.map((route,routeIndex)=>{const out={start:[],end:[]};for(const endpoint of ['start','end']){const p=route[endpoint==='start'?0:route.length-1],key=p.x.toFixed(1)+','+p.z.toFixed(1);out[endpoint]=(endpointMap.get(key)||[]).filter(link=>link.routeIndex!==routeIndex)}return out});
+ // The offline grid has one signal-controlled central junction; connect its
+ // four visual signal heads to the same phase clock used by traffic AI.
+ if(typeof signalBulbs!=='undefined'&&!damohMapState.trafficSignals.some(light=>light.fallbackCentral))damohMapState.trafficSignals.push({x:0,z:0,lamps:signalBulbs.map(b=>b.mesh),phaseOffset:0,fallbackCentral:true});
  return routes;
 }
 let activeDestination=null;
