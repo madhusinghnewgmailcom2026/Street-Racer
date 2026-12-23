@@ -24,7 +24,7 @@ export function buildFallbackTown(scene,THREE){
  }
  // Low-rise mixed residential and market blocks around the starting area.
  let buildingNo=0;
- for(let bx=-2;bx<=2;bx++)for(let bz=-2;bz<=2;bz++){
+ for(let bx=-2;bx<=1;bx++)for(let bz=-2;bz<=1;bz++){
   const cx=bx*step+step/2,cz=bz*step+step/2;
   for(let row=0;row<2;row++)for(let col=0;col<3;col++){
    const x=cx+(col-1)*13.2,z=cz+(row===0?-18:18);
