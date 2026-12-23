@@ -460,6 +460,7 @@ const drivableBikes=busStand.bikes||[];
 const heroVehicle=makeHyundaiCreta();heroVehicle.position.set(busStand.spawn.x,0,busStand.spawn.z);scene.add(heroVehicle);
 let player=heroVehicle;
 const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walkZ:1.6,nearest:null};
+const interiorCameraPosition=new THREE.Vector3();
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button></div>';document.body.appendChild(walkControls);
@@ -580,8 +581,8 @@ function updateInterior(dt){
  interiorState.walkX=THREE.MathUtils.clamp(interiorState.walkX+(Math.sin(viewYaw)*f+Math.cos(viewYaw)*s)*move,-4.75,4.75);
  interiorState.walkZ=THREE.MathUtils.clamp(interiorState.walkZ+(-Math.cos(viewYaw)*f+Math.sin(viewYaw)*s)*move,-4.75,4.75);
  const base=interiorState.group.position;
- const desiredPosition=new THREE.Vector3(base.x+interiorState.walkX,1.65,base.z+interiorState.walkZ);
- camera.position.lerp(desiredPosition,1-Math.exp(-10*dt));
+ interiorCameraPosition.set(base.x+interiorState.walkX,1.65,base.z+interiorState.walkZ);
+ camera.position.lerp(interiorCameraPosition,1-Math.exp(-10*dt));
  camera.lookAt(base.x+interiorState.walkX+Math.sin(viewYaw)*8,1.55,base.z+interiorState.walkZ-Math.cos(viewYaw)*8);
  renderer.render(scene,camera);requestAnimationFrame(loop);
 }
