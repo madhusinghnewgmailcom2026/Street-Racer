@@ -317,7 +317,7 @@ function makeInterior(point){
   part(new THREE.BoxGeometry(5,.22,3.2),stone,0,.12,-1.8);
   for(const x of [-2.1,2.1]){part(new THREE.CylinderGeometry(.12,.18,2.8,8),trimMat,x,1.5,-1.8);part(new THREE.BoxGeometry(1.2,.16,1.2),roof,x,2.95,-1.8);}
   for(const x of [-4,0,4]){part(new THREE.BoxGeometry(2.2,.18,.62),woodMat,x,.55,3.1);part(new THREE.BoxGeometry(2.25,.7,.12),woodMat,x,.95,3.35);}
-  for(const x of [-4.5,4.5]){part(new THREE.CylinderGeometry(.12,.2,1.5,7),trimMat,x,.75,-4);part(new THREE.SphereGeometry(.85,9,7),green,x,1.75,-4);}
+  for(const x of [-4.5,4.5]){part(new THREE.CylinderGeometry(.12,.2,1.5,7),trimMat,x,.75,-4);part(new THREE.SphereGeometry(.85,9,7),grass,x,1.75,-4);}
  }else if(kind==='medical'){
   part(new THREE.BoxGeometry(4.8,1.05,1.1),woodMat,0,.55,-3.8);part(new THREE.BoxGeometry(1.8,.22,.65),mat(0xf2f2ed),0,1.18,-3.8);
   for(const x of [-3.8,3.8]){part(new THREE.BoxGeometry(1.1,.8,2.1),mat(0x9bb7c0),x,.4,1.4);part(new THREE.BoxGeometry(1.1,.12,2.1),mat(0xe9eceb),x,.86,1.4);}
