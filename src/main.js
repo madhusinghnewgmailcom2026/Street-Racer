@@ -627,6 +627,7 @@ function exitCurrentVehicle(){
 function enterNearbyVehicle(){
  if(!onFoot||!nearbyVehicle)return;
  const v=nearbyVehicle,mesh=v.mesh;
+ const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
  if(v.trafficRef)v.trafficRef.driven=true;
  if(v.busRef){v.busRef.driven=true;scene.attach(mesh);}
  else if(mesh.parent!==scene)scene.attach(mesh);
@@ -642,6 +643,8 @@ function updateStreetWalk(dt){
  walkCharacter.position.z+=(-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len)*move;
  if(forward||side){walkHeading=Math.atan2(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len,-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len);walkCharacter.rotation.y=-walkHeading;}
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
+ let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
+ interiorState.nearest=nearest&&nearestDistance<10?nearest:null;interiorPrompt.hidden=!interiorState.nearest;if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
  vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
  walkHint.textContent=nearbyVehicle?'NEARBY VEHICLE • TAP ENTER':'WALK • FIND A VEHICLE';
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.15,0)),radius=5.8,horizontal=Math.cos(cameraPitch)*radius;
@@ -680,7 +683,7 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
  const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true);el.setPointerCapture(e.pointerId)});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>setKey(k,false));
 }
-addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start();if(e.key.toLowerCase()==='l')setHeadlights(!headlightsOn)});
+addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start();if(e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}if(e.key.toLowerCase()==='l')setHeadlights(!headlightsOn)});
 addEventListener('keyup',e=>setKey(e.key,false));
 const startButton=$('start');
 const menuElement=$('menu');
@@ -761,7 +764,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  player.rotation.y=-heading;
  player.rotation.z=bodyRoll;
  player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(speedFactor,.7)*.007;
- player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]-suspensionMean});
+ (player.userData.wheels||[]).forEach((w,index)=>{w.rotation.x-=speed*dt/.43;if(activeVehicleKind!=='bus')w.position.y=.48+(suspensionCompression[index]||0)-suspensionMean});
  (player.userData.frontWheels||[]).forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,-steeringAngle,10,dt)});
  (player.userData.tailLights||[]).forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});
  const indicatorOn=Math.abs(steeringInput)>.1&&Math.sin(performance.now()*.012)>0;
