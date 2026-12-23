@@ -971,7 +971,7 @@ const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3
 const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);
 function sampleWalkGround(x,z){
  walkGroundOrigin.set(x,4,z);
- walkGroundTargets.length=0;walkGroundTargets.push(ground,roadGroup);
+ if(!walkGroundTargets.length){walkGroundTargets.push(ground,roadGroup);scene.traverse(object=>{if(object.isMesh&&object.userData.walkableGround)walkGroundTargets.push(object);});}
  walkGroundRaycaster.set(walkGroundOrigin,walkGroundDown);walkGroundRaycaster.far=8;
  const hits=walkGroundRaycaster.intersectObjects(walkGroundTargets,true);
  if(hits.length){if(hits[0].face)walkGroundNormal.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld);else walkGroundNormal.set(0,1,0);return Math.max(-.18,hits[0].point.y);}
