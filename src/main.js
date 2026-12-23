@@ -83,7 +83,13 @@ loadDamohCity(scene,THREE).then(result=>{
  buildExplorePanel(damohMapState.points);
  buildEntranceMarkers(damohMapState.points);
  if(typeof spawnDamohTraffic==='function')spawnDamohTraffic();
- mapNotice.textContent='DAMOH CITY • '+result.buildings+' BUILDINGS';
+ if((result.buildings||0)<35||(result.roads||0)<15){
+  const fallback=buildFallbackTown(scene,THREE);
+  mapNotice.textContent='DAMOH • LOCAL CITY MODE';
+  console.warn('OpenStreetMap returned too little city detail; added offline town:',fallback);
+ }else{
+  mapNotice.textContent='DAMOH CITY • '+result.buildings+' BUILDINGS';
+ }
  mapNotice.classList.add('map-ready');
  console.info('Damoh map loaded:',result);
 }).catch(error=>{
