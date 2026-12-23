@@ -68,6 +68,53 @@ function addBuilding(THREE,group,way,index){
  const material=new THREE.MeshStandardMaterial({color:palette[index%palette.length],roughness:.9});
  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
+
+function addPlaceModel(THREE,group,point){
+ const g=new THREE.Group();g.position.set(point.x,0,point.z);
+ const put=(geo,material,x,y,z,ry=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ const stone=new THREE.MeshStandardMaterial({color:0xc5b69a,roughness:.9});
+ const cream=new THREE.MeshStandardMaterial({color:0xe0d4bd,roughness:.88});
+ const roof=new THREE.MeshStandardMaterial({color:0x9a5540,roughness:.85});
+ const dark=new THREE.MeshStandardMaterial({color:0x27323a,roughness:.45});
+ const green=new THREE.MeshStandardMaterial({color:0x426b3c,roughness:1});
+ const sign=new THREE.MeshStandardMaterial({color:0x176b79,roughness:.7});
+ const name=String(point.name||'').toLowerCase();
+ if(point.kind==='landmark'&&(name.includes('ghanta')||name.includes('clock'))){
+  put(new THREE.BoxGeometry(5.4,1.2,5.4),stone,0,.6,0);
+  put(new THREE.BoxGeometry(3.7,10,3.7),cream,0,6.2,0);
+  put(new THREE.BoxGeometry(4.5,.55,4.5),roof,0,11.5,0);
+  put(new THREE.ConeGeometry(2.1,3,4),roof,0,13.2,0,Math.PI/4);
+  for(let side=0;side<4;side++){const a=side*Math.PI/2;const face=put(new THREE.CircleGeometry(.72,24),dark,Math.sin(a)*1.88,8.3,Math.cos(a)*1.88,a);face.material=new THREE.MeshStandardMaterial({color:0xf0e8cf,roughness:.6});}
+ }else if(point.kind==='medical'||name.includes('hospital')){
+  put(new THREE.BoxGeometry(10,4.8,7),cream,0,2.4,0);
+  put(new THREE.BoxGeometry(3.6,1.1,.25),sign,0,4.5,-3.62);
+  put(new THREE.BoxGeometry(.55,2.2,.3),new THREE.MeshStandardMaterial({color:0xf5f5f5}),0,4.55,-3.8);
+  put(new THREE.BoxGeometry(2.1,.55,.3),new THREE.MeshStandardMaterial({color:0xf5f5f5}),0,4.55,-3.82);
+ }else if(point.kind==='transport'){
+  put(new THREE.BoxGeometry(12,3.5,7),cream,0,1.75,0);
+  put(new THREE.BoxGeometry(13,.35,8),roof,0,3.65,0);
+  put(new THREE.BoxGeometry(7,1,.22),sign,0,3,-3.58);
+ }else if(point.kind==='fuel'){
+  put(new THREE.BoxGeometry(9,.35,7),cream,0,3.4,0);
+  for(const x of [-3,3])put(new THREE.BoxGeometry(.3,3.2,.3),stone,x,1.6,0);
+  for(const x of [-2.4,0,2.4]){put(new THREE.BoxGeometry(1.1,1.7,1.1),sign,x,.85,-1.3);put(new THREE.BoxGeometry(.7,.12,.12),cream,x,1.45,-1.3);}
+ }else if(point.kind==='landmark'||name.includes('mandir')||name.includes('temple')){
+  put(new THREE.BoxGeometry(6,1,5),stone,0,.5,0);
+  put(new THREE.BoxGeometry(4.5,3.2,3.8),cream,0,2.6,0);
+  put(new THREE.CylinderGeometry(.15,.8,4.8,8),roof,0,6.6,0);
+  put(new THREE.ConeGeometry(1.15,1.5,8),roof,0,9.7,0);
+  put(new THREE.BoxGeometry(1.15,2,.18),dark,0,1.9,-1.98);
+ }else if(point.kind==='leisure'){
+  put(new THREE.CylinderGeometry(4.8,4.8,.16,16),green,0,.08,0);
+  for(const [x,z] of [[-2,-1],[2,1],[-1,2],[2,-2]]){put(new THREE.CylinderGeometry(.12,.2,2,6),stone,x,1,z);put(new THREE.SphereGeometry(1.05,8,7),green,x,2.1,z);}
+ }else if(point.kind==='shop'){
+  put(new THREE.BoxGeometry(5.5,3.2,4),cream,0,1.6,0);
+  put(new THREE.BoxGeometry(5.8,.45,1),roof,0,3.05,-2.15);
+  put(new THREE.BoxGeometry(3.5,1.1,.16),sign,0,2.5,-2.08);
+ }else return;
+ group.add(g);
+}
+
 function addTextLabel(THREE,group,text,x,z,kind='place'){
  if(!text||typeof document==='undefined')return;
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
@@ -116,6 +163,7 @@ export async function loadDamohCity(scene,THREE){
     const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'?'transport':tags.shop?'shop':tags.tourism||tags.historic?'landmark':tags.leisure?'leisure':'place';
     addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');
     points.push({id:String(way.id),name:tags.name,category,kind,x:p.x,z:p.z,lat:point.lat,lon:point.lon});
+    if(kind!=='place')addPlaceModel(THREE,group,{name:tags.name,kind,x:p.x,z:p.z});
     placeCount++;
    }
   }
