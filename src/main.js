@@ -993,11 +993,15 @@ function updateStreetWalk(dt){
  const moving=inputMagnitude>.035;
  // Camera yaw is world-space and independent of character facing, exactly as in a third-person shooter.
  const walkViewYaw=walkCameraYaw;
- const desiredX=moving?(Math.sin(walkViewYaw)*normalizedForward+Math.cos(walkViewYaw)*normalizedSide)*walkSpeed*inputMagnitude:0;
- const desiredZ=moving?(-Math.cos(walkViewYaw)*normalizedForward+Math.sin(walkViewYaw)*normalizedSide)*walkSpeed*inputMagnitude:0;
+ // Preserve analog stick magnitude once (the previous double multiplication
+ // made small thumb movements disproportionately weak). Diagonals are normalized.
+ const desiredX=moving?(Math.sin(walkViewYaw)*normalizedForward+Math.cos(walkViewYaw)*normalizedSide)*walkSpeed:0;
+ const desiredZ=moving?(-Math.cos(walkViewYaw)*normalizedForward+Math.sin(walkViewYaw)*normalizedSide)*walkSpeed:0;
+ const airborne=walkCharacter.userData.walkJumping;
+ const airControl=airborne?.34:1;
  const response=moving?(sprinting?11.5:running?9.5:10.5):14.5;
- velocity.x=THREE.MathUtils.damp(velocity.x,desiredX,response,dt);
- velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ,response,dt);
+ velocity.x=THREE.MathUtils.damp(velocity.x,desiredX*airControl,airborne?2.8:response,dt);
+ velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ*airControl,airborne?2.8:response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
  // Fixed-size movement substeps prevent fast sprinting from tunnelling through
  // narrow building footprints while retaining axis-separated wall sliding.
