@@ -189,3 +189,16 @@ body.on-foot #camera-look-zone{left:42%;top:14%;bottom:0}
  #camera-look-zone{left:42%;top:18%}
  body.on-foot #camera-look-zone{left:40%;top:8%}
 }
+
+
+/* Handbrake is a separate held control; it remains independently touchable
+   while the other thumb steers or operates the accelerator/brake. */
+#handbrake{
+ height:48px!important;min-width:62px!important;padding:0 8px;
+ border-radius:12px!important;font-size:9px!important;letter-spacing:.3px;
+ background:#75451eea!important;border-color:#f3bd70!important;
+}
+#handbrake.is-held{background:#bd5429!important;box-shadow:0 0 0 2px #ffd08a66,0 0 16px #ff8b3d88}
+#walk-controls #walk-run[data-mode="sprint"]{border-color:#9bffc9;background:linear-gradient(110deg,#138b57,#075b43)}
+#walk-controls #walk-run[data-mode="run"]{border-color:#ffcf7c;background:linear-gradient(110deg,#9a5b16,#5d3514)}
+#walk-controls #walk-run[data-mode="walk"]{border-color:#d8f5ff99;background:linear-gradient(145deg,#19384e,#071b2b)}
