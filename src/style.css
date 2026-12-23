@@ -51,3 +51,7 @@ button,canvas{
 #explore-search{width:100%;margin:0 0 8px;padding:10px 11px;border:1px solid #ffffff35;border-radius:9px;outline:none;background:#ffffff12;color:#fff;font:12px system-ui}
 #explore-search::placeholder{color:#a5bac8}
 .explore-place[hidden]{display:none}
+
+
+.explore-place.discovered{border-color:#4fd39a88;background:#16463277}
+.explore-place.discovered small{color:#83f0b7}
