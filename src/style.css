@@ -87,3 +87,10 @@ button,canvas{
  .panel p{font-size:12px;margin:7px 0}
  .legend{margin:12px 0}
 }
+
+/* Pre-drive loading gate: do not expose START until the city and shaders are ready. */
+.loading-track{height:7px;width:100%;overflow:hidden;border-radius:20px;background:#ffffff20;margin:14px 0 6px}
+#loading-fill{height:100%;width:4%;border-radius:20px;background:linear-gradient(90deg,#39e2f5,#328cff);transition:width .25s ease}
+.loading-meta{display:flex;justify-content:space-between;gap:12px;color:#b7d2e2;font:900 9px system-ui;letter-spacing:.8px}
+#loading-status{min-height:16px;color:#d8edf7;font:11px system-ui}
+#start:disabled{opacity:.48;filter:saturate(.55);cursor:wait}
