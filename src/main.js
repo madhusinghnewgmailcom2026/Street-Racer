@@ -461,6 +461,11 @@ function start(e){
  if(e){e.preventDefault();e.stopPropagation()}
  if(started)return;
  started=true;
+ // Enter immersive landscape mode from the player's Start tap (supported Android browsers).
+ try{
+  const enterFullscreen=document.documentElement.requestFullscreen?document.documentElement.requestFullscreen():Promise.resolve();
+  Promise.resolve(enterFullscreen).then(()=>{if(screen.orientation?.lock)return screen.orientation.lock('landscape')}).catch(error=>console.info('Landscape lock unavailable in this browser:',error));
+ }catch(error){console.info('Fullscreen landscape unavailable:',error)}
  if(typeof pauseButton!=='undefined')pauseButton.textContent='PAUSE';
  window.__streetRacerPendingStart=false;
  const menu=$('menu');
