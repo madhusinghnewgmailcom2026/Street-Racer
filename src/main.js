@@ -683,6 +683,7 @@ const parkedVehicles=[];
 let walkCharacter=null,walkHeading=0;
 const walkCameraRaycaster=new THREE.Raycaster(),walkCameraDirection=new THREE.Vector3();
 const vehicleCameraRaycaster=new THREE.Raycaster(),vehicleCameraDirection=new THREE.Vector3();
+const vehicleCollisionWorldPosition=new THREE.Vector3();
 let walkCameraRaycastFrame=0,walkCameraSafeDistance=Infinity;
 let vehicleCameraRaycastFrame=0,vehicleCameraSafeDistance=Infinity;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
@@ -872,6 +873,33 @@ function enterNearbyVehicle(){
  onFoot=false;vehicleState='DRIVING';setWalkSpeedMode(0);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();vehicleTransition=false;
+}
+function resolveStaticVehicleCollision(){
+ const playerRadius=activeVehicleKind==='bus'?3.0:activeVehicleKind==='bike'?.9:activeVehicleKind==='auto'?1.15:1.48;
+ let collided=false;
+ const test=(mesh,kind)=>{
+  if(!mesh||mesh===player||!mesh.visible)return;
+  mesh.getWorldPosition(vehicleCollisionWorldPosition);
+  const px=vehicleCollisionWorldPosition.x,pz=vehicleCollisionWorldPosition.z;
+  const otherRadius=kind==='bus'?3.15:kind==='bike'?.82:kind==='auto'?1.12:1.48;
+  const minDistance=playerRadius+otherRadius,dx=player.position.x-px,dz=player.position.z-pz,d=Math.hypot(dx,dz);
+  if(d>=minDistance)return;
+  const fallbackX=Math.cos(mesh.rotation.y||0),fallbackZ=Math.sin(mesh.rotation.y||0);
+  const nx=d>.001?dx/d:fallbackX,nz=d>.001?dz/d:fallbackZ;
+  player.position.x=px+nx*minDistance;player.position.z=pz+nz*minDistance;
+  const impact=Math.abs(speed);
+  if(impact>1.2){
+   speed*=impact>14?-.2:.55;
+   lateralVelocity+=Math.sign(nx*Math.cos(heading)+nz*Math.sin(heading)||1)*Math.min(2.4,impact*.13);
+   yawRate+=Math.sign(nx*Math.cos(heading)+nz*Math.sin(heading)||1)*Math.min(.16,impact*.009);
+   collisions++;collided=true;
+  }else speed=0;
+ };
+ for(const v of drivableBuses)if(!v.driven)test(v.mesh,'bus');
+ for(const v of drivableAutos)if(!v.driven)test(v.mesh,'auto');
+ for(const v of drivableBikes)if(!v.driven)test(v.mesh,'bike');
+ for(const v of parkedVehicles)test(v.mesh,v.kind);
+ if(collided){$('toast').textContent='VEHICLE IMPACT';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');}
 }
 function resolveWalkCollision(x,z,ignoreVehicle=null){
  const radius=.48;
@@ -1199,6 +1227,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  player.position.x+=(Math.sin(heading)*speed+Math.cos(heading)*lateralVelocity)*dt;
  player.position.z+=(-Math.cos(heading)*speed+Math.sin(heading)*lateralVelocity)*dt;
  resolveBuildingCollision();
+ resolveStaticVehicleCollision();
  distance+=Math.abs(speed)*dt;
  // The player is free to explore the imported Damoh street network without an artificial grid lock.
  // Traffic obeys the central junction's alternating signal.
