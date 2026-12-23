@@ -24,6 +24,7 @@ addEventListener('error',event=>showStartupError(event.error||event.message||'Un
 addEventListener('unhandledrejection',event=>showStartupError(event.reason||'An unexpected loading error occurred'));
 const canvas=$('game');
 let cameraYaw=0,walkCameraYaw=0,cameraPitch=.48,lookPointer=null,lastLookX=0,lastLookY=0,lastTapAt=0;
+const cameraLookSettings={humanYaw:.0052,vehicleYaw:.0055,humanPitch:.0032,vehiclePitch:.0035};
 const lookHint=document.createElement('div');
 lookHint.id='camera-look-hint';
 lookHint.textContent='RIGHT SIDE • DRAG TO LOOK';
@@ -51,9 +52,9 @@ cameraLookZone.addEventListener('pointermove',event=>{
  lastLookX=event.clientX;lastLookY=event.clientY;
  // Drag right looks right; drag upward looks upward. Yaw is continuous,
  // so repeated swipes can orbit through multiple full 360-degree turns.
- if(onFoot)walkCameraYaw+=dx*.0072;else cameraYaw+=dx*.0075;
+ if(onFoot)walkCameraYaw+=dx*cameraLookSettings.humanYaw;else cameraYaw+=dx*cameraLookSettings.vehicleYaw;
  // Orbit pitch is camera elevation: dragging upward lowers the camera to look up.
- cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?.0035:.0038),onFoot?-.15:.06,1.12);
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*(onFoot?cameraLookSettings.humanPitch:cameraLookSettings.vehiclePitch),onFoot?-.15:.06,1.12);
  lookHint.textContent='360° FREE LOOK';
 });
 const stopCameraLook=event=>{if(lookPointer===event.pointerId)lookPointer=null};
