@@ -371,11 +371,23 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  bodyRoll=THREE.MathUtils.damp(bodyRoll,rollTarget,4.8,dt);
  bodyPitch=THREE.MathUtils.damp(bodyPitch,pitchTarget,4.6,dt);
  suspensionPhase+=dt*(5+Math.abs(speed)*.22);
+ // Four independent damped suspension corners react to subtle road-height changes.
+ let suspensionMean=0;
+ for(let i=0;i<4;i++){
+  const localX=i<2?-1.04:1.04,localZ=i%2===0?-1.4:1.4;
+  const wx=player.position.x+Math.cos(heading)*localX-Math.sin(heading)*localZ;
+  const wz=player.position.z+Math.sin(heading)*localX+Math.cos(heading)*localZ;
+  const roadInput=(Math.sin(wx*.31+wz*.17)+Math.sin(wz*.27-wx*.13))*.012;
+  const springAccel=(roadInput-suspensionCompression[i])*34-suspensionVelocity[i]*8.5;
+  suspensionVelocity[i]+=springAccel*dt;
+  suspensionCompression[i]=THREE.MathUtils.clamp(suspensionCompression[i]+suspensionVelocity[i]*dt,-.035,.045);
+  suspensionMean+=suspensionCompression[i]*.25;
+ }
+ player.position.y=THREE.MathUtils.damp(player.position.y,suspensionMean,7,dt);
  player.rotation.y=-heading;
  player.rotation.z=bodyRoll;
  player.rotation.x=bodyPitch+Math.sin(suspensionPhase)*Math.min(speedFactor,.7)*.007;
- player.position.y=THREE.MathUtils.damp(player.position.y,Math.abs(speed)>2?Math.abs(Math.sin(suspensionPhase*1.7))*.028*speedFactor:0,8,dt);
- player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]});
+ player.userData.wheels.forEach((w,index)=>{w.rotation.x-=speed*dt/.43;w.position.y=.48+suspensionCompression[index]-suspensionMean});
  player.userData.frontWheels.forEach(w=>{w.rotation.y=THREE.MathUtils.damp(w.rotation.y,-steeringAngle,10,dt)});
  player.userData.tailLights.forEach(l=>{const m=l.material;m.emissive.setHex(braking?0xff1717:0x240000);m.emissiveIntensity=braking?1.8:.25});
  const indicatorOn=Math.abs(steeringInput)>.1&&Math.sin(performance.now()*.012)>0;
