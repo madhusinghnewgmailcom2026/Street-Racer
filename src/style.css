@@ -42,3 +42,12 @@ button,canvas{
 .explore-place-name{font:700 12px system-ui}
 .explore-place small{color:#a8c2d2;font:8px system-ui;letter-spacing:.8px}
 #destination-status{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 150px);left:14px;max-width:calc(100vw - 110px);padding:7px 9px;border:1px solid #ffffff55;border-radius:8px;background:#101c28d9;color:#d7f7ff;font:900 9px system-ui;letter-spacing:.5px;text-shadow:0 1px 3px #000;pointer-events:none}
+
+
+#destination-arrow{position:absolute;z-index:4;top:calc(env(safe-area-inset-top) + 195px);left:18px;width:42px;height:42px;display:grid;place-items:center;border:1px solid #78eaffaa;border-radius:50%;background:#08283be8;color:#73edff;font:1000 25px system-ui;text-shadow:0 0 10px #32dfff;box-shadow:0 0 18px #00bde955;opacity:0;pointer-events:none;transform-origin:center;transition:opacity .2s}
+.explore-head>div{display:flex;gap:5px}
+.explore-head button{border:1px solid #ffffff2b}
+#explore-clear{font:900 8px system-ui;letter-spacing:.6px}
+#explore-search{width:100%;margin:0 0 8px;padding:10px 11px;border:1px solid #ffffff35;border-radius:9px;outline:none;background:#ffffff12;color:#fff;font:12px system-ui}
+#explore-search::placeholder{color:#a5bac8}
+.explore-place[hidden]{display:none}
