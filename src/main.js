@@ -488,7 +488,7 @@ function enterInterior(){
 function exitInterior(){
  if(interiorState.group){scene.remove(interiorState.group);interiorState.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
  interiorState.group=null;interiorState.mode=false;interiorState.point=null;interiorState.nearest=null;
- player.visible=!onFoot;walkCharacter.visible=onFoot;interiorExit.hidden=true;walkHint.hidden=!onFoot;if(onFoot)walkControls.classList.add('active');else walkControls.classList.remove('active');
+ player.visible=!onFoot;walkCharacter.visible=onFoot;interiorExit.hidden=true;walkHint.hidden=!onFoot;if(onFoot)walkControls.classList.add('active');else walkControls.classList.remove('active');syncModeUI();
  interiorPrompt.hidden=true;lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='BACK ON DAMOH STREET';
 }
@@ -599,6 +599,18 @@ const parkedVehicles=[];
 let walkCharacter=null,walkHeading=0;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
+function syncModeUI(){
+ const walking=onFoot;
+ document.body.classList.toggle('on-foot',walking);
+ walkControls.classList.toggle('active',walking);
+ walkHint.hidden=!walking||interiorState.mode;
+ vehicleAction.hidden=!started||interiorState.mode||(walking&&!nearbyVehicle);
+ vehicleAction.textContent=walking?(nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE'):'EXIT VEHICLE';
+ cameraModeButton.hidden=walking;
+ lightButton.hidden=walking;
+ timeButton.hidden=walking;
+ recoverButton.hidden=walking;
+}
 function makeWalkingCharacter(){
  const g=new THREE.Group(),fallback=new THREE.Group(),skin=mat(0xb9825d,.12,.82),shirt=mat(0x1b4f76,.08,.78),pants=mat(0x202a35,.05,.9),shoe=mat(0x17191b,.12,.72),hair=mat(0x24201d,.02,.95),trim=mat(0x17364b,.12,.65);
  g.name='Player • animated pedestrian';fallback.name='Procedural fallback';g.add(fallback);
@@ -727,7 +739,7 @@ function enterNearbyVehicle(){
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
  onFoot=false;walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
- if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;
+ if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();
 }
 function resolveWalkCollision(x,z){
  const radius=.48;
@@ -851,7 +863,7 @@ async function start(e){
  try{await cityReadyPromise}catch(error){startLoading=false;showStartupError(error);return}
  if(!graphicsReady){startLoading=false;return}
  startLoading=false;
- started=true;vehicleAction.hidden=false;
+ started=true;vehicleAction.hidden=false;syncModeUI();
  // Enter immersive landscape mode from the player's Start tap (supported Android browsers).
  try{
   const enterFullscreen=document.documentElement.requestFullscreen?document.documentElement.requestFullscreen():Promise.resolve();
