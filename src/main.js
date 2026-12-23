@@ -682,6 +682,8 @@ const parkedVehicles=[];
 let walkCharacter=null,walkHeading=0;
 const walkCameraRaycaster=new THREE.Raycaster(),walkCameraDirection=new THREE.Vector3();
 const vehicleCameraRaycaster=new THREE.Raycaster(),vehicleCameraDirection=new THREE.Vector3();
+let walkCameraRaycastFrame=0,walkCameraSafeDistance=Infinity;
+let vehicleCameraRaycastFrame=0,vehicleCameraSafeDistance=Infinity;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
 function syncModeUI(){
@@ -1022,13 +1024,17 @@ function updateStreetWalk(dt){
  walkCameraDirection.normalize();
  walkCameraRaycaster.set(target,walkCameraDirection);
  walkCameraRaycaster.far=desiredDistance;
- const cameraHits=walkCameraRaycaster.intersectObjects(scene.children,true);
- let safeDistance=desiredDistance;
- for(const hit of cameraHits){
-  let node=hit.object,belongsToAvatar=false;
-  while(node){if(node===walkCharacter){belongsToAvatar=true;break;}node=node.parent;}
-  if(!belongsToAvatar&&hit.distance>.22){safeDistance=Math.max(1.05,hit.distance-.34);break;}
+ // Raycast on alternating frames; camera follow remains full-rate and damped.
+ if((walkCameraRaycastFrame++%2)===0||!Number.isFinite(walkCameraSafeDistance)){
+  const cameraHits=walkCameraRaycaster.intersectObjects(scene.children,true);
+  walkCameraSafeDistance=desiredDistance;
+  for(const hit of cameraHits){
+   let node=hit.object,belongsToAvatar=false;
+   while(node){if(node===walkCharacter){belongsToAvatar=true;break;}node=node.parent;}
+   if(!belongsToAvatar&&hit.distance>.22){walkCameraSafeDistance=Math.max(1.05,hit.distance-.34);break;}
+  }
  }
+ const safeDistance=Math.min(desiredDistance,walkCameraSafeDistance);
  const safePosition=target.clone().addScaledVector(walkCameraDirection,safeDistance);
  camera.up.set(0,1,0);
  camera.position.lerp(safePosition,1-Math.exp(-12*dt));
@@ -1310,13 +1316,18 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   vehicleCameraDirection.normalize();
   vehicleCameraRaycaster.set(orbitTarget,vehicleCameraDirection);
   vehicleCameraRaycaster.far=desiredDistance;
-  const cameraHits=vehicleCameraRaycaster.intersectObjects(scene.children,true);
-  let safeDistance=desiredDistance;
-  for(const hit of cameraHits){
-   let node=hit.object,belongsToVehicle=false;
-   while(node){if(node===player){belongsToVehicle=true;break;}node=node.parent;}
-   if(!belongsToVehicle&&hit.distance>.35){safeDistance=Math.max(1.15,hit.distance-.42);break;}
+  // Scene-wide camera occlusion is the most expensive camera operation. Run it
+  // at 30 Hz and interpolate the camera every frame for stable mobile motion.
+  if((vehicleCameraRaycastFrame++%2)===0||!Number.isFinite(vehicleCameraSafeDistance)){
+   const cameraHits=vehicleCameraRaycaster.intersectObjects(scene.children,true);
+   vehicleCameraSafeDistance=desiredDistance;
+   for(const hit of cameraHits){
+    let node=hit.object,belongsToVehicle=false;
+    while(node){if(node===player){belongsToVehicle=true;break;}node=node.parent;}
+    if(!belongsToVehicle&&hit.distance>.35){vehicleCameraSafeDistance=Math.max(1.15,hit.distance-.42);break;}
+   }
   }
+  const safeDistance=Math.min(desiredDistance,vehicleCameraSafeDistance);
   const safePosition=orbitTarget.clone().addScaledVector(vehicleCameraDirection,safeDistance);
   camera.up.set(0,1,0);
   camera.position.lerp(safePosition,1-Math.exp(-6.8*dt));
