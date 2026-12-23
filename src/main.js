@@ -945,8 +945,11 @@ function updateStreetWalk(dt){
  const animationState=ud.walkJumping?(ud.walkVerticalVelocity>0?'jump':'falling'):(ud.walkLandingTimer>0?'landing':movingNow?(sprinting?'sprint':running?'run':'walk'):(turnAmount>.08?'turn':'idle'));
  ud.walkAnimationState=animationState;
  if(mixer){
-  const fallbackMove=running?(actions.sprint||actions.run||actions.walk):(actions.walk||actions.run);
-  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||actions.idle):animationState==='idle'?actions.idle:fallbackMove;
+  const walkAction=actions.walk||actions.run||actions.sprint;
+  const runAction=actions.run||actions.walk||actions.sprint;
+  const sprintAction=actions.sprint||actions.run||actions.walk;
+  const fallbackMove=sprinting?sprintAction:running?runAction:walkAction;
+  const next=animationState==='jump'?(actions.jump||fallbackMove):animationState==='falling'?(actions.falling||actions.jump||fallbackMove):animationState==='landing'?(actions.landing||actions.idle||fallbackMove):animationState==='turn'?(actions.turn||actions.idle):animationState==='sprint'?sprintAction:animationState==='run'?runAction:animationState==='walk'?walkAction:actions.idle;
   if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.16);next.reset().fadeIn(.16).play();ud.walkActiveAction=next;}
   if(!next&&ud.walkActiveAction){ud.walkActiveAction.fadeOut(.2);ud.walkActiveAction=null;}
   mixer.update(dt);
