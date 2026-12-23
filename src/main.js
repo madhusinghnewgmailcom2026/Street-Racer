@@ -666,40 +666,60 @@ function syncModeUI(){
  recoverButton.hidden=walking;
 }
 function makeWalkingCharacter(){
- const g=new THREE.Group(),fallback=new THREE.Group(),skin=mat(0xb9825d,.12,.82),shirt=mat(0x1b4f76,.08,.78),pants=mat(0x202a35,.05,.9),shoe=mat(0x17191b,.12,.72),hair=mat(0x24201d,.02,.95),trim=mat(0x17364b,.12,.65);
- g.name='Player • animated pedestrian';fallback.name='Procedural fallback';g.add(fallback);
- const part=(geo,ma,x,y,z,parent)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||fallback).add(m);return m};
- const pelvis=new THREE.Group();pelvis.position.y=.91;fallback.add(pelvis);
- part(new THREE.CapsuleGeometry(.205,.23,4,10),pants,0,0,0,pelvis);
- const torso=new THREE.Group();torso.position.set(0,.12,0);pelvis.add(torso);
- part(new THREE.CapsuleGeometry(.285,.55,5,12),shirt,0,.34,0,torso);
- part(new THREE.BoxGeometry(.38,.11,.25),trim,0,.17,.015,torso);
- const neck=part(new THREE.CylinderGeometry(.075,.09,.15,10),skin,0,.72,0,torso);
- const headRig=new THREE.Group();headRig.position.set(0,.82,-.015);torso.add(headRig);
- part(new THREE.SphereGeometry(.205,16,14),skin,0,.08,0,headRig);
- part(new THREE.SphereGeometry(.211,16,10,0,Math.PI*2,0,Math.PI*.55),hair,0,.16,.012,headRig);
- part(new THREE.BoxGeometry(.25,.055,.13),hair,0,.245,-.005,headRig);
- for(const x of [-.075,.075])part(new THREE.SphereGeometry(.018,8,6),mat(0x171717),x,.105,-.188,headRig);
+ const g=new THREE.Group(),fallback=new THREE.Group();
+ const skin=mat(0xb87955,.08,.76),skinLight=mat(0xc98d68,.04,.72),shirt=mat(0x263f59,.12,.82),shirtLight=mat(0x385a78,.1,.78),pants=mat(0x202a36,.06,.9),pantsLight=mat(0x303c49,.08,.86),shoe=mat(0x171b20,.18,.72),sole=mat(0xb8b8b2,.08,.82),hair=mat(0x211b18,.02,.96),hairLight=mat(0x352a25,.02,.9),eye=mat(0x171311,.02,.45),white=mat(0xf1e8dc,.02,.55),belt=mat(0x171a20,.2,.6),metal=mat(0x9da8ad,.65,.35);
+ g.name='Player • human pedestrian';fallback.name='Detailed procedural human fallback';g.add(fallback);
+ const part=(geo,ma,x,y,z,parent=fallback)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
+ const ell=(ma,x,y,z,sx,sy,sz,parent=fallback)=>{const m=part(new THREE.SphereGeometry(1,18,14),ma,x,y,z,parent);m.scale.set(sx,sy,sz);return m};
+ const pelvis=new THREE.Group();pelvis.position.y=.94;fallback.add(pelvis);
+ part(new THREE.CapsuleGeometry(.205,.19,5,12),pants,0,-.015,0,pelvis);
+ part(new THREE.CylinderGeometry(.207,.207,.055,20),belt,0,.095,0,pelvis);
+ part(new THREE.BoxGeometry(.075,.045,.018),metal,0,.095,-.211,pelvis);
+ const torso=new THREE.Group();torso.position.set(0,.11,0);pelvis.add(torso);
+ const chest=part(new THREE.CapsuleGeometry(.255,.47,7,16),shirt,0,.355,0,torso);chest.scale.set(1.02,1,.82);
+ ell(shirtLight,0,.55,-.012,.235,.24,.205,torso);
+ part(new THREE.CylinderGeometry(.092,.105,.12,14),shirtLight,0,.665,0,torso);
+ part(new THREE.BoxGeometry(.035,.39,.012),shirtLight,0,.36,-.211,torso);
+ for(const y of [.24,.38,.52])ell(metal,0,y,-.222,.012,.012,.008,torso);
+ part(new THREE.BoxGeometry(.09,.07,.014),shirtLight,-.135,.53,-.203,torso);
+ part(new THREE.CylinderGeometry(.075,.088,.15,14),skin,0,.72,0,torso);
+ const headRig=new THREE.Group();headRig.position.set(0,.82,-.012);torso.add(headRig);
+ ell(skin,0,.055,0,.174,.222,.157,headRig);ell(skinLight,0,-.035,-.012,.151,.115,.15,headRig);
+ for(const side of [-1,1]){
+  ell(skinLight,side*.176,.055,0,.037,.065,.045,headRig);ell(skin,side*.178,.055,-.006,.021,.043,.027,headRig);
+  ell(white,side*.066,.095,-.143,.032,.023,.014,headRig);ell(eye,side*.066,.095,-.156,.012,.017,.008,headRig);
+  const brow=part(new THREE.CapsuleGeometry(.012,.055,3,7),hair,side*.066,.139,-.145,headRig);brow.rotation.z=side*.12;
+ }
+ ell(skinLight,0,.045,-.166,.026,.043,.034,headRig);ell(skin,0,.018,-.187,.018,.022,.018,headRig);
+ part(new THREE.CapsuleGeometry(.009,.045,3,6),mat(0x70433a,.04,.8),0,-.045,-.151,headRig);
+ ell(hair,0,.176,.008,.181,.112,.164,headRig);ell(hairLight,0,.207,-.045,.15,.055,.112,headRig);
+ for(const side of [-1,1])ell(hair,side*.153,.11,.025,.035,.105,.105,headRig);
+ ell(hair,0,.055,.125,.145,.13,.045,headRig);
  const legs=[],arms=[];
  for(const side of [-1,1]){
-  const hip=new THREE.Group();hip.position.set(side*.125,-.04,0);pelvis.add(hip);
-  part(new THREE.CapsuleGeometry(.095,.39,4,9),pants,0,-.245,0,hip);
-  const knee=new THREE.Group();knee.position.set(0,-.47,0);hip.add(knee);
-  part(new THREE.CapsuleGeometry(.078,.34,4,9),pants,0,-.19,0,knee);
-  const foot=new THREE.Group();foot.position.set(0,-.39,-.045);knee.add(foot);
-  part(new THREE.BoxGeometry(.17,.105,.32),shoe,0,-.015,-.065,foot);
+  const hip=new THREE.Group();hip.position.set(side*.125,-.11,0);pelvis.add(hip);
+  part(new THREE.CapsuleGeometry(.105,.34,6,12),pants,0,-.225,0,hip);
+  ell(pantsLight,side*.014,-.18,-.092,.068,.16,.018,hip);
+  const knee=new THREE.Group();knee.position.set(0,-.445,0);hip.add(knee);ell(pantsLight,0,.005,-.004,.085,.085,.087,knee);
+  part(new THREE.CapsuleGeometry(.078,.34,6,12),pants,0,-.19,0,knee);
+  const foot=new THREE.Group();foot.position.set(0,-.39,-.025);knee.add(foot);
+  part(new THREE.BoxGeometry(.174,.045,.34),sole,0,-.055,-.09,foot);
+  part(new THREE.BoxGeometry(.17,.105,.29),shoe,0,-.006,-.09,foot);
+  part(new THREE.BoxGeometry(.12,.012,.15),metal,0,.05,-.12,foot);
   legs.push({hip,knee,foot});
-  const shoulder=new THREE.Group();shoulder.position.set(side*.31,.59,0);torso.add(shoulder);
-  part(new THREE.SphereGeometry(.105,10,8),shirt,0,0,0,shoulder);
-  part(new THREE.CapsuleGeometry(.073,.32,4,9),shirt,0,-.22,0,shoulder);
-  const elbow=new THREE.Group();elbow.position.set(0,-.43,0);shoulder.add(elbow);
-  part(new THREE.CapsuleGeometry(.062,.29,4,9),skin,0,-.17,0,elbow);
-  part(new THREE.SphereGeometry(.07,9,8),skin,0,-.36,-.01,elbow);
-  arms.push({shoulder,elbow});
+  const shoulder=new THREE.Group();shoulder.position.set(side*.285,.58,0);torso.add(shoulder);
+  ell(shirtLight,0,-.005,0,.112,.115,.115,shoulder);
+  part(new THREE.CapsuleGeometry(.078,.29,6,12),shirt,0,-.205,0,shoulder);
+  const elbow=new THREE.Group();elbow.position.set(0,-.39,0);shoulder.add(elbow);ell(skin,0,0,0,.071,.073,.072,elbow);
+  part(new THREE.CapsuleGeometry(.061,.27,6,12),skin,0,-.16,0,elbow);
+  const hand=new THREE.Group();hand.position.set(0,-.34,-.012);elbow.add(hand);ell(skinLight,0,-.015,-.008,.067,.083,.045,hand);
+  for(let finger=0;finger<4;finger++){const f=part(new THREE.CapsuleGeometry(.012,.055,3,6),skin,(-.039+finger*.026),-.088,-.014,hand);f.rotation.z=(finger-1.5)*-.055;}
+  const thumb=part(new THREE.CapsuleGeometry(.014,.045,3,6),skin,side*.071,-.035,-.006,hand);thumb.rotation.z=side*.65;
+  arms.push({shoulder,elbow,hand});
  }
+ for(const side of [-1,1]){const seam=part(new THREE.CapsuleGeometry(.008,.22,3,5),shirtLight,side*.19,.48,-.13,torso);seam.rotation.z=side*.2;}
  g.userData.walkRig={pelvis,torso,headRig,legs,arms};g.userData.walkFallback=fallback;g.userData.walkMixer=null;g.userData.walkActions={};g.userData.walkActiveAction=null;
- g.userData.walkVelocity=new THREE.Vector3();
- g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;
+ g.userData.walkVelocity=new THREE.Vector3();g.userData.walkVerticalVelocity=0;g.userData.walkGroundY=0;g.userData.walkJumping=false;
  return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
@@ -834,7 +854,7 @@ function updateStreetWalk(dt){
   (t.mesh.userData.wheels||[]).forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
  }
  const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1),side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
- const running=!!keys.Shift,walkSpeed=running?7.1:3.65,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
+ const running=!!keys.Shift,walkSpeed=running?4.8:2.05,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
  const inputLength=Math.hypot(forward,side),moving=inputLength>.01;
  const walkViewYaw=walkHeading+walkCameraYaw;
  const desiredX=moving?(Math.sin(walkViewYaw)*forward+Math.cos(walkViewYaw)*side)/inputLength*walkSpeed:0;
@@ -855,8 +875,8 @@ function updateStreetWalk(dt){
   walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
   walkCharacter.rotation.y=-walkHeading;
  }
- walkCycle+=dt*(running?13.2:9.2)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
- const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=running?.72:.48;
+ walkCycle+=dt*(running?15.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
+ const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=running?.66:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
  const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
  if(mixer){
@@ -907,7 +927,7 @@ function updateStreetWalk(dt){
  // Close third-person human camera: keep the avatar readable while orbiting
  // independently from the vehicle camera. Raycast shortens the boom near walls.
  const target=walkCharacter.position.clone().add(new THREE.Vector3(0,1.18,0));
- const radius=THREE.MathUtils.lerp(3.35,3.75,THREE.MathUtils.clamp(actualSpeed/7.1,0,1));
+ const radius=THREE.MathUtils.lerp(3.05,3.45,THREE.MathUtils.clamp(actualSpeed/4.8,0,1));
  const horizontal=Math.cos(cameraPitch)*radius;
  const desired=target.clone().add(new THREE.Vector3(-Math.sin(walkViewYaw)*horizontal,Math.sin(cameraPitch)*radius,Math.cos(walkViewYaw)*horizontal));
  walkCameraDirection.copy(desired).sub(target);
