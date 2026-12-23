@@ -649,12 +649,12 @@ function makeWalkingCharacter(){
  return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
-// Load a real skinned humanoid with authored skeletal clips. The procedural
-// character remains as an offline/error fallback, so walking never becomes unavailable.
+// Load a textured, realistic casual human with a skinned 17-bone rig and authored
+// Idle/Walk/Run clips. The procedural character remains as an offline/error fallback.
 (async()=>{
  try{
   const loader=new GLTFLoader();
-  const gltf=await loader.loadAsync('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r180/examples/models/gltf/Soldier.glb');
+  const gltf=await loader.loadAsync('https://models.vinish.dev/people/casual-man.glb');
   if(!walkCharacter||!gltf.scene)return;
   const avatar=new THREE.Group();avatar.name='Rigged humanoid avatar';
   gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.55,o.material.roughness??.7)}}});
@@ -665,7 +665,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   if(!actions.idle&&gltf.animations[0])actions.idle=mixer.clipAction(gltf.animations[0]);
   walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
   const initial=actions.idle||actions.walk||actions.run;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
-  console.info('Rigged pedestrian loaded:',gltf.animations.map(c=>c.name));
+  console.info('Realistic pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Casual Man by vinish.dev (CC BY 4.0)');
  }catch(error){console.warn('Rigged pedestrian unavailable; keeping procedural fallback:',error)}
 })();
 function vehicleCandidates(){
