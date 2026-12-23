@@ -48,7 +48,7 @@ export function buildFallbackTown(scene,THREE){
    }
    add(new THREE.BoxGeometry(.92,1.95,.13),door,x,1,frontZ);
    // Security grilles, balconies and AC units give each frontage more depth.
-   for(let bar=-2;bar<=2;bar++)add(new THREE.BoxGeometry(.035,.92,.055),mat(0x596267,.55,.35),wx+bar*.16,2.25,frontZ+(row===0?.08:-.08));
+   for(let bar=-2;bar<=2;bar++)add(new THREE.BoxGeometry(.035,.92,.055),mat(0x596267,.55,.35),x+bar*.16,2.25,frontZ+(row===0?.08:-.08));
    if(h>5.2){add(new THREE.BoxGeometry(w*.54,.12,.72),trim,x,3.48,frontZ+(row===0?.34:-.34));add(new THREE.BoxGeometry(w*.54,.08,.08),mat(0x697a7b,.45,.35),x,3.72,frontZ+(row===0?.68:-.68));for(let rail=-2;rail<=2;rail++)add(new THREE.BoxGeometry(.045,.42,.06),mat(0x697a7b,.45,.35),x+rail*.35,3.68,frontZ+(row===0?.68:-.68));}
    if(buildingNo%4===0){add(new THREE.BoxGeometry(.72,.52,.34),mat(0x879393,.5,.35),x+w*.31,h*.68,frontZ+(row===0?.25:-.25));}
    if(market){
