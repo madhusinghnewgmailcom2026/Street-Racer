@@ -3,7 +3,8 @@
 export function buildFallbackTown(scene,THREE){
  const root=new THREE.Group();root.name='Damoh procedural offline town';
  const mat=(color,roughness=.9,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
- const roadMat=mat(0x34383d,.98),walkMat=mat(0xaaa69c),curbMat=mat(0xd0c9b8),trim=mat(0xe6dcc9);
+ const makeTexture=(kind)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),im=x.createImageData(256,256);for(let i=0;i<im.data.length;i+=4){const n=((i*13)%31)-15,b=kind==='road'?54:190,v=Math.max(0,Math.min(255,b+n));im.data[i]=v;im.data[i+1]=Math.max(0,v-(kind==='road'?0:5));im.data[i+2]=Math.max(0,v-(kind==='road'?0:12));im.data[i+3]=255}x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t};
+ const roadMat=new THREE.MeshStandardMaterial({color:0xffffff,map:makeTexture('road'),roughness:.98}),walkMat=mat(0xaaa69c),curbMat=mat(0xd0c9b8),trim=mat(0xe6dcc9);
  const glass=mat(0x526c75,.38,.08),door=mat(0x684b36),roof=mat(0x8e8171);
  const wallPalette=[0xd8c9b4,0xc9bda9,0xd9d1c2,0xbfc9c3,0xcdb59c,0xd5c4ae,0xb9b5a8];
  const shopPalette=[0xc8ad8d,0xb98f78,0xc9b99d,0x9eaa9f];
@@ -30,7 +31,7 @@ export function buildFallbackTown(scene,THREE){
    const x=cx+(col-1)*13.2,z=cz+(row===0?-18:18);
    const w=9.4+(col%2)*1.2,d=8.8,h=4.1+((buildingNo*7)%5)*.72;
    const market=Math.abs(bx)<=1&&Math.abs(bz)<=1&&(row===0||col===1);
-   const wall=mat((market?shopPalette:wallPalette)[buildingNo%(market?shopPalette.length:wallPalette.length)]);
+   const wall=new THREE.MeshStandardMaterial({color:(market?shopPalette:wallPalette)[buildingNo%(market?shopPalette.length:wallPalette.length)],map:makeTexture('plaster'),roughness:.94});
    add(new THREE.BoxGeometry(w,h,d),wall,x,h/2,z);
    add(new THREE.BoxGeometry(w+.28,.28,d+.28),roof,x,h+.14,z);
    // Street-facing windows, lintels, door and shopfront glazing.
