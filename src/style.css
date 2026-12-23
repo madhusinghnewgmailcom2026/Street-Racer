@@ -168,3 +168,24 @@ body.on-foot .hud .readouts div:nth-child(2){border-color:#7ee8ff99}
  .nav-map-frame{width:148px;height:148px}
 }
 body.on-foot #navigation-hud .nav-map-frame{border-color:#9dffc8}
+
+
+/* Dedicated right-thumb camera look surface; all interactive HUD/control layers
+   remain above it so camera swipes never block pedals, navigation or actions. */
+#camera-look-zone{
+ position:absolute;z-index:1;left:43%;right:0;top:24%;bottom:0;
+ background:transparent;touch-action:none;pointer-events:auto;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+.controls{z-index:2}
+.controls button,#walk-controls button,#vehicle-action,#camera-mode-toggle,
+#headlight-toggle,#time-mode-toggle,#pause-toggle,#recover-car{
+ touch-action:none;-webkit-user-select:none;user-select:none;
+}
+body.on-foot #camera-look-zone{left:42%;top:14%;bottom:0}
+#walk-controls{z-index:9}
+#vehicle-action{z-index:12}
+@media(orientation:landscape){
+ #camera-look-zone{left:42%;top:18%}
+ body.on-foot #camera-look-zone{left:40%;top:8%}
+}
