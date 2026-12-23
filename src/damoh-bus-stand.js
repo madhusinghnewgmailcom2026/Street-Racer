@@ -13,15 +13,18 @@ export function buildDamohBusStand(scene, THREE) {
  box(concrete,0,.08,53,46,.12,12);
  for(const x of [-22,22]){box(blue,x,2,58,1.2,4,.7);box(white,x,4.1,58,1.3,.2,.8)}
  box(blue,0,5.1,58,48,1,.9);
- // Main terminal building and prominent entrance sign.
- box(cream,0,4,-49,104,8,17);box(roof,0,8.2,-49,108,.55,19);box(blue,0,6.1,-40.25,100,2.1,.3);
+ // Existing old waiting-hall block: aged plaster, patched roof and sealed entrances.
+ const oldWall=mat(0x9b927f),stain=mat(0x625d52),rust=mat(0x754b35),sheet=mat(0x727b7d,.72,.35);
+ box(oldWall,0,4,-49,104,8,17);box(roof,0,8.2,-49,108,.55,19);
+ box(mat(0x77776f),-29,8.53,-49,25,.08,17);box(mat(0x77776f),29,8.53,-49,25,.08,17);
+ for(let i=0;i<17;i++){const x=-48+i*6;box(stain,x,4.3,-40.28,.25,6.7,.08);box(rust,x,1.2,-40.17,.13,2.2,.06)}
+ for(let i=0;i<7;i++){const x=-39+i*13;box(sheet,x,2.15,-40.05,7.4,3.9,.18);box(rust,x,4.15,-39.92,7.5,.12,.12)}
+ // Sheet-metal closure across the unsafe old waiting hall, as reported in 2025.
+ for(let i=0;i<18;i++){const x=-49+i*5.75;box(sheet,x,2.25,-39.6,5.45,4.2,.18);box(rust,x,4.42,-39.47,5.5,.1,.12)}
+ for(const x of [-51,51]){box(steel,x,2.4,-39.45,.24,4.8,.24);box(steel,x,2.4,-39.45,.24,4.8,.24)}
  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=160;const sc=signCanvas.getContext('2d');sc.fillStyle='#124e78';sc.fillRect(0,0,1024,160);sc.strokeStyle='#f4d17a';sc.lineWidth=10;sc.strokeRect(8,8,1008,144);sc.fillStyle='#fff';sc.font='bold 76px Arial';sc.textAlign='center';sc.textBaseline='middle';sc.fillText('DAMOH BUS STAND',512,82);
  const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Mesh(new THREE.PlaneGeometry(28,4.2),new THREE.MeshBasicMaterial({map:signTex}));sign.position.set(0,6.25,-40.05);root.add(sign);
- const counters=['TICKET COUNTER','ENQUIRY','WAITING HALL','TEA & SNACKS','GENERAL STORE','DRINKING WATER','TOILET','BUS OFFICE'];
- for(let i=0;i<8;i++){const x=-43+i*12.3;box(glass,x,3.3,-40.4,8.7,3.1,.12);box(steel,x,2,-40.2,2.4,.9,.15);box(blue,x,5.45,-40.15,9,.6,.2);
-  const c=document.createElement('canvas');c.width=320;c.height=72;const q=c.getContext('2d');q.fillStyle='#174d70';q.fillRect(0,0,320,72);q.fillStyle='#fff';q.font='bold 30px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(counters[i],160,38);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(8.4,1.1),new THREE.MeshBasicMaterial({map:t}));p.position.set(x,5.45,-40);root.add(p);
- }
+ const warningCanvas=document.createElement('canvas');warningCanvas.width=640;warningCanvas.height=130;const wc=warningCanvas.getContext('2d');wc.fillStyle='#b72d24';wc.fillRect(0,0,640,130);wc.fillStyle='#fff';wc.font='bold 46px Arial';wc.textAlign='center';wc.textBaseline='middle';wc.fillText('JARJARIT BHAVAN • PRAVESH NISHEDH',320,67);const warningTex=new THREE.CanvasTexture(warningCanvas);warningTex.colorSpace=THREE.SRGBColorSpace;const warning=new THREE.Mesh(new THREE.PlaneGeometry(18,3.6),new THREE.MeshBasicMaterial({map:warningTex}));warning.position.set(0,3.3,-39.36);root.add(warning);
  // Five covered platforms with bay signage, pillars, benches and safety markings.
  for(let b=0;b<5;b++){const x=-48+b*24;box(roof,x,5.25,-13,22,.45,14);
   for(const dx of [-9.5,9.5])for(const z of [-18,-7])box(steel,x+dx,2.65,z,.3,5.2,.3);
@@ -58,7 +61,7 @@ export function buildDamohBusStand(scene, THREE) {
   part(new THREE.BoxGeometry(.35,.18,.1),chrome,-.42,1.0,-1.27);part(new THREE.BoxGeometry(.35,.18,.1),chrome,.42,1.0,-1.27);
   return g;
  }
- for(let i=0;i<3;i++){const a=makeAuto([0x168b55,0xe2b52c,0x237aa0][i]);a.position.set(-27+i*27,0,43);a.rotation.y=i===1?Math.PI:0;root.add(a)}
+ for(const [i,x] of [-53,-43,53].entries()){const a=makeAuto([0x168b55,0xe2b52c,0x237aa0][i]);a.position.set(x,0,43);a.rotation.y=i===1?Math.PI:0;root.add(a)}
  // Low-poly waiting passengers standing near bays and shops.
  const skin=mat(0x986c50),shirts=[mat(0x315f8a),mat(0xb84b36),mat(0x47744b),mat(0xd0a64c),mat(0x8a6b9b)],trousers=mat(0x303943);
  for(let i=0;i<18;i++){
@@ -70,18 +73,36 @@ export function buildDamohBusStand(scene, THREE) {
   g.position.set(x,0,z);root.add(g);
  }
  // Distinct regional buses with side windows, windshield, wheel sets and destination boards.
- function makeBus(color,destination){const g=new THREE.Group(),paint=mat(color,.4,.12),win=mat(0x172d38,.2,.2),rubber=mat(0x111416,.98),rim=mat(0xb8c0c3,.3,.7);
+ function makeBus(color,destination){const g=new THREE.Group(),paint=mat(color,.4,.12),win=mat(0x172d38,.2,.2),rubber=mat(0x111416,.98),rim=mat(0xb8c0c3,.3,.7),lamp=mat(0xffe6a3,.25),tail=mat(0xd52b20,.3);
+  const wheels=[];
   const part=(geo,ma,x,y,z)=>{const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
   part(new THREE.BoxGeometry(2.72,2.65,10.4),paint,0,1.75,0);part(new THREE.BoxGeometry(2.75,.35,10.2),dark,0,.48,0);part(new THREE.BoxGeometry(2.5,.2,10),roof,0,3.12,0);
   part(new THREE.BoxGeometry(2.5,1.45,.12),win,0,2,-5.23);part(new THREE.BoxGeometry(2.5,1.3,.12),win,0,2,5.23);
+  part(new THREE.BoxGeometry(2.55,.14,.12),steel,0,1.15,-5.3);part(new THREE.BoxGeometry(2.55,.14,.12),steel,0,1.15,5.3);
   for(const side of [-1,1]){for(let n=0;n<8;n++){const z=-3.8+n*1.08;part(new THREE.BoxGeometry(.1,1.1,.9),win,side*1.37,2.2,z);part(new THREE.BoxGeometry(.08,.08,.94),steel,side*1.43,2.83,z)}
-   for(const z of [-3.25,3.25]){const w=part(new THREE.CylinderGeometry(.58,.58,.24,18),rubber,side*1.38,.65,z);w.rotation.z=Math.PI/2;const h=part(new THREE.CylinderGeometry(.28,.28,.26,16),rim,side*1.38,.65,z);h.rotation.z=Math.PI/2}}
+   // Passenger door, grab rail and side mirrors.
+   part(new THREE.BoxGeometry(.1,2.1,.9),paint,side*1.4,1.45,-4.45);part(new THREE.BoxGeometry(.12,.12,.12),steel,side*1.48,2.5,-4.1);
+   part(new THREE.BoxGeometry(.12,.08,.8),steel,side*1.48,1.1,-4.45);
+   part(new THREE.BoxGeometry(.12,.12,.5),steel,side*1.55,2.55,-5.15);
+   for(const z of [-3.25,3.25]){const w=part(new THREE.CylinderGeometry(.58,.58,.24,18),rubber,side*1.38,.65,z);w.rotation.z=Math.PI/2;const h=part(new THREE.CylinderGeometry(.28,.28,.26,16),rim,side*1.38,.65,z);h.rotation.z=Math.PI/2;wheels.push(w)}}
   part(new THREE.BoxGeometry(1.6,.75,.16),dark,0,1.2,-5.3);
-  const c=document.createElement('canvas');c.width=512;c.height=100;const q=c.getContext('2d');q.fillStyle='#102b3d';q.fillRect(0,0,512,100);q.fillStyle='#ffe27c';q.font='bold 48px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(destination,256,52,490);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const board=new THREE.Mesh(new THREE.PlaneGeometry(2,.42),new THREE.MeshBasicMaterial({map:t}));board.position.set(0,2.65,-5.31);g.add(board);return g;
+  for(const x of [-.92,.92]){part(new THREE.BoxGeometry(.38,.28,.12),lamp,x,1.15,-5.36);part(new THREE.BoxGeometry(.32,.25,.12),tail,x,1.15,5.36)}
+  part(new THREE.BoxGeometry(1.25,.16,.18),steel,0,.62,-5.36);
+  const c=document.createElement('canvas');c.width=512;c.height=100;const q=c.getContext('2d');q.fillStyle='#102b3d';q.fillRect(0,0,512,100);q.fillStyle='#ffe27c';q.font='bold 48px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(destination,256,52,490);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const board=new THREE.Mesh(new THREE.PlaneGeometry(2,.42),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));board.position.set(0,2.65,-5.31);board.rotation.y=Math.PI;g.add(board);g.userData.wheels=wheels;return g;
  }
  const buses=[];const parked=[[-48,-18,0xc62e26,'SAGAR'],[-24,-18,0xe7d9b6,'JABALPUR'],[0,-18,0x1e6b9d,'BHOPAL'],[24,-18,0x28734c,'CHHATARPUR'],[48,-18,0xd1a32e,'KATNI'],[0,27,0xb83b30,'TIKAMGARH']];
  for(const [x,z,c,d] of parked){const b=makeBus(c,d);b.position.set(x,0,z);if(z>0)b.rotation.y=Math.PI;root.add(b);buses.push({mesh:b,moving:false})}
- for(let i=0;i<2;i++){const b=makeBus(i?0x226b8b:0xc43a2d,i?'PANNA':'DAMOH LOCAL');b.position.set(i?-57:57,0,31+i*7);root.add(b);buses.push({mesh:b,moving:true,phase:i*Math.PI})}
- function update(dt){for(const v of buses){if(!v.moving)continue;v.phase+=dt*.12;const a=v.phase;v.mesh.position.x=Math.cos(a)*55;v.mesh.position.z=18+Math.sin(a)*23;v.mesh.rotation.y=Math.atan2(55*Math.sin(a),-23*Math.cos(a))}}
+ const busPath=[[-60,43],[-60,20],[-60,-28],[-42,-34],[42,-34],[60,-28],[60,20],[60,43]];
+ const pathLengths=[];let pathTotal=0;for(let i=0;i<busPath.length-1;i++){const len=Math.hypot(busPath[i+1][0]-busPath[i][0],busPath[i+1][1]-busPath[i][1]);pathLengths.push(len);pathTotal+=len}
+ for(let i=0;i<2;i++){const b=makeBus(i?0x226b8b:0xc43a2d,i?'PANNA':'DAMOH LOCAL');root.add(b);buses.push({mesh:b,moving:true,pathDistance:i?pathTotal:0,direction:i?-1:1,speed:4.2+i*.45})}
+ function update(dt){for(const v of buses){if(!v.moving)continue;
+  v.pathDistance+=v.direction*v.speed*dt;
+  if(v.pathDistance>=pathTotal){v.pathDistance=pathTotal;v.direction=-1}
+  if(v.pathDistance<=0){v.pathDistance=0;v.direction=1}
+  let d=v.pathDistance,index=0;while(index<pathLengths.length-1&&d>pathLengths[index]){d-=pathLengths[index];index++}
+  const a=busPath[index],b=busPath[index+1],t=Math.max(0,Math.min(1,d/pathLengths[index]));const dx=b[0]-a[0],dz=b[1]-a[1];
+  v.mesh.position.set(a[0]+dx*t,0,a[1]+dz*t);v.mesh.rotation.y=Math.atan2(-dx,-dz);
+  for(const wheel of v.mesh.userData.wheels||[])wheel.rotation.x+=v.direction*v.speed*dt/.58;
+ }}
  scene.add(root);return {group:root,spawn:{x:origin.x,z:origin.z+43,heading:0},update,origin};
 }
