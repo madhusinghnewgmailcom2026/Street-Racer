@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { HumanCharacterStateMachine, capsuleForPosture } from '../src/human-character-system.js';
 import { createProceduralHumanoid } from '../src/procedural-humanoid.js';
+import { solveTwoBoneLegIK } from '../src/human-foot-ik.js';
 
 test('posture capsules shrink safely from standing to prone', () => {
   const standing = capsuleForPosture('standing');
@@ -75,4 +76,24 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
     if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
     else if (object.material) object.material.dispose();
   });
+});
+
+
+test('two-bone leg IK solves reachable targets and clamps unreachable terrain targets', () => {
+  const flat = solveTwoBoneLegIK({ hipY: .885, targetY: .16, targetZ: 0, upperLength: .385, lowerLength: .365 });
+  assert.ok(Number.isFinite(flat.hipAngle));
+  assert.ok(Number.isFinite(flat.kneeAngle));
+  assert.ok(flat.reachable, 'near-straight planted leg should be reachable');
+
+  const left = solveTwoBoneLegIK({ hipY: .885, targetY: .20, targetZ: -.12, upperLength: .385, lowerLength: .365, kneeBend: -1 });
+  const right = solveTwoBoneLegIK({ hipY: .885, targetY: .20, targetZ: .12, upperLength: .385, lowerLength: .365, kneeBend: 1 });
+  assert.ok(left.kneeAngle > 0, 'left knee bend should be positive');
+  assert.ok(right.kneeAngle < 0, 'opposite knee bend should mirror the solution');
+
+  const tooFar = solveTwoBoneLegIK({ hipY: .885, targetY: -.4, targetZ: .8, upperLength: .385, lowerLength: .365 });
+  assert.equal(tooFar.reachable, false);
+  assert.ok(tooFar.solvedDistance < .75);
+  for (const value of [flat.hipAngle, flat.kneeAngle, left.hipAngle, left.kneeAngle, right.hipAngle, right.kneeAngle, tooFar.hipAngle, tooFar.kneeAngle]) {
+    assert.ok(Number.isFinite(value), 'IK output must remain finite');
+  }
 });
