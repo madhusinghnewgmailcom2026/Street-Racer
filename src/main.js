@@ -395,8 +395,9 @@ let player=heroVehicle;
 const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walkZ:1.6,nearest:null};
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
-const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<button data-walk="ArrowUp">▲</button><div><button data-walk="ArrowLeft">◀</button><button data-walk="ArrowDown">▼</button><button data-walk="ArrowRight">▶</button></div>';document.body.appendChild(walkControls);
-walkControls.querySelectorAll('button').forEach(button=>{const key=button.dataset.walk;button.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;button.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys[key]=false)});
+const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<button data-walk="ArrowUp">▲</button><div><button data-walk="ArrowLeft">◀</button><button data-walk="ArrowDown">▼</button><button data-walk="ArrowRight">▶</button></div><button id="walk-run" type="button">RUN</button>';document.body.appendChild(walkControls);
+walkControls.querySelectorAll('[data-walk]').forEach(button=>{const key=button.dataset.walk;button.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;button.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>keys[key]=false)});
+const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.addEventListener('pointerdown',e=>{e.preventDefault();keys.Shift=true;walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,()=>keys.Shift=false);
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
  const pillarMat=mat(0xd8d0bd,.05,.8),signMat=mat(0x176b79,.1,.55),glowMat=new THREE.MeshBasicMaterial({color:0x62edff});
@@ -589,12 +590,15 @@ let walkCharacter=null,walkHeading=0;
 const vehicleAction=document.createElement('button');vehicleAction.id='vehicle-action';vehicleAction.type='button';vehicleAction.textContent='EXIT VEHICLE';vehicleAction.hidden=true;document.body.appendChild(vehicleAction);
 const walkHint=document.createElement('div');walkHint.id='walk-hint';walkHint.textContent='WALK • FIND A VEHICLE';walkHint.hidden=true;document.body.appendChild(walkHint);
 function makeWalkingCharacter(){
- const g=new THREE.Group(),skin=mat(0xb9825d,.92),shirt=mat(0x1b4f76,.78),pants=mat(0x202a35,.9),shoe=mat(0x17191b,.9),hair=mat(0x24201d,.95);
- const part=(geo,ma,x,y,z)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+ const g=new THREE.Group(),skin=mat(0xb9825d,.92),shirt=mat(0x1b4f76,.78),pants=mat(0x202a35,.9),shoe=mat(0x17191b,.9),hair=mat(0x24201d,.95),limbs={legs:[],arms:[]};
+ const part=(geo,ma,x,y,z,parent=g)=>{const m=new THREE.Mesh(geo,ma);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m};
  part(new THREE.CapsuleGeometry(.28,.62,4,8),shirt,0,1.12,0);
  part(new THREE.SphereGeometry(.22,12,10),skin,0,1.72,-.02);part(new THREE.SphereGeometry(.225,12,8),hair,0,1.83,.015);
- for(const x of [-.13,.13]){part(new THREE.CapsuleGeometry(.085,.58,3,7),pants,x,.48,0);part(new THREE.BoxGeometry(.19,.12,.34),shoe,x,.12,-.08);const arm=part(new THREE.CapsuleGeometry(.075,.52,3,7),skin,x*2,1.12,0);arm.rotation.z=x<0?-.12:.12;}
- return g;
+ for(const x of [-.13,.13]){
+  const leg=new THREE.Group();leg.position.set(x,.77,0);g.add(leg);part(new THREE.CapsuleGeometry(.085,.58,3,7),pants,0,-.27,0,leg);part(new THREE.BoxGeometry(.19,.12,.34),shoe,0,-.62,-.08,leg);limbs.legs.push(leg);
+  const arm=new THREE.Group();arm.position.set(x*2,1.38,0);g.add(arm);part(new THREE.CapsuleGeometry(.075,.52,3,7),skin,0,-.27,0,arm);limbs.arms.push(arm);
+ }
+ g.userData.walkLimbs=limbs;return g;
 }
 walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkCharacter);
 function vehicleCandidates(){
@@ -618,10 +622,11 @@ function exitCurrentVehicle(){
  const mesh=player,kind=activeVehicleKind;
  if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':'Parked Car'});
  const busRef=drivableBuses.find(v=>v.mesh===mesh);if(busRef){scene.attach(mesh);busRef.driven=true;}
- const sideX=Math.cos(heading)*2.35,sideZ=Math.sin(heading)*2.35;
+ const exitOffset=kind==='bus'?6.1:2.35;
+ const sideX=Math.cos(heading)*exitOffset,sideZ=Math.sin(heading)*exitOffset;
  walkCharacter.position.set(mesh.position.x+sideX,0,mesh.position.z+sideZ);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
  onFoot=true;walkControls.classList.add('active');document.body.classList.add('on-foot');vehicleAction.hidden=true;walkHint.hidden=false;walkHint.textContent='WALK • FIND A VEHICLE';
- interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • DRAG TO LOOK';cameraYaw=walkHeading;cameraPitch=.32;
+ interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • DRAG TO LOOK';cameraYaw=walkHeading;cameraPitch=.32;if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
  for(const key of Object.keys(keys))keys[key]=false;
 }
 function enterNearbyVehicle(){
@@ -634,9 +639,25 @@ function enterNearbyVehicle(){
  player=mesh;setVehicleProfile(v.kind);
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
  onFoot=false;walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
- cameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
+ cameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;
 }
+function resolveWalkCollision(x,z){
+ const radius=.48;
+ for(const b of damohMapState.buildingCollision||[]){
+  if(x<b.minX-radius||x>b.maxX+radius||z<b.minZ-radius||z>b.maxZ+radius)continue;
+  let inside=false,best=Infinity,bx=x,bz=z;
+  for(let i=0,j=b.points.length-1;i<b.points.length;j=i++){
+   const a=b.points[i],c=b.points[j];
+   if(((a.z>z)!==(c.z>z))&&(x<(c.x-a.x)*(z-a.z)/(c.z-a.z)+a.x))inside=!inside;
+   const dx=c.x-a.x,dz=c.z-a.z,len2=dx*dx+dz*dz,t=len2?THREE.MathUtils.clamp(((x-a.x)*dx+(z-a.z)*dz)/len2,0,1):0,qx=a.x+dx*t,qz=a.z+dz*t,d=Math.hypot(x-qx,z-qz);
+   if(d<best){best=d;bx=qx;bz=qz;}
+  }
+  if(inside||best<radius){let nx=x-bx,nz=z-bz,n=Math.hypot(nx,nz);if(n<.001){nx=x-(b.minX+b.maxX)/2;nz=z-(b.minZ+b.maxZ)/2;n=Math.hypot(nx,nz)||1;}return {x:bx+nx/n*radius,z:bz+nz/n*radius,blocked:true};}
+ }
+ return {x,z,blocked:false};
+}
+let walkCycle=0;
 function updateStreetWalk(dt){
  // Keep ambient traffic and signals alive while the player is walking.
  updateSignals(dt);
@@ -657,10 +678,15 @@ function updateStreetWalk(dt){
   t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
   (t.mesh.userData.wheels||[]).forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
  }
- const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),len=Math.hypot(forward,side)||1,move=4.1*dt;
- walkCharacter.position.x+=(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len)*move;
- walkCharacter.position.z+=(-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len)*move;
+ const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),len=Math.hypot(forward,side)||1,running=!!keys.Shift,walkSpeed=running?6.4:3.5,move=walkSpeed*dt;
+ const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
+ const nextX=oldX+(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len)*move;
+ const nextZ=oldZ+(-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len)*move;
+ const walkCollision=resolveWalkCollision(nextX,nextZ);walkCharacter.position.x=walkCollision.x;walkCharacter.position.z=walkCollision.z;
  if(forward||side){walkHeading=Math.atan2(Math.sin(cameraYaw)*forward/len+Math.cos(cameraYaw)*side/len,-Math.cos(cameraYaw)*forward/len+Math.sin(cameraYaw)*side/len);walkCharacter.rotation.y=-walkHeading;}
+ const moving=!!(forward||side);walkCycle+=dt*(running?12:8)*(moving?1:0);
+ const limbs=walkCharacter.userData.walkLimbs;if(limbs){limbs.legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(walkCycle+i*Math.PI)*.48:THREE.MathUtils.damp(leg.rotation.x,0,9,dt));limbs.arms.forEach((arm,i)=>arm.rotation.x=moving?-Math.sin(walkCycle+i*Math.PI)*.34:THREE.MathUtils.damp(arm.rotation.x,0,9,dt));walkCharacter.position.y=moving?Math.abs(Math.sin(walkCycle*2))*.035:0;}
+ if(hudSpeed)hudSpeed.textContent=String(Math.round((moving?walkSpeed:0)*3.6));if(hudGear)hudGear.textContent=running?'RUN':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
  let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
  interiorState.nearest=nearest&&nearestDistance<10?nearest:null;interiorPrompt.hidden=!interiorState.nearest;if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
