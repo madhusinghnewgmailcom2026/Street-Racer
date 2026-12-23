@@ -466,6 +466,7 @@ function setNightMode(on){
  hemiLight.intensity=on?.82:2.1;hemiLight.color.setHex(on?0x7895bd:0xd9efff);hemiLight.groundColor.setHex(on?0x242b35:0x59614b);
  sun.intensity=on?.18:2.7;sun.color.setHex(on?0x9bb9e8:0xfff0d6);
  setHeadlights(on);
+ scene.traverse(object=>{if(object.isPointLight&&object.userData.nightStreetLight)object.intensity=on?1.35:0});
  timeButton.textContent=on?'DAY MODE':'NIGHT MODE';
 }
 timeButton.addEventListener('click',()=>setNightMode(!nightMode));
