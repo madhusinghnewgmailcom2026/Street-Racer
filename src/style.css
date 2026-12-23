@@ -215,3 +215,5 @@ body.in-interior #recover-car,
 body.in-interior #vehicle-action{display:none!important}
 body.in-interior #walk-controls.active{display:flex}
 body.in-interior #walk-hint{display:block}
+
+body.in-interior #walk-jump{display:none!important}
