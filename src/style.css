@@ -64,6 +64,9 @@ button,canvas{
 #walk-controls.active{display:flex}
 #walk-controls button{width:48px;height:45px;border:1px solid #ffffff88;border-radius:12px;background:#102536e8;color:white;font-size:19px;font-weight:900;touch-action:none}
 #walk-controls>div{display:flex;gap:7px}
+#walk-controls .walk-action-row{display:flex;gap:7px}
+#walk-controls .walk-action-row button{min-width:66px;height:42px;font-size:12px;letter-spacing:.5px}
+#walk-controls #walk-jump{background:#176b79eF;border-color:#75eaff}
 
 /* Landscape-first racing HUD: preserve wide driving view and spread touch controls. */
 @media (orientation:landscape){
