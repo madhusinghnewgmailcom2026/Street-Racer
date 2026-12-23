@@ -52,10 +52,24 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
     'Ankle_L','Ankle_R','Foot_L','Foot_R'
   ];
   for (const name of required) assert.ok(humanoid.userData.bones[name], 'missing bone '+name);
-  assert.equal(typeof humanoid.userData.updatePose, 'function');
-  humanoid.userData.updatePose('sprint', .016, 1.2, 1, 'standing', 0, .2);
-  humanoid.userData.updatePose('crawl', .016, 2.2, .25, 'prone', 0, 0);
-  humanoid.userData.updatePose('getting-up', .016, 2.4, 0, 'standing', 0, 0);
+
+  const pose = humanoid.userData.updatePose;
+  assert.equal(typeof pose, 'function');
+  const chest = humanoid.userData.bones.Chest;
+  const initialBreath = chest.rotation.x;
+  for (let frame = 0; frame < 90; frame++) pose('idle', 1/60, 0, 0, 'standing', 0, 0);
+  assert.notEqual(chest.rotation.x, initialBreath, 'idle breathing should animate while stationary');
+
+  for (const state of ['walk','jog','run','sprint','jump','falling','landing','landing-recovery','crouch','crouch-walk','prone','crawl','getting-up','turn-left','turn-right','turn-180']) {
+    pose(state, 1/60, 2.2, .85, state === 'prone' || state === 'crawl' ? 'prone' : state === 'crouch' || state === 'crouch-walk' ? 'crouching' : 'standing', 0, .35);
+  }
+  for (const bone of Object.values(humanoid.userData.bones)) {
+    for (const axis of ['x','y','z']) {
+      assert.ok(Number.isFinite(bone.position[axis]), bone.name+' position '+axis+' must stay finite');
+      assert.ok(Number.isFinite(bone.rotation[axis]), bone.name+' rotation '+axis+' must stay finite');
+    }
+  }
+
   humanoid.traverse(object => {
     if (object.geometry) object.geometry.dispose();
     if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
