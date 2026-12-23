@@ -5,14 +5,14 @@ const BBOX='23.825,79.425,23.855,79.465';
 const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 const metersPerLon=111320*Math.cos(CENTER.lat*Math.PI/180);
 function project(lat,lon){return {x:(lon-CENTER.lon)*metersPerLon,z:-(lat-CENTER.lat)*111320}}
-function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,service:3.5})[kind]||5}
+function roadWidth(kind){return ({motorway:15,trunk:13,primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5,living_street:4.5,service:3.5,pedestrian:3.2,footway:1.8,path:1.5,track:2.6,steps:1.5})[kind]||5}
 function roadMaterial(THREE,color){return new THREE.MeshStandardMaterial({color,roughness:.96,metalness:0})}
 async function getOSM(){
- const cacheKey='street-racer-damoh-osm-v5';
+ const cacheKey='street-racer-damoh-osm-v6';
  let cached=null;
  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch{}
  if(cached&&Array.isArray(cached.elements)&&cached.elements.length&&Date.now()-(cached.savedAt||0)<86400000)return cached.elements;
- const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service)$"]('+BBOX+');way["building"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');node["name"]["leisure"]('+BBOX+');node["name"]["sport"]('+BBOX+');node["name"]["public_transport"]('+BBOX+');node["name"]["natural"]('+BBOX+');node["name"]["emergency"]('+BBOX+');node["name"]["office"]('+BBOX+');node["name"]["craft"]('+BBOX+');node["highway"="traffic_signals"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+');way["name"]["leisure"]('+BBOX+');way["name"]["sport"]('+BBOX+');way["name"]["public_transport"]('+BBOX+');way["name"]["natural"]('+BBOX+');way["name"]["emergency"]('+BBOX+');way["name"]["office"]('+BBOX+');way["name"]["craft"]('+BBOX+');node["name"~"(?i)(ghanta ghar|clock tower|nehru park|bela taal|dayal park|joggers park|jata shankar|maharana pratap chowk)"]('+BBOX+');way["name"~"(?i)(ghanta ghar|clock tower|nehru park|bela taal|dayal park|joggers park|jata shankar|maharana pratap chowk)"]('+BBOX+'););out body geom;';
+ const query='[out:json][timeout:40];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|path|track|steps)$"]('+BBOX+');way["building"]('+BBOX+');way["landuse"~"^(residential|commercial|retail|industrial|grass|meadow|forest|cemetery|recreation_ground|allotments)$"]('+BBOX+');way["natural"~"^(water|wood|scrub)$"]('+BBOX+');way["leisure"~"^(park|playground|pitch|garden)$"]('+BBOX+');way["place"~"^(suburb|neighbourhood|quarter)$"]('+BBOX+');node["place"~"^(suburb|neighbourhood|quarter)$"]('+BBOX+');node["name"]["amenity"]('+BBOX+');node["name"]["shop"]('+BBOX+');node["name"]["tourism"]('+BBOX+');node["name"]["historic"]('+BBOX+');node["name"]["railway"]('+BBOX+');node["name"]["leisure"]('+BBOX+');node["name"]["sport"]('+BBOX+');node["name"]["public_transport"]('+BBOX+');node["name"]["natural"]('+BBOX+');node["name"]["emergency"]('+BBOX+');node["name"]["office"]('+BBOX+');node["name"]["craft"]('+BBOX+');node["highway"="traffic_signals"]('+BBOX+');way["name"]["amenity"]('+BBOX+');way["name"]["shop"]('+BBOX+');way["name"]["tourism"]('+BBOX+');way["name"]["historic"]('+BBOX+');way["name"]["railway"]('+BBOX+');way["name"]["leisure"]('+BBOX+');way["name"]["sport"]('+BBOX+');way["name"]["public_transport"]('+BBOX+');way["name"]["natural"]('+BBOX+');way["name"]["emergency"]('+BBOX+');way["name"]["office"]('+BBOX+');way["name"]["craft"]('+BBOX+');node["name"~"(?i)(ghanta ghar|clock tower|nehru park|bela taal|dayal park|joggers park|jata shankar|maharana pratap chowk)"]('+BBOX+');way["name"~"(?i)(ghanta ghar|clock tower|nehru park|bela taal|dayal park|joggers park|jata shankar|maharana pratap chowk)"]('+BBOX+'););out body geom;';
  let last;
  for(const endpoint of endpoints){
   const controller=new AbortController();let timer;
@@ -58,17 +58,56 @@ function addRoad(THREE,group,way,material,markings){
  if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh)}
 }
 function addBuilding(THREE,group,way,index){
- const points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
+ const tags=way.tags||{},points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
  const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
- const levels=Number(way.tags?.['building:levels'])||0;
- const height=Math.max(3,Number(way.tags?.height)||(levels?levels*3.1:5+(index%5)*1.5));
+ const levels=Number(tags['building:levels'])||0;
+ const hut=['hut','shed','cabin','garage','static_caravan','barn'].includes(tags.building);
+ const height=Math.max(2.5,Number(tags.height)||(levels?levels*3.05:(hut?2.7:3.4+(index%4)*1.15)));
+ const palette=[0xc9b99e,0xb8c2c2,0xd5d0c3,0xa99a87,0xc4c8bb,0xd7c4a7,0xb6a18d];
+ const fallback=hut?[0x9b8970,0x8e806c,0xb39b79,0x77766c][index%4]:palette[index%palette.length];
+ let wallColor=fallback;
+ try{if(tags['building:colour'])wallColor=new THREE.Color(tags['building:colour'])}catch{}
+ const material=new THREE.MeshStandardMaterial({color:wallColor,roughness:.92});
  const geometry=new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false});
  geometry.rotateX(Math.PI/2);geometry.translate(0,height,0);
- const palette=[0xc9b99e,0xb8c2c2,0xd5d0c3,0xa99a87,0xc4c8bb];
- const material=new THREE.MeshStandardMaterial({color:palette[index%palette.length],roughness:.9});
  const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+ const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x)),minZ=Math.min(...points.map(p=>p.z)),maxZ=Math.max(...points.map(p=>p.z));
+ const w=maxX-minX,d=maxZ-minZ,cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+ if(w<3||d<3||height<3.2)return;
+ // Small facade details are distributed by the actual footprint bounds; dense low-rise areas remain visually varied.
+ if(index<950){
+  const windowMat=new THREE.MeshStandardMaterial({color:hut?0x343b3b:0x58717a,roughness:.38,metalness:.08});
+  const trimMat=new THREE.MeshStandardMaterial({color:hut?0x625846:0xe6ddca,roughness:.86});
+  const count=Math.min(5,Math.max(1,Math.floor(w/2.7)));
+  for(let i=0;i<count;i++){
+   const x=minX+(i+1)*w/(count+1);
+   for(const z of [minZ-.035,maxZ+.035]){
+    const win=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.08),windowMat);win.position.set(x,Math.min(height-1.1,2.05),z);group.add(win);
+    const lintel=new THREE.Mesh(new THREE.BoxGeometry(.88,.10,.12),trimMat);lintel.position.set(x,Math.min(height-.55,2.55),z);group.add(lintel);
+   }
+  }
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.82,1.9,.10),new THREE.MeshStandardMaterial({color:hut?0x574532:0x72513a,roughness:.85}));
+  door.position.set(cx,.95,maxZ+.06);group.add(door);
+ }
+ // Distinguish flat concrete roofs, tin/thatched small structures and pitched residential roofs.
+ const roofTag=String(tags['roof:shape']||'').toLowerCase(),roofType=String(tags['roof:material']||'').toLowerCase();
+ const roofColor=roofType.includes('metal')||roofType.includes('sheet')?0x777b78:hut?0x88745b:0x9c8c78;
+ const roofMat=new THREE.MeshStandardMaterial({color:roofColor,roughness:.96,metalness:roofType.includes('metal')?.22:.02});
+ if(roofTag==='gabled'||roofTag==='hipped'||roofTag==='pyramidal'){
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,Math.min(2.2,Math.max(w,d)*.28),4),roofMat);roof.position.set(cx,height+.45,cz);roof.rotation.y=Math.PI/4;group.add(roof);
+ }else{
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(Math.max(.8,w-.12),.16,Math.max(.8,d-.12)),roofMat);roof.position.set(cx,height+.08,cz);group.add(roof);
+ }
 }
 
+function addLanduse(THREE,group,way){
+ const tags=way.tags||{},points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
+ const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
+ const kind=tags.landuse||tags.natural||tags.leisure;
+ const colors={residential:0x9b927e,commercial:0xa99a83,retail:0xb09a7d,industrial:0x898b86,grass:0x587b4b,meadow:0x668354,forest:0x355b3a,wood:0x355b3a,cemetery:0x496342,recreation_ground:0x54774a,allotments:0x607c4c,water:0x477f99,park:0x4d7846,garden:0x63834c,playground:0x8c9a58,pitch:0x4c8050,scrub:0x66754a};
+ const material=new THREE.MeshStandardMaterial({color:colors[kind]||0x64744f,roughness:.98,transparent:['water'].includes(kind),opacity:kind==='water'?.9:1});
+ const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);mesh.rotation.x=-Math.PI/2;mesh.position.y=kind==='water'?-.025:-.012;mesh.receiveShadow=true;group.add(mesh);
+}
 function addPlaceModel(THREE,group,point){
  const g=new THREE.Group();g.position.set(point.x,0,point.z);
  const put=(geo,material,x,y,z,ry=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
@@ -153,19 +192,20 @@ export async function loadDamohCity(scene,THREE){
    trafficSignals.push({...p,lamps,phaseOffset:((Math.abs(Math.round(p.x*7+p.z*11))%8)*1.7)});
   }
   if(way.type==='way'&&way.geometry){
+   if(way.tags?.landuse||way.tags?.natural==='water'||way.tags?.natural==='wood'||way.tags?.leisure==='park'||way.tags?.leisure==='garden'||way.tags?.leisure==='playground'||way.tags?.leisure==='pitch')addLanduse(THREE,group,way);
    if(way.tags?.highway){addRoad(THREE,group,way,roads,markings);roadCount++;const route=way.geometry.map(p=>project(p.lat,p.lon));if(route.length>1){roadNetwork.push(route);const refs=way.nodes||[];roadEndpoints.push({start:refs[0]!=null?String(refs[0]):null,end:refs.length?String(refs[refs.length-1]):null});}
     if(way.tags.name&&roadLabels<45&&way.geometry.length>3){const mid=way.geometry[Math.floor(way.geometry.length/2)],p=project(mid.lat,mid.lon);addTextLabel(THREE,labels,way.tags.name,p.x,p.z,'road');roadLabels++;}
    }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
   }
   const tags=way.tags||{};
   const municipalName=/ghanta ghar|clock tower|nehru park|bela taal|dayal park|joggers park|jata shankar|maharana pratap chowk/i.test(tags.name||'');
-  const category=tags.amenity||tags.shop||tags.tourism||tags.historic||tags.railway||tags.leisure||tags.sport||tags.public_transport||tags.natural||tags.emergency||tags.office||tags.craft||(municipalName?'municipal_landmark':null);
+  const category=tags.amenity||tags.shop||tags.tourism||tags.historic||tags.railway||tags.leisure||tags.sport||tags.public_transport||tags.natural||tags.emergency||tags.office||tags.craft||tags.place||(municipalName?'municipal_landmark':null);
   if(tags.name&&category&&placeCount<140){
    const point=way.type==='node'?{lat:way.lat,lon:way.lon}:(way.center||(way.geometry?.length?way.geometry[Math.floor(way.geometry.length/2)]:null));
    const key=String(tags.name).toLowerCase();
    if(point&&!seenPlaces.has(key)){
     seenPlaces.add(key);const p=project(point.lat,point.lon);
-    const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'||tags.public_transport?'transport':tags.shop||tags.amenity==='marketplace'?'shop':tags.tourism||tags.historic||tags.amenity==='place_of_worship'||municipalName?'landmark':tags.leisure?'leisure':'place';
+    const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'||tags.public_transport?'transport':tags.shop||tags.amenity==='marketplace'?'shop':tags.tourism||tags.historic||tags.amenity==='place_of_worship'||municipalName?'landmark':tags.leisure?'leisure':tags.place?'neighbourhood':'place';
     addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');
     points.push({id:String(way.id),name:tags.name,category,kind,x:p.x,z:p.z,lat:point.lat,lon:point.lon});
     if(kind!=='place')addPlaceModel(THREE,group,{name:tags.name,kind,x:p.x,z:p.z});
