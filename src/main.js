@@ -344,6 +344,10 @@ function honk(){
  osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.44);
 }
 $('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
+const handbrakeButton=document.createElement('button');handbrakeButton.id='handbrake';handbrakeButton.type='button';handbrakeButton.innerHTML='HANDBRAKE';$('app').querySelector('.pedals').insertBefore(handbrakeButton,$('up'));
+let handbrakePointer=null;
+handbrakeButton.addEventListener('pointerdown',e=>{if(handbrakePointer!==null)return;e.preventDefault();handbrakePointer=e.pointerId;setKey('Space',true,'pointer:'+e.pointerId);handbrakeButton.classList.add('is-held');handbrakeButton.setPointerCapture(e.pointerId)});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])handbrakeButton.addEventListener(ev,e=>{if(handbrakePointer===e.pointerId){setKey('Space',false,'pointer:'+e.pointerId);handbrakePointer=null;handbrakeButton.classList.remove('is-held')}});
 
 
 // First selectable hero vehicle: a detailed, procedural Creta-inspired compact SUV.
@@ -629,7 +633,7 @@ function setNightMode(on){
 timeButton.addEventListener('click',()=>setNightMode(!nightMode));
 const pauseButton=document.createElement('button');pauseButton.id='pause-toggle';pauseButton.type='button';pauseButton.textContent='PAUSE';pauseButton.setAttribute('aria-label','Pause or resume driving');document.body.appendChild(pauseButton);
 const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
-pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';for(const key of Object.keys(keys))keys[key]=false;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
+pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';clearAllInputs();if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
 recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(busStand.spawn.x,0,busStand.spawn.z);heading=busStand.spawn.heading??Math.PI;player.rotation.set(0,-heading,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
 cameraModeButton.addEventListener('click',()=>{if(player!==heroVehicle){cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';return}cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
@@ -816,7 +820,7 @@ function exitCurrentVehicle(){
  onFoot=true;vehicleState='ON_FOOT';walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
  interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • 360° LOOK';walkCameraYaw=walkHeading;cameraPitch=.32;
  if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
- for(const key of Object.keys(keys))keys[key]=false;
+ clearAllInputs();
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,9);
  vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
  syncModeUI();vehicleTransition=false;
@@ -1026,13 +1030,38 @@ async function start(e){
  clock.getDelta();
  requestAnimationFrame(loop);
 }
-function setKey(k,v){keys[k]=v}
-for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']]){
- const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();setKey(k,true);el.setPointerCapture(e.pointerId)});
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>setKey(k,false));
+const keyPointerSources=new Map(),keyboardSources=new Set();
+function setKey(k,v,source='keyboard'){
+ if(source==='keyboard'){if(v)keyboardSources.add(k);else keyboardSources.delete(k);}
+ else{
+  let sources=keyPointerSources.get(k);if(!sources){sources=new Set();keyPointerSources.set(k,sources);}
+  if(v)sources.add(source);else sources.delete(source);
+ }
+ const pointers=keyPointerSources.get(k);
+ keys[k]=keyboardSources.has(k)||!!(pointers&&pointers.size);
 }
-addEventListener('keydown',e=>{setKey(e.key,true);if(e.key==='Enter'&&!started)start();if(e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}if(e.key.toLowerCase()==='l')setHeadlights(!headlightsOn)});
-addEventListener('keyup',e=>setKey(e.key,false));
+function clearAllInputs(){
+ keyboardSources.clear();keyPointerSources.clear();
+ for(const key of Object.keys(keys))keys[key]=false;
+ resetWalkStick();
+}
+for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']]){
+ const el=$(id),activePointers=new Set();
+ el.addEventListener('pointerdown',e=>{e.preventDefault();activePointers.add(e.pointerId);setKey(k,true,'pointer:'+e.pointerId);try{el.setPointerCapture(e.pointerId)}catch{}});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,e=>{if(activePointers.delete(e.pointerId))setKey(k,false,'pointer:'+e.pointerId)});
+}
+addEventListener('keydown',e=>{
+ if(started&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+ if(e.code==='Space'){if(onFoot)keys[' ']=true;else setKey('Space',true);}
+ else setKey(e.key,true);
+ if(e.key==='Enter'&&!started)start();
+ if(e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}
+ if(e.key.toLowerCase()==='l')setHeadlights(!headlightsOn);
+});
+addEventListener('keyup',e=>{
+ if(e.code==='Space'){keys[' ']=false;setKey('Space',false);}
+ else setKey(e.key,false);
+});
 const startButton=$('start');
 const menuElement=$('menu');
 // Use native click/touch handlers as well as pointer events for mobile browsers/WebViews.
@@ -1070,6 +1099,8 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  }
  speed=THREE.MathUtils.clamp(speed,-vehicleReverse,vehicleMaxSpeed);
  if(Math.abs(speed)<.06)speed=0;
+ const handbraking=!!keys.Space;
+ if(handbraking&&Math.abs(speed)>.05)speed-=Math.sign(speed)*Math.min(Math.abs(speed),vehicleBrake*.42*dt);
  const longitudinalAccel=(speed-previousSpeed)/Math.max(dt,.001);
  const speedFactor=THREE.MathUtils.clamp(Math.abs(speed)/vehicleMaxSpeed,0,1);
  const maxSteerAngle=THREE.MathUtils.lerp(.48,.105,speedFactor);
@@ -1079,10 +1110,12 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  heading+=yawRate*dt;
  // A small, grip-limited slip angle gives the body inertia without the numb,
  // over-damped feeling of the earlier full tyre-force experiment.
- const gripLimit=vehiclePhysics.tyreMu*9.81*THREE.MathUtils.clamp(1-Math.abs(speed)/180,.72,1);
-  const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*(3.0+speedFactor*.8),-gripLimit,gripLimit);
+ const gripLimit=vehiclePhysics.tyreMu*9.81*THREE.MathUtils.clamp(1-Math.abs(speed)/180,.72,1)*(handbraking?.58:1);
+ const lateralDamping=handbraking?1.15:3.0+speedFactor*.8;
+ const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*lateralDamping,-gripLimit,gripLimit);
  lateralVelocity+=lateralAccel*dt;
- lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(1.2,Math.abs(speed)*.22),Math.max(1.2,Math.abs(speed)*.22));
+ const lateralLimit=Math.max(1.2,Math.abs(speed)*(handbraking?.36:.22));
+ lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-lateralLimit,lateralLimit);
  if(Math.abs(speed)<.3){lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,5,dt);yawRate=THREE.MathUtils.damp(yawRate,0,5,dt)}
  gearShiftTimer=Math.max(0,gearShiftTimer-dt);
  const wheelRPM=Math.abs(speed)/wheelRadius*60/(2*Math.PI);
