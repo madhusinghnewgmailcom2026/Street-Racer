@@ -554,27 +554,35 @@ function enterInterior(){
  interiorState.point=point;interiorState.group=makeInterior(point);interiorState.mode=true;
  interiorState.walkX=0;interiorState.walkZ=1.6;speed=0;lateralVelocity=0;yawRate=0;
  player.visible=false;if(onFoot)walkCharacter.visible=false;vehicleAction.hidden=true;walkHint.hidden=true;interiorPrompt.hidden=true;interiorExit.hidden=false;walkControls.classList.add('active');
- const entrance=interiorState.group.position;cameraYaw=0;cameraPitch=.48;
+ const entrance=interiorState.group.position;
+ if(onFoot)walkCameraYaw=walkHeading;else cameraYaw=0;
+ cameraPitch=.48;document.body.classList.add('in-interior');
+ walkHint.hidden=false;walkHint.textContent='INTERIOR • MOVE AND LOOK';setWalkSpeedMode(0);
  destinationStatus&&(destinationStatus.textContent='INSIDE • '+point.name);
  lookHint.textContent='WALK • DRAG TO LOOK';
 }
 function exitInterior(){
  if(interiorState.group){scene.remove(interiorState.group);interiorState.group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
  interiorState.group=null;interiorState.mode=false;interiorState.point=null;interiorState.nearest=null;
+ document.body.classList.remove('in-interior');
  player.visible=!onFoot;walkCharacter.visible=onFoot;interiorExit.hidden=true;walkHint.hidden=!onFoot;if(onFoot)walkControls.classList.add('active');else walkControls.classList.remove('active');syncModeUI();
  interiorPrompt.hidden=true;lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='BACK ON DAMOH STREET';
 }
 interiorPrompt.addEventListener('click',enterInterior);interiorExit.addEventListener('click',exitInterior);
 function updateInterior(dt){
- const forward=(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0);
- const side=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
- const move=THREE.MathUtils.clamp(Math.hypot(forward,side),0,1)*3.1*dt;
- interiorState.walkX=THREE.MathUtils.clamp(interiorState.walkX+Math.sin(cameraYaw)*forward*move+Math.cos(cameraYaw)*side*move,-4.75,4.75);
- interiorState.walkZ=THREE.MathUtils.clamp(interiorState.walkZ-Math.cos(cameraYaw)*forward*move+Math.sin(cameraYaw)*side*move,-4.75,4.75);
+ const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1);
+ const side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
+ const inputLength=Math.hypot(forward,side),magnitude=THREE.MathUtils.clamp(inputLength,0,1);
+ const f=inputLength>1?forward/inputLength:forward,s=inputLength>1?side/inputLength:side;
+ const mode=keys.Shift?2:walkSpeedMode,moveSpeed=mode===2?5.35:mode===1?3.65:2.05;
+ const viewYaw=onFoot?walkCameraYaw:cameraYaw,move=moveSpeed*magnitude*dt;
+ interiorState.walkX=THREE.MathUtils.clamp(interiorState.walkX+(Math.sin(viewYaw)*f+Math.cos(viewYaw)*s)*move,-4.75,4.75);
+ interiorState.walkZ=THREE.MathUtils.clamp(interiorState.walkZ+(-Math.cos(viewYaw)*f+Math.sin(viewYaw)*s)*move,-4.75,4.75);
  const base=interiorState.group.position;
- camera.position.set(base.x+interiorState.walkX,1.65,base.z+interiorState.walkZ);
- camera.lookAt(base.x+interiorState.walkX+Math.sin(cameraYaw)*8,1.55,base.z+interiorState.walkZ-Math.cos(cameraYaw)*8);
+ const desiredPosition=new THREE.Vector3(base.x+interiorState.walkX,1.65,base.z+interiorState.walkZ);
+ camera.position.lerp(desiredPosition,1-Math.exp(-10*dt));
+ camera.lookAt(base.x+interiorState.walkX+Math.sin(viewYaw)*8,1.55,base.z+interiorState.walkZ-Math.cos(viewYaw)*8);
  renderer.render(scene,camera);requestAnimationFrame(loop);
 }
 
