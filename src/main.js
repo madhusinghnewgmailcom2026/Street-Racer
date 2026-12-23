@@ -126,6 +126,7 @@ loadDamohCity(scene,THREE).then(result=>{
  console.warn('Damoh OSM map could not load:',error);
  // Never leave the player in an empty grid: provide a complete procedural town scene offline.
  const fallback=buildFallbackTown(scene,THREE);
+ damohMapState.buildingCollision=fallback.buildingCollision||[];
  damohMapState.roadNetwork=makeFallbackRoadNetwork();
  spawnDamohTraffic();
  buildExplorePanel([]);
