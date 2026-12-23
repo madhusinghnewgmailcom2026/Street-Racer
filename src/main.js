@@ -390,6 +390,8 @@ function makeHyundaiCreta(){
 }
 const busStand=buildDamohBusStand(scene,THREE);
 const drivableBuses=busStand.buses||[];
+const drivableAutos=busStand.autos||[];
+const drivableBikes=busStand.bikes||[];
 const heroVehicle=makeHyundaiCreta();heroVehicle.position.set(busStand.spawn.x,0,busStand.spawn.z);scene.add(heroVehicle);
 let player=heroVehicle;
 const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walkZ:1.6,nearest:null};
@@ -605,6 +607,8 @@ function vehicleCandidates(){
  const out=[];
  for(const t of traffic){if(!t.driven)out.push({mesh:t.mesh,kind:'car',name:'City Car',trafficRef:t});}
  for(const v of drivableBuses){if(!v.driven)out.push({mesh:v.mesh,kind:'bus',name:v.moving?'Moving Bus':'Parked Bus',busRef:v});}
+ for(const v of drivableAutos){if(!v.driven)out.push({mesh:v.mesh,kind:'auto',name:'Auto Rickshaw',vehicleRef:v});}
+ for(const v of drivableBikes){if(!v.driven)out.push({mesh:v.mesh,kind:'bike',name:'Motorcycle',vehicleRef:v});}
  for(const v of parkedVehicles)out.push(v);
  return out;
 }
@@ -612,7 +616,7 @@ function worldPosition(mesh){const p=new THREE.Vector3();mesh.getWorldPosition(p
 function nearestVehicleTo(x,z,maxDistance=7){let best=null,bestD=maxDistance;for(const v of vehicleCandidates()){const p=worldPosition(v.mesh),d=Math.hypot(p.x-x,p.z-z);if(d<bestD){bestD=d;best={...v,distance:d,world:p};}}return best;}
 function setVehicleProfile(kind){
  activeVehicleKind=kind;
- const profile=kind==='bus'?{mass:9000,yawInertia:18000,wheelbase:5.8,frontAxle:2.4,rearAxle:3.4,track:2.25,cgHeight:1.05,frontCorneringPerWheel:72000,rearCorneringPerWheel:76000,tyreMu:.68,drag:.9,rollingResistance:900,springRate:90000,maxSpeed:24,accel:3.25,brake:6.2,reverse:3.5}:{mass:1450,yawInertia:2500,wheelbase:2.65,frontAxle:1.12,rearAxle:1.53,track:1.82,cgHeight:.52,frontCorneringPerWheel:35000,rearCorneringPerWheel:37000,tyreMu:.88,drag:.4,rollingResistance:165,springRate:23500,maxSpeed:43,accel:6.4,brake:8.5,reverse:7};
+ const profile=kind==='bus'?{mass:9000,yawInertia:18000,wheelbase:5.8,frontAxle:2.4,rearAxle:3.4,track:2.25,cgHeight:1.05,frontCorneringPerWheel:72000,rearCorneringPerWheel:76000,tyreMu:.68,drag:.9,rollingResistance:900,springRate:90000,maxSpeed:24,accel:3.25,brake:6.2,reverse:3.5}:kind==='auto'?{mass:720,yawInertia:820,wheelbase:2.05,frontAxle:.95,rearAxle:1.1,track:1.28,cgHeight:.78,frontCorneringPerWheel:15000,rearCorneringPerWheel:16000,tyreMu:.78,drag:.34,rollingResistance:85,springRate:15000,maxSpeed:18,accel:4.7,brake:7.2,reverse:4.5}:kind==='bike'?{mass:185,yawInertia:190,wheelbase:1.34,frontAxle:.67,rearAxle:.67,track:.72,cgHeight:.72,frontCorneringPerWheel:9500,rearCorneringPerWheel:10500,tyreMu:.9,drag:.28,rollingResistance:38,springRate:9500,maxSpeed:34,accel:5.8,brake:8,reverse:3.5}:{mass:1450,yawInertia:2500,wheelbase:2.65,frontAxle:1.12,rearAxle:1.53,track:1.82,cgHeight:.52,frontCorneringPerWheel:35000,rearCorneringPerWheel:37000,tyreMu:.88,drag:.4,rollingResistance:165,springRate:23500,maxSpeed:43,accel:6.4,brake:8.5,reverse:7};
  Object.assign(vehiclePhysics,profile);vehicleMaxSpeed=profile.maxSpeed;vehicleAcceleration=profile.accel;vehicleBrake=profile.brake;vehicleReverse=profile.reverse;
  if(kind==='creta'){Object.assign(vehiclePhysics,{mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000});vehicleMaxSpeed=48;vehicleAcceleration=8.8;vehicleBrake=9.2;vehicleReverse=8;}
 }
@@ -620,7 +624,7 @@ function exitCurrentVehicle(){
  if(onFoot||!player)return;
  speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;
  const mesh=player,kind=activeVehicleKind;
- if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':'Parked Car'});
+ if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':kind==='auto'?'Auto Rickshaw':kind==='bike'?'Motorcycle':'Parked Car'});
  const busRef=drivableBuses.find(v=>v.mesh===mesh);if(busRef){scene.attach(mesh);busRef.driven=true;}
  const exitOffset=kind==='bus'?6.1:2.35;
  const sideX=Math.cos(heading)*exitOffset,sideZ=Math.sin(heading)*exitOffset;
@@ -635,6 +639,7 @@ function enterNearbyVehicle(){
  const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
  if(v.trafficRef)v.trafficRef.driven=true;
  if(v.busRef){v.busRef.driven=true;scene.attach(mesh);}
+ if(v.vehicleRef)v.vehicleRef.driven=true;
  else if(mesh.parent!==scene)scene.attach(mesh);
  player=mesh;setVehicleProfile(v.kind);
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
