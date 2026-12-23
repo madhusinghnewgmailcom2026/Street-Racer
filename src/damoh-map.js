@@ -210,6 +210,27 @@ function addTextLabel(THREE,group,text,x,z,kind='place'){
   marker.position.set(x,.38,z);group.add(marker);
  }
 }
+function addLocalitySign(THREE,group,name,x,z){
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.fillStyle='#174e4b';ctx.fillRect(0,0,1024,256);
+ ctx.strokeStyle='#e6c477';ctx.lineWidth=14;ctx.strokeRect(12,12,1000,232);
+ ctx.fillStyle='#fff7df';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold 56px Arial';ctx.fillText('DAMOH CITY • LOCALITY',512,82,940);
+ ctx.font='bold 76px Arial';ctx.fillText(String(name).toUpperCase(),512,174,940);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(8.5,2.12),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,transparent:false}));
+ board.position.set(x,4.1,z);group.add(board);
+ const postMat=new THREE.MeshStandardMaterial({color:0x555b5a,metalness:.35,roughness:.7});
+ for(const dx of [-3.45,3.45]){const post=new THREE.Mesh(new THREE.BoxGeometry(.18,3.8,.2),postMat);post.position.set(x+dx,1.9,z);post.castShadow=true;group.add(post);}
+}
+function addLocalityBoundary(THREE,group,geometry){
+ const pts=(geometry||[]).map(p=>project(p.lat,p.lon));
+ if(pts.length<4)return;
+ const vertices=pts.map(p=>new THREE.Vector3(p.x,.24,p.z));
+ const line=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(vertices),new THREE.LineBasicMaterial({color:0xe0bd69,transparent:true,opacity:.38,depthWrite:false}));
+ group.add(line);
+}
 export async function loadDamohCity(scene,THREE){
  const elements=await getOSM();const group=new THREE.Group();group.name='Damoh OpenStreetMap city';
  const roads=roadMaterial(THREE,0x34383d),buildings=new THREE.Group();buildings.name='Damoh OSM buildings';
@@ -241,7 +262,10 @@ export async function loadDamohCity(scene,THREE){
    if(point&&!seenPlaces.has(key)){
     seenPlaces.add(key);const p=project(point.lat,point.lon);
     const kind=tags.amenity==='fuel'?'fuel':tags.amenity==='hospital'||tags.amenity==='clinic'?'medical':tags.amenity==='parking'?'parking':tags.amenity==='bus_station'||tags.railway==='station'||tags.public_transport?'transport':tags.shop||tags.amenity==='marketplace'?'shop':tags.tourism||tags.historic||tags.amenity==='place_of_worship'||municipalName?'landmark':tags.leisure?'leisure':tags.place?'neighbourhood':'place';
-    addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');
+    if(kind==='neighbourhood'){
+     addLocalitySign(THREE,labels,tags.name,p.x,p.z);
+     if(way.type==='way'&&way.geometry)addLocalityBoundary(THREE,labels,way.geometry);
+    }else addTextLabel(THREE,labels,tags.name,p.x,p.z,'place');
     points.push({id:String(way.id),name:tags.name,category,kind,x:p.x,z:p.z,lat:point.lat,lon:point.lon});
     if(kind!=='place')addPlaceModel(THREE,group,{name:tags.name,kind,x:p.x,z:p.z});
     placeCount++;
