@@ -55,7 +55,13 @@ const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,1800);
 const isMobile=matchMedia('(max-width: 700px)').matches;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false,alpha:false,stencil:false});
 let renderScale=1;
-function applyRenderSize(){renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.35:1.75)*renderScale);renderer.setSize(innerWidth,innerHeight,false)}
+// High-resolution render target: use the phone's native pixel density up to a safe 2.25x cap.
+const maxRenderDpr=isMobile?2.25:2.5;
+function applyRenderSize(){
+ const dpr=Math.min(window.devicePixelRatio||1,maxRenderDpr)*renderScale;
+ renderer.setPixelRatio(dpr);
+ renderer.setSize(innerWidth,innerHeight,false);
+}
 applyRenderSize();
 let contextLost=false,gameHidden=document.hidden,lastFpsCheck=performance.now(),fpsFrames=0;
 canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();contextLost=true;started=false;mapNotice.textContent='GRAPHICS PAUSED • REOPEN GAME AFTER DEVICE RECOVERS';mapNotice.classList.remove('map-ready')});
@@ -63,7 +69,7 @@ canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;mapNotice.
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
 const hemiLight=new THREE.HemisphereLight(0xd9efff,0x59614b,1.85);scene.add(hemiLight);
-const sun=new THREE.DirectionalLight(0xfff0d6,2.8);sun.position.set(-65,105,55);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1024:2048,isMobile?1024:2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.camera.near=1;sun.shadow.camera.far=230;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
+const sun=new THREE.DirectionalLight(0xfff0d6,2.8);sun.position.set(-65,105,55);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1536:2048,isMobile?1536:2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.camera.near=1;sun.shadow.camera.far=230;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
 const mat=(c,m=0,r=.7)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 function makeSurfaceTexture(base,spread,repeat){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const v=Math.floor(Math.random()*spread),a=.08+Math.random()*.22;ctx.fillStyle=`rgba(${v>spread/2?255:0},${v>spread/2?255:0},${v>spread/2?255:0},${a})`;const x=Math.random()*512,y=Math.random()*512,r=.35+Math.random()*1.4;ctx.fillRect(x,y,r,r)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
 const asphaltTexture=makeSurfaceTexture('#34383a',90,5),groundTexture=makeSurfaceTexture('#918b7e',42,95);
@@ -811,7 +817,7 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  }else if(destinationArrow){destinationArrow.style.opacity='0';}
  renderer.render(scene,camera);
  fpsFrames++;
- const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(fps<27&&renderScale>.72){renderScale=Math.max(.72,renderScale-.08);applyRenderSize()}else if(fps>52&&renderScale<1){renderScale=Math.min(1,renderScale+.04);applyRenderSize()}fpsFrames=0;lastFpsCheck=fpsNow}
+ const fpsNow=performance.now();if(fpsNow-lastFpsCheck>=2200){const fps=fpsFrames*1000/(fpsNow-lastFpsCheck);if(fps<29&&renderScale>.78){renderScale=Math.max(.78,renderScale-.08);applyRenderSize()}else if(fps>50&&renderScale<1){renderScale=Math.min(1,renderScale+.04);applyRenderSize()}fpsFrames=0;lastFpsCheck=fpsNow}
  requestAnimationFrame(loop);
  }catch(error){
   console.error('Street Racer game loop failed:',error);
