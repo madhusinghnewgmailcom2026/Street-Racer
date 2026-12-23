@@ -781,7 +781,14 @@ function updateStreetWalk(dt){
  }
  walkCycle+=dt*(running?13.2:9.2)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
  const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=running?.72:.48;
- if(rig){
+ // Drive the real humanoid skeleton with authored idle, walk and run clips.
+ const ud=walkCharacter.userData,actions=ud.walkActions||{},mixer=ud.walkMixer;
+ if(mixer){
+  const next=ud.walkJumping?(actions.run||actions.idle):(movingNow?(running?actions.run:actions.walk):(actions.idle||actions.walk));
+  if(next&&next!==ud.walkActiveAction){if(ud.walkActiveAction)ud.walkActiveAction.fadeOut(.18);next.reset().fadeIn(.18).play();ud.walkActiveAction=next;}
+  mixer.update(dt);
+ }
+ if(rig&&ud.walkFallback?.visible){
   const legSwing=Math.sin(phase)*stride*blend;
   rig.legs.forEach((leg,i)=>{
    const sign=i===0?1:-1,cycle=phase+(i===0?0:Math.PI);
