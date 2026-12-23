@@ -110,10 +110,10 @@ function buildExplorePanel(points){
  const exploreTitle=panel.querySelector('.explore-head strong');
  updateExploreTitle=()=>{if(exploreTitle)exploreTitle.textContent='DAMOH CITY • '+discoveredCount+'/'+exploreTotal+' FOUND'};
  updateExploreTitle();
- const rank={landmark:0,transport:1,medical:2,fuel:3,parking:4,leisure:5,shop:6,place:7};
+ const rank={landmark:0,transport:1,medical:2,fuel:3,parking:4,leisure:5,shop:6,neighbourhood:7,place:8};
  points.slice().sort((a,b)=>(rank[a.kind]??8)-(rank[b.kind]??8)||a.name.localeCompare(b.name)).forEach(point=>{
   const item=document.createElement('button');item.type='button';item.className='explore-place';
-  const label=point.kind==='landmark'?'LANDMARK':point.kind==='transport'?'TRANSPORT':point.kind==='medical'?'HEALTH':point.kind==='fuel'?'FUEL':point.kind==='parking'?'PARKING':point.kind==='leisure'?'LEISURE':point.kind==='shop'?'SHOP':String(point.category).toUpperCase();
+  const label=point.kind==='landmark'?'LANDMARK':point.kind==='transport'?'TRANSPORT':point.kind==='medical'?'HEALTH':point.kind==='fuel'?'FUEL':point.kind==='parking'?'PARKING':point.kind==='leisure'?'LEISURE':point.kind==='shop'?'SHOP':point.kind==='neighbourhood'?'LOCALITY':String(point.category).toUpperCase();
   item.dataset.poiId=point.id;item.innerHTML='<span></span><span class="explore-place-name"></span><small></small>';
   item.querySelector('span').textContent=label;
   item.querySelector('.explore-place-name').textContent=point.name;
