@@ -1,5 +1,6 @@
 import { loadDamohCity } from './damoh-map.js';
 import { buildFallbackTown } from './fallback-town.js';
+import { buildDamohBusStand } from './damoh-bus-stand.js';
 import * as THREE from 'three';
 import './style.css';
 
@@ -312,7 +313,8 @@ function makeHyundaiCreta(){
  g.userData={wheels,frontWheels,tailLights,indicators,headBeams};
  return g;
 }
-const player=makeHyundaiCreta();player.position.set(0,0,0);scene.add(player);
+const busStand=buildDamohBusStand(scene,THREE);
+const player=makeHyundaiCreta();player.position.set(busStand.spawn.x,0,busStand.spawn.z);scene.add(player);
 const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walkZ:1.6,nearest:null};
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
@@ -473,7 +475,7 @@ timeButton.addEventListener('click',()=>setNightMode(!nightMode));
 const pauseButton=document.createElement('button');pauseButton.id='pause-toggle';pauseButton.type='button';pauseButton.textContent='PAUSE';pauseButton.setAttribute('aria-label','Pause or resume driving');document.body.appendChild(pauseButton);
 const recoverButton=document.createElement('button');recoverButton.id='recover-car';recoverButton.type='button';recoverButton.textContent='RESET CAR';recoverButton.setAttribute('aria-label','Recover car to starting point');document.body.appendChild(recoverButton);
 pauseButton.addEventListener('click',()=>{if(!started){start();return}started=false;pauseButton.textContent='RESUME';for(const key of Object.keys(keys))keys[key]=false;if(audioCtx&&audioCtx.state==='running')audioCtx.suspend().catch(()=>{});});
-recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(0,0,0);player.rotation.set(0,0,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
+recoverButton.addEventListener('click',()=>{speed=0;heading=0;lateralVelocity=0;yawRate=0;steeringAngle=0;bodyRoll=0;bodyPitch=0;suspensionCompression.fill(0);suspensionVelocity.fill(0);for(const key of Object.keys(keys))keys[key]=false;player.position.set(busStand.spawn.x,0,busStand.spawn.z);player.rotation.set(0,0,0);cameraYaw=0;cameraPitch=.48;distance=0;currentGear=1;engineRPM=850;gearShiftTimer=0;});
 cameraModeButton.addEventListener('click',()=>{cameraMode=cameraMode==='chase'?'driver':'chase';cameraModeButton.textContent=cameraMode==='driver'?'CHASE VIEW':'DRIVER VIEW';cameraYaw=0;cameraPitch=.48;lookHint.textContent=cameraMode==='driver'?'DRIVER SEAT • DRAG TO LOOK':'DRAG SCREEN TO LOOK AROUND'});
 const traffic=[];const trafficColors=[0xd94432,0xe6e0d2,0x30383f,0xb7a52f,0x288b65,0x8d70a8];
 function spawnDamohTraffic(){
@@ -539,7 +541,7 @@ startButton.addEventListener('pointerup',start,{passive:false});
 menuElement.addEventListener('click',event=>{
  if(event.target.closest('#start'))start(event);
 });
-function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.min(clock.getDelta(),.04);
+function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.min(clock.getDelta(),.04);busStand.update(dt);
  if(interiorState.mode){updateInterior(dt);return;}
  const forward=keys.ArrowUp||keys.w,back=keys.ArrowDown||keys.s,left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d;
  const accelerating=forward,braking=back&&speed>.8,reversing=back&&speed<=.8;
