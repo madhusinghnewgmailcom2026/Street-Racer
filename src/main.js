@@ -119,7 +119,7 @@ function buildExplorePanel(points){
   item.querySelector('small').textContent='SET DESTINATION';
   if(point.discovered){item.classList.add('discovered');item.querySelector('small').textContent='DISCOVERED';}
   item.addEventListener('click',()=>{
-   activeDestination={...point,item};destinationMarker.position.set(point.x,0,point.z);destinationMarker.visible=true;panel.classList.remove('open');toggle.textContent='EXPLORE CITY';
+   activeDestination={...point,item,discovered:item.classList.contains('discovered')};destinationMarker.position.set(point.x,0,point.z);destinationMarker.visible=true;panel.classList.remove('open');toggle.textContent='EXPLORE CITY';
    $('toast').textContent='DESTINATION SET';$('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
   });
   list.appendChild(item);
