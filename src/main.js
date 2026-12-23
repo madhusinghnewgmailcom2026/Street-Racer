@@ -623,15 +623,44 @@ function setVehicleProfile(kind){
 function exitCurrentVehicle(){
  if(onFoot||!player)return;
  speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;
- const mesh=player,kind=activeVehicleKind;
+ const mesh=player,kind=activeVehicleKind,origin=worldPosition(mesh);
  if(!parkedVehicles.some(v=>v.mesh===mesh))parkedVehicles.push({mesh,kind,name:kind==='bus'?'Parked Bus':kind==='auto'?'Auto Rickshaw':kind==='bike'?'Motorcycle':'Parked Car'});
  const busRef=drivableBuses.find(v=>v.mesh===mesh);if(busRef){scene.attach(mesh);busRef.driven=true;}
- const exitOffset=kind==='bus'?6.1:2.35;
- const sideX=Math.cos(heading)*exitOffset,sideZ=Math.sin(heading)*exitOffset;
- walkCharacter.position.set(mesh.position.x+sideX,0,mesh.position.z+sideZ);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
- onFoot=true;walkControls.classList.add('active');document.body.classList.add('on-foot');vehicleAction.hidden=true;walkHint.hidden=false;walkHint.textContent='WALK • FIND A VEHICLE';
- interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • DRAG TO LOOK';cameraYaw=walkHeading;cameraPitch=.32;if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
+ // Pick a genuinely clear spot around the vehicle instead of always placing
+ // the pedestrian at one fixed offset (which could land inside a wall/prop).
+ const base=kind==='bus'?7.4:kind==='auto'?4.5:kind==='bike'?3.6:4.8;
+ const forward={x:Math.sin(heading),z:-Math.cos(heading)},right={x:Math.cos(heading),z:Math.sin(heading)};
+ const directions=[
+  {x:right.x,z:right.z},{x:-right.x,z:-right.z},
+  {x:forward.x,z:forward.z},{x:-forward.x,z:-forward.z},
+  {x:(right.x+forward.x)*.7071,z:(right.z+forward.z)*.7071},
+  {x:(-right.x+forward.x)*.7071,z:(-right.z+forward.z)*.7071},
+  {x:(right.x-forward.x)*.7071,z:(right.z-forward.z)*.7071},
+  {x:(-right.x-forward.x)*.7071,z:(-right.z-forward.z)*.7071}
+ ];
+ const otherVehicles=vehicleCandidates().filter(v=>v.mesh!==mesh);
+ let chosen=null,bestScore=-Infinity;
+ for(const dir of directions){
+  for(const distance of [base,base+1.8,base+3.5]){
+   const x=origin.x+dir.x*distance,z=origin.z+dir.z*distance;
+   const collision=resolveWalkCollision(x,z);if(collision.blocked)continue;
+   let clearance=Infinity;
+   for(const v of otherVehicles){const p=worldPosition(v.mesh);clearance=Math.min(clearance,Math.hypot(p.x-x,p.z-z));}
+   const ownClearance=Math.hypot(x-origin.x,z-origin.z);
+   if(ownClearance<(kind==='bus'?6.2:kind==='car'||kind==='creta'?3.8:2.8)||clearance<2.8)continue;
+   const score=Math.min(clearance,18)-Math.abs(distance-base)*.18;
+   if(score>bestScore){bestScore=score;chosen={x,z};}
+  }
+ }
+ // Last-resort safe-side placement if every sampled direction is obstructed.
+ if(!chosen)chosen={x:origin.x+right.x*(base+3.5),z:origin.z+right.z*(base+3.5)};
+ walkCharacter.position.set(chosen.x,0,chosen.z);walkHeading=heading;walkCharacter.rotation.y=-walkHeading;walkCharacter.visible=true;
+ onFoot=true;walkControls.classList.add('active');document.body.classList.add('on-foot');walkHint.hidden=false;walkHint.textContent='YOU ARE OUTSIDE • WALK TO ANY VEHICLE';
+ interiorPrompt.hidden=true;lookHint.textContent='WALK MODE • DRAG TO LOOK';cameraYaw=walkHeading;cameraPitch=.32;
+ if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='WALK';
  for(const key of Object.keys(keys))keys[key]=false;
+ nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,9);
+ vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
 }
 function enterNearbyVehicle(){
  if(!onFoot||!nearbyVehicle)return;
