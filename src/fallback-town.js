@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 // Offline Damoh-style town scene used only when the free OpenStreetMap service is unavailable.
 // It is a clearly-labelled procedural fallback, not a claim of exact surveyed Damoh geometry.
 export function buildFallbackTown(scene,THREE){
