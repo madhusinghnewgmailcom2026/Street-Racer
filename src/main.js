@@ -569,7 +569,8 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
  heading+=yawRate*dt;
  // A small, grip-limited slip angle gives the body inertia without the numb,
  // over-damped feeling of the earlier full tyre-force experiment.
- const gripLimit=vehiclePhysics.tyreMu*9.81*THREE.MathUtils.clamp(1-Math.abs(speed)/180,.72,1);\n  const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*(3.0+speedFactor*.8),-gripLimit,gripLimit);
+ const gripLimit=vehiclePhysics.tyreMu*9.81*THREE.MathUtils.clamp(1-Math.abs(speed)/180,.72,1);
+  const lateralAccel=THREE.MathUtils.clamp(-yawRate*speed-lateralVelocity*(3.0+speedFactor*.8),-gripLimit,gripLimit);
  lateralVelocity+=lateralAccel*dt;
  lateralVelocity=THREE.MathUtils.clamp(lateralVelocity,-Math.max(1.2,Math.abs(speed)*.22),Math.max(1.2,Math.abs(speed)*.22));
  if(Math.abs(speed)<.3){lateralVelocity=THREE.MathUtils.damp(lateralVelocity,0,5,dt);yawRate=THREE.MathUtils.damp(yawRate,0,5,dt)}
