@@ -69,7 +69,7 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 const buildings=[];
 const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[]};
 let activeDestination=null;
-let destinationStatus=null,destinationArrow=null,destinationMarker=null,discoveredCount=0,exploreTotal=0;
+let destinationStatus=null,destinationArrow=null,destinationMarker=null,discoveredCount=0,exploreTotal=0,updateExploreTitle=()=>{};
 const mapNotice=document.createElement('div');mapNotice.id='city-map-status';mapNotice.textContent='LOADING DAMOH CITY MAP…';document.body.appendChild(mapNotice);
 loadDamohCity(scene,THREE).then(result=>{
  damohMapState.loaded=true;
@@ -107,7 +107,7 @@ function buildExplorePanel(points){
  const list=panel.querySelector('#explore-list');
  exploreTotal=points.length;
  const exploreTitle=panel.querySelector('.explore-head strong');
- const updateExploreTitle=()=>{if(exploreTitle)exploreTitle.textContent='DAMOH CITY • '+discoveredCount+'/'+exploreTotal+' FOUND'};
+ updateExploreTitle=()=>{if(exploreTitle)exploreTitle.textContent='DAMOH CITY • '+discoveredCount+'/'+exploreTotal+' FOUND'};
  updateExploreTitle();
  const rank={landmark:0,transport:1,medical:2,fuel:3,parking:4,leisure:5,shop:6,place:7};
  points.slice().sort((a,b)=>(rank[a.kind]??8)-(rank[b.kind]??8)||a.name.localeCompare(b.name)).forEach(point=>{
