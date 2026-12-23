@@ -110,6 +110,7 @@ loadDamohCity(scene,THREE).then(result=>{
  buildEntranceMarkers(damohMapState.points);
  if((result.buildings||0)<35||(result.roads||0)<15){
   const fallback=buildFallbackTown(scene,THREE);
+  damohMapState.buildingCollision=fallback.buildingCollision||[];
   damohMapState.roadNetwork=makeFallbackRoadNetwork();
   spawnDamohTraffic();
   mapNotice.textContent='DAMOH • LOCAL CITY MODE';
