@@ -33,7 +33,7 @@ canvas.addEventListener('pointerdown',event=>{
  lookPointer=event.pointerId;lastLookX=event.clientX;lastLookY=event.clientY;
  try{canvas.setPointerCapture(event.pointerId)}catch{}
  const now=Date.now();
- if(now-lastTapAt<320){if(onFoot)walkCameraYaw=0;else cameraYaw=0;cameraPitch=onFoot?.32:.48;lookHint.textContent='CAMERA RESET'}
+ if(now-lastTapAt<320){if(onFoot)walkCameraYaw=0;else cameraYaw=0;cameraPitch=onFoot ? .32 : .48;lookHint.textContent='CAMERA RESET'}
  lastTapAt=now;
 });
 canvas.addEventListener('pointermove',event=>{
