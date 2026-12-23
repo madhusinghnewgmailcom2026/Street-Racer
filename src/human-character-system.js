@@ -39,6 +39,8 @@ export class HumanCharacterStateMachine {
     let next;
     if (jumping) next = verticalVelocity > 0.05 ? 'jump' : 'falling';
     else if (landing) next = this.elapsed < .11 ? 'landing' : 'landing-recovery';
+    else if (this.current === 'getting-up' && this.elapsed < .28) next = 'getting-up';
+    else if (posture === 'standing' && ['crouch','crouch-walk','prone','crawl'].includes(this.current) && this.elapsed < .28) next = 'getting-up';
     else if (posture === 'prone') next = moving ? 'crawl' : 'prone';
     else if (posture === 'crouching') next = moving ? 'crouch-walk' : 'crouch';
     else if (moving && (this.current === 'idle' || this.current === 'stop') && this.elapsed < .16) next = 'start';
