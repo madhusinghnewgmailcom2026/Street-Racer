@@ -401,12 +401,14 @@ const interiorExit=document.createElement('button');interiorExit.id='interior-ex
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button></div>';document.body.appendChild(walkControls);
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
+let walkSprintActive=false;
+function setWalkSprint(active){walkSprintActive=!!active;keys.Shift=walkSprintActive;walkRunButton.classList.toggle('is-running',walkSprintActive);walkRunButton.textContent=walkSprintActive?'RUNNING':'RUN';walkRunButton.setAttribute('aria-pressed',String(walkSprintActive))}
 function resetWalkStick(){walkStick.x=0;walkStick.y=0;walkStick.pointer=null;walkKnob.style.transform='translate(-50%,-50%)'}
 walkJoystick.addEventListener('pointerdown',e=>{e.preventDefault();walkStick.pointer=e.pointerId;walkJoystick.setPointerCapture(e.pointerId);moveWalkStick(e)});
 walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.pointer)moveWalkStick(e)});
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
-const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.addEventListener('pointerdown',e=>{e.preventDefault();keys.Shift=true;walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,()=>keys.Shift=false);
+const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setWalkSprint(!walkSprintActive)});
 const walkJumpButton=walkControls.querySelector('#walk-jump');walkJumpButton.addEventListener('pointerdown',e=>{e.preventDefault();keys[' ']=true;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,()=>keys[' ']=false);
 function buildEntranceMarkers(points){
  const group=new THREE.Group();group.name='Walkable building entrance markers';
@@ -738,7 +740,7 @@ function enterNearbyVehicle(){
  else if(mesh.parent!==scene)scene.attach(mesh);
  player=mesh;setVehicleProfile(v.kind);
  heading=-player.rotation.y;speed=0;lateralVelocity=0;yawRate=0;steeringAngle=0;currentGear=1;engineRPM=850;gearShiftTimer=0;
- onFoot=false;walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
+ onFoot=false;setWalkSprint(false);walkCharacter.visible=false;walkControls.classList.remove('active');document.body.classList.remove('on-foot');walkHint.hidden=true;vehicleAction.hidden=false;vehicleAction.textContent='EXIT VEHICLE';
  cameraYaw=0;walkCameraYaw=0;cameraPitch=.48;cameraMode='chase';cameraModeButton.textContent='DRIVER VIEW';if(hudSpeed)hudSpeed.textContent='0';if(hudGear)hudGear.textContent='1';lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='DRIVING • '+v.name.toUpperCase();nearbyVehicle=null;syncModeUI();
 }
