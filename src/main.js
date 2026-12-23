@@ -667,6 +667,7 @@ walkCharacter=makeWalkingCharacter();walkCharacter.visible=false;scene.add(walkC
   walkCharacter.userData.walkFallback.visible=false;
   const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
   for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);}
+  if(!actions.idle&&actions.walk){const idleClip=actions.walk.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
     walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
   const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
   console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Casual Man by Grab3D (CC0 1.0)');
