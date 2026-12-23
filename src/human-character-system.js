@@ -34,7 +34,7 @@ export class HumanCharacterStateMachine {
     const {
       posture = 'standing', jumping = false, verticalVelocity = 0,
       landing = false, moving = false, turning = false,
-      sprinting = false, running = false, jogging = false
+      sprinting = false, running = false, jogging = false, turnDirection = 0, turn180 = false
     } = input || {};
     let next;
     if (jumping) next = verticalVelocity > 0.05 ? 'jump' : 'falling';
@@ -45,7 +45,7 @@ export class HumanCharacterStateMachine {
     else if (posture === 'crouching') next = moving ? 'crouch-walk' : 'crouch';
     else if (moving && (this.current === 'idle' || this.current === 'stop') && this.elapsed < .16) next = 'start';
     else if (!moving && (this.current === 'walk' || this.current === 'jog' || this.current === 'run' || this.current === 'sprint' || this.current === 'turn') && this.elapsed < .16) next = 'stop';
-    else if (moving) next = turning ? 'turn' : sprinting ? 'sprint' : running ? 'run' : jogging ? 'jog' : 'walk';
+    else if (moving) next = turning ? (turn180 ? 'turn-180' : turnDirection < 0 ? 'turn-left' : 'turn-right') : sprinting ? 'sprint' : running ? 'run' : jogging ? 'jog' : 'walk';
     else next = 'idle';
     this.transition(next);
     return this.current;
