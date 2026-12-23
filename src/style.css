@@ -202,3 +202,16 @@ body.on-foot #camera-look-zone{left:42%;top:14%;bottom:0}
 #walk-controls #walk-run[data-mode="sprint"]{border-color:#9bffc9;background:linear-gradient(110deg,#138b57,#075b43)}
 #walk-controls #walk-run[data-mode="run"]{border-color:#ffcf7c;background:linear-gradient(110deg,#9a5b16,#5d3514)}
 #walk-controls #walk-run[data-mode="walk"]{border-color:#d8f5ff99;background:linear-gradient(145deg,#19384e,#071b2b)}
+
+
+/* Building interiors use the same pedestrian dual-thumb controller even when
+   entered directly from a stopped vehicle. */
+body.in-interior .controls,
+body.in-interior #camera-mode-toggle,
+body.in-interior #headlight-toggle,
+body.in-interior #time-mode-toggle,
+body.in-interior #pause-toggle,
+body.in-interior #recover-car,
+body.in-interior #vehicle-action{display:none!important}
+body.in-interior #walk-controls.active{display:flex}
+body.in-interior #walk-hint{display:block}
