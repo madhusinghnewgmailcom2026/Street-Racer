@@ -843,7 +843,7 @@ function exitCurrentVehicle(){
 function enterNearbyVehicle(){
  if(vehicleTransition||!onFoot||!nearbyVehicle)return;
  vehicleTransition=true;vehicleState='ENTERING_VEHICLE';
- const v=nearbyVehicle,mesh=v.mesh;resetWalkStick();
+ const v=nearbyVehicle,mesh=v.mesh;clearAllInputs();
  const parkedIndex=parkedVehicles.findIndex(item=>item.mesh===mesh);if(parkedIndex>=0)parkedVehicles.splice(parkedIndex,1);
  if(v.trafficRef)v.trafficRef.driven=true;
  if(v.busRef){v.busRef.driven=true;scene.attach(mesh);}
@@ -1074,11 +1074,11 @@ for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],
 }
 addEventListener('keydown',e=>{
  if(started&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
- if(e.code==='Space'){if(onFoot)keys[' ']=true;else setKey('Space',true);}
+ if(e.code==='Space'){if(!e.repeat){if(onFoot)keys[' ']=true;else setKey('Space',true);}}
  else setKey(e.key,true);
- if(e.key==='Enter'&&!started)start();
- if(e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}
- if(e.key.toLowerCase()==='l')setHeadlights(!headlightsOn);
+ if(!e.repeat&&e.key==='Enter'&&!started)start();
+ if(!e.repeat&&e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}
+ if(!e.repeat&&e.key.toLowerCase()==='l')setHeadlights(!headlightsOn);
 });
 addEventListener('keyup',e=>{
  if(e.code==='Space'){keys[' ']=false;setKey('Space',false);}
