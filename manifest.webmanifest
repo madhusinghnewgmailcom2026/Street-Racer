@@ -1,0 +1,9 @@
+{
+  "name": "Street Racer X — Open World",
+  "short_name": "Street Racer X",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101c28",
+  "theme_color": "#101c28"
+}
