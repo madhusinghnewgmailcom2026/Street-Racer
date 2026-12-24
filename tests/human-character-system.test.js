@@ -163,3 +163,20 @@ test('leg IK remains finite when terrain or rig inputs are temporarily invalid',
   assert.ok(Number.isFinite(degenerate.hipAngle));
   assert.ok(Number.isFinite(degenerate.kneeAngle));
 });
+
+
+test('humanoid pose stays finite when terrain normals are missing or invalid', () => {
+  const humanoid=createProceduralHumanoid(THREE);
+  const badTargets=[
+    {y:Number.NaN,z:Number.NaN,normalX:Number.NaN,normalY:0,normalZ:Number.POSITIVE_INFINITY},
+    {y:.14,z:.03,normalX:Number.NEGATIVE_INFINITY,normalY:Number.NaN,normalZ:Number.NaN}
+  ];
+  humanoid.userData.updatePose('walk',1/60,.8,.65,'standing',0,0,badTargets);
+  for(const bone of Object.values(humanoid.userData.bones)){
+    for(const axis of ['x','y','z']){
+      assert.ok(Number.isFinite(bone.rotation[axis]), bone.name+' rotation '+axis+' must survive invalid terrain');
+      assert.ok(Number.isFinite(bone.position[axis]), bone.name+' position '+axis+' must survive invalid terrain');
+    }
+  }
+  humanoid.userData.dispose();
+});
