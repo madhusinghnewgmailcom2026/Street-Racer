@@ -329,8 +329,17 @@ export function createProceduralHumanoid(THREE) {
       }
     }
   };
+  let disposed=false;
   group.userData.dispose=()=>{
-    geometry.dispose();material.dispose();skeleton.dispose();
+    if(disposed)return;
+    disposed=true;
+    mesh.removeFromParent();
+    geometry.dispose();
+    material.dispose();
+    skeleton.dispose();
+    group.userData.mesh=null;
+    group.userData.skeleton=null;
+    group.userData.bones=null;
   };
   return group;
 }
