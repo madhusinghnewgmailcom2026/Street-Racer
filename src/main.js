@@ -1042,7 +1042,7 @@ function updateStreetWalk(dt){
  ud.walkStateRevision=humanStateMachine.revision;
  if(ud.walkProceduralHumanoid?.visible){
   let footTargets=null;
-  if(posture==='standing'&&!ud.walkJumping&&ud.walkLandingTimer<=0){
+  if((posture==='standing'||posture==='crouching')&&!ud.walkJumping&&ud.walkLandingTimer<=0){
    const yaw=walkCharacter.rotation.y,cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw);
    const locks=ud.walkFootLocks||(ud.walkFootLocks=[{active:false,x:0,z:0},{active:false,x:0,z:0}]);
    for(let i=0;i<2;i++){
