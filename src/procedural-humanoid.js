@@ -275,7 +275,7 @@ export function createProceduralHumanoid(THREE) {
       const leg=bones['Thigh_'+s],knee=bones['Knee_'+s],ankle=bones['Ankle_'+s],foot=bones['Foot_'+s];
       const arm=bones['UpperArm_'+s],fore=bones['Forearm_'+s],hand=bones['Hand_'+s];
       const swing=Math.sin(cycle)*stride, lift=Math.max(0,Math.sin(cycle));
-      const kneeFlex=prone?.12:crouch?.92:jumpingUp?1.02:falling?.48:landing?.92:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
+      const kneeFlex=prone?.12:crouch?.92:jumpingUp?1.02:falling?.48:landing?.92:(Math.max(0,Math.sin(cycle))*(fast?.82:.58)+Math.max(0,-Math.sin(cycle))*.10)*Math.min(1,speedFactor);
       const thighTarget=prone?-.08:jumpingUp?-.52:falling?-.22:landing?-.16:recovery?-.18:swing;
       const target=footTargets?.[side<0?0:1];
       const ik=target&&!prone&&!airborne&&!landing
