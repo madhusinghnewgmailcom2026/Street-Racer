@@ -244,7 +244,7 @@ export function createProceduralHumanoid(THREE) {
     const forwardLean=fast?-.075:state==='jog'?-.045:0;
     const accelerationLean=THREE.MathUtils.clamp(-acceleration*.012,-.045,.045);
     const recovery=state==='getting-up'||state==='landing-recovery';
-    damp(hips.position,'y',prone?.36:crouch?.66:.94,10);
+    damp(hips.position,'y',prone?.36:crouch?.78:.94,10);
     damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
     damp(hips.rotation,'z',-sideInput*.045,8);
     damp(spine.rotation,'x',prone?-.10:crouch?.16:jumpingUp?-.18:falling?.06:landing?.22:recovery?-.10:state==='start'?-.10:state==='stop'?.07:forwardLean+accelerationLean+breath*.012-.02,8);
@@ -263,8 +263,8 @@ export function createProceduralHumanoid(THREE) {
       const kneeFlex=prone?.12:crouch?.92:jumpingUp?1.02:falling?.48:landing?.92:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
       const thighTarget=prone?-.08:jumpingUp?-.52:falling?-.22:landing?-.16:recovery?-.18:swing;
       const target=footTargets?.[side<0?0:1];
-      const ik=target&&!prone&&!crouch&&!airborne&&!landing
-        ?solveTwoBoneLegIK({hipY:.885,hipZ:0,targetY:target.y,targetZ:target.z,upperLength:.385,lowerLength:.365,kneeBend:-1}):null;
+      const ik=target&&!prone&&!airborne&&!landing
+        ?solveTwoBoneLegIK({hipY:hips.position.y-.055,hipZ:0,targetY:target.y,targetZ:target.z,upperLength:.385,lowerLength:.365,kneeBend:-1}):null;
       const ikWeight=ik?THREE.MathUtils.clamp(footTargets.weight??1,0,1):0;
       damp(leg.rotation,'x',ik?THREE.MathUtils.lerp(thighTarget,ik.hipAngle,ikWeight):thighTarget,10);
       damp(knee.rotation,'x',ik?THREE.MathUtils.lerp(kneeFlex,ik.kneeAngle,ikWeight):kneeFlex,11);
