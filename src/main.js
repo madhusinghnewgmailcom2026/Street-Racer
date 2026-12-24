@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { HumanCharacterStateMachine, capsuleForPosture, WALK_MODE_LABELS } from './human-character-system.js';
 import { createProceduralHumanoid } from './procedural-humanoid.js';
+import { getSwingFootLift } from './human-foot-ik.js';
 import './style.css';
 
 const $=id=>document.getElementById(id);
@@ -1065,7 +1066,8 @@ function updateStreetWalk(dt){
     const worldZ=lock.active?lock.z:walkCharacter.position.z-sinYaw*localX+cosYaw*soleLocalZ;
     const groundY=sampleWalkGround(worldX,worldZ,walkFootNormals[i]),normal=walkFootNormals[i],target=walkFootTargets[i];
     const legReach=.749;
-    target.y=groundY-walkCharacter.position.y+.885-Math.sqrt(Math.max(.0001,legReach*legReach-ankleLocalZ*ankleLocalZ));
+    const swingLift=getSwingFootLift(gait,actualSpeed/Math.max(.1,walkSpeed),posture);
+    target.y=groundY-walkCharacter.position.y+.885-Math.sqrt(Math.max(.0001,legReach*legReach-ankleLocalZ*ankleLocalZ))+swingLift;
     target.z=ankleLocalZ;
     target.normalY=normal.y;
     target.normalX=cosYaw*normal.x-sinYaw*normal.z;
