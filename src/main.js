@@ -1075,7 +1075,7 @@ function updateStreetWalk(dt){
   }else if(ud.walkFootLocks){
    ud.walkFootLocks.forEach(lock=>{lock.active=false});
   }
-  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets);
+  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets,{yaw:Math.atan2(Math.sin(walkCameraYaw-walkHeading),Math.cos(walkCameraYaw-walkHeading)),pitch:.32-cameraPitch});
  }
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
