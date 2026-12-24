@@ -3,7 +3,6 @@ import { buildFallbackTown } from './fallback-town.js';
 import { buildDamohBusStand } from './damoh-bus-stand.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HumanCharacterStateMachine, capsuleForPosture } from './human-character-system.js';
 import { createProceduralHumanoid } from './procedural-humanoid.js';
 import './style.css';
@@ -784,30 +783,8 @@ if(retiredFallback){
  });
  walkCharacter.remove(retiredFallback);
 }
-// Load the existing high-detail, PBR-textured human when the asset host is available. with a real skinned rig and walk/run clips.
-// The procedural character remains as an offline/error fallback.
-(async()=>{
- try{
-  const loader=new GLTFLoader();
-  const gltf=await loader.loadAsync('https://grab3d.com/dl/man-rigged/man-rigged.glb');
-  if(!walkCharacter||!gltf.scene)return;
-  const avatar=new THREE.Group();avatar.name='Rigged humanoid avatar';
-  gltf.scene.rotation.y=0;gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(.48,o.material.roughness??.7);o.material.envMapIntensity=1.0}}});
-  const modelBounds=new THREE.Box3().setFromObject(gltf.scene),modelSize=modelBounds.getSize(new THREE.Vector3()),modelCenter=modelBounds.getCenter(new THREE.Vector3());
-  const modelScale=1.78/Math.max(.01,modelSize.y);gltf.scene.scale.setScalar(modelScale);gltf.scene.position.set(-modelCenter.x*modelScale,-modelBounds.min.y*modelScale,-modelCenter.z*modelScale);
-  avatar.add(gltf.scene);walkCharacter.add(avatar);walkCharacter.userData.walkAvatar=avatar;
-  const mixer=new THREE.AnimationMixer(gltf.scene),actions={};
-  for(const clip of gltf.animations){const key=clip.name.toLowerCase();if(key.includes('idle'))actions.idle=mixer.clipAction(clip);else if(key.includes('walk'))actions.walk=mixer.clipAction(clip);else if(key.includes('sprint'))actions.sprint=mixer.clipAction(clip);else if(key.includes('run'))actions.run=mixer.clipAction(clip);else if(key.includes('jump'))actions.jump=mixer.clipAction(clip);else if(key.includes('fall'))actions.falling=mixer.clipAction(clip);else if(key.includes('land'))actions.landing=mixer.clipAction(clip);else if(key.includes('turn'))actions.turn=mixer.clipAction(clip);else if(key.includes('crouch'))actions.crouch=mixer.clipAction(clip);else if(key.includes('prone'))actions.prone=mixer.clipAction(clip);else if(key.includes('crawl'))actions.crawl=mixer.clipAction(clip);}
-  const locomotionSource=actions.walk||actions.run||actions.sprint;
-  if(!locomotionSource){walkCharacter.remove(avatar);console.warn('Rigged pedestrian has no locomotion clips; keeping the procedural animated character.');return;}
-  if(!actions.idle){const idleClip=locomotionSource.getClip().clone();idleClip.name='PedestrianSoftIdle';actions.idle=mixer.clipAction(idleClip);actions.idle.timeScale=.08;}
-  walkCharacter.userData.walkFallback.visible=false;
-  if(walkCharacter.userData.walkProceduralHumanoid)walkCharacter.userData.walkProceduralHumanoid.visible=false;
-  walkCharacter.userData.walkMixer=mixer;walkCharacter.userData.walkActions=actions;
-  const initial=actions.idle;if(initial){initial.play();walkCharacter.userData.walkActiveAction=initial;}
-  console.info('High-detail pedestrian loaded:',gltf.animations.map(c=>c.name),'Asset: Casual Man by Grab3D (CC0 1.0)');
- }catch(error){console.warn('Rigged pedestrian unavailable; keeping procedural fallback:',error)}
-})();
+// The self-contained continuous weighted procedural humanoid is the primary
+// player model. It loads offline and cannot silently swap to an unverified CDN asset.
 function vehicleCandidates(){
  const out=[];
  for(const t of traffic){if(!t.driven)out.push({mesh:t.mesh,kind:'car',name:'City Car',trafficRef:t});}
