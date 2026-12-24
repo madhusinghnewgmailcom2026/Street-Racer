@@ -180,3 +180,21 @@ test('humanoid pose stays finite when terrain normals are missing or invalid', (
   }
   humanoid.userData.dispose();
 });
+
+
+test('human turns transfer steering into a smooth full-body counterbalance lean', () => {
+  const neutral=createProceduralHumanoid(THREE);
+  const turning=createProceduralHumanoid(THREE);
+  neutral.userData.updatePose('run',.05,1,.8,'standing',0,0,null,{yaw:0,pitch:0},{amount:0,direction:0});
+  turning.userData.updatePose('run',.05,1,.8,'standing',0,0,null,{yaw:0,pitch:0},{amount:1,direction:1});
+  const neutralSpine=neutral.userData.bones.Spine.rotation.z;
+  const turningSpine=turning.userData.bones.Spine.rotation.z;
+  assert.ok(Number.isFinite(turningSpine));
+  assert.ok(turningSpine>neutralSpine,'right turn should produce a measurable body lean');
+  for(const humanoid of [neutral,turning]){
+    for(const bone of Object.values(humanoid.userData.bones)){
+      for(const axis of ['x','y','z']) assert.ok(Number.isFinite(bone.rotation[axis]));
+    }
+    humanoid.userData.dispose();
+  }
+});
