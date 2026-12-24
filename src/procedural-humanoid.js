@@ -227,7 +227,7 @@ export function createProceduralHumanoid(THREE) {
   group.userData.bones=bones;
   group.userData.skeleton=skeleton;
   group.userData.mesh=mesh;
-  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null)=>{
+  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null,lookInput=null)=>{
     const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,dt)};
     const step=Math.min(Math.max(dt,0),.05);
     const moving=speedFactor>.045, fast=state==='sprint'||state==='run';
@@ -244,6 +244,8 @@ export function createProceduralHumanoid(THREE) {
     const forwardLean=fast?-.075:state==='jog'?-.045:0;
     const accelerationLean=THREE.MathUtils.clamp(-acceleration*.012,-.045,.045);
     const recovery=state==='getting-up'||state==='landing-recovery';
+    const lookYaw=THREE.MathUtils.clamp(lookInput?.yaw??0,-1.05,1.05);
+    const lookPitch=THREE.MathUtils.clamp(lookInput?.pitch??0,-.42,.42);
     damp(hips.position,'y',prone?.36:crouch?.78:.94,10);
     damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
     damp(hips.rotation,'z',-sideInput*.045,8);
@@ -252,9 +254,10 @@ export function createProceduralHumanoid(THREE) {
     damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:forwardLean*.72+accelerationLean*.55+breath*.008,8);
     damp(chest.rotation,'x',prone?-.06:crouch?.10:jumpingUp?-.20:falling?.07:landing?-.14:state==='start'?-.08:state==='stop'?.05:forwardLean*.55+accelerationLean*.35+breath*.008,8);
     damp(chest.rotation,'z',-sideInput*.04,8);
-    damp(neck.rotation,'x',airborne?.05:0,8);
-    damp(head.rotation,'x',airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008,7);
-    damp(head.rotation,'y',turning?Math.sin((group.userData.idleClock||0)*4)*.035:0,7);
+    damp(neck.rotation,'x',lookPitch*.28+(airborne?.05:0),7);
+    damp(neck.rotation,'y',lookYaw*.28,7);
+    damp(head.rotation,'x',lookPitch*.72+(airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008),7);
+    damp(head.rotation,'y',lookYaw*.72+(turning?Math.sin((group.userData.idleClock||0)*4)*.035:0),7);
     for(const side of [-1,1]){
       const s=side<0?'L':'R', cycle=phase+(side<0?0:Math.PI);
       const leg=bones['Thigh_'+s],knee=bones['Knee_'+s],ankle=bones['Ankle_'+s],foot=bones['Foot_'+s];
