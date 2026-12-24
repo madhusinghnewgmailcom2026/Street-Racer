@@ -352,11 +352,7 @@ function honk(){
  gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.42);
  osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.44);
 }
-$('horn').addEventListener('pointerdown',e=>{e.preventDefault();honk()});
-const handbrakeButton=document.createElement('button');handbrakeButton.id='handbrake';handbrakeButton.type='button';handbrakeButton.innerHTML='HANDBRAKE';$('app').querySelector('.pedals').insertBefore(handbrakeButton,$('up'));
-let handbrakePointer=null;
-handbrakeButton.addEventListener('pointerdown',e=>{if(handbrakePointer!==null)return;e.preventDefault();handbrakePointer=e.pointerId;setKey('Space',true,'pointer:'+e.pointerId);handbrakeButton.classList.add('is-held');handbrakeButton.setPointerCapture(e.pointerId)});
-for(const ev of ['pointerup','pointercancel','lostpointercapture'])handbrakeButton.addEventListener(ev,e=>{if(handbrakePointer===e.pointerId){setKey('Space',false,'pointer:'+e.pointerId);handbrakePointer=null;handbrakeButton.classList.remove('is-held')}});
+// Free Fire-style navigation HUD intentionally excludes horn and handbrake buttons; keyboard handbrake remains available.
 
 
 // First selectable hero vehicle: a detailed, procedural Creta-inspired compact SUV.
@@ -470,7 +466,7 @@ const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walk
 const interiorCameraPosition=new THREE.Vector3();
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
-const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button">RUN</button><button id="walk-jump" type="button">JUMP</button><button id="walk-crouch" type="button" aria-pressed="false">CROUCH</button><button id="walk-prone" type="button" aria-pressed="false">PRONE</button></div>';document.body.appendChild(walkControls);
+const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button" aria-label="Run or sprint">RUN</button><button id="walk-jump" type="button" aria-label="Jump">↑</button><button id="walk-crouch" type="button" aria-label="Crouch" aria-pressed="false">⌄</button><button id="walk-prone" type="button" aria-label="Prone" aria-pressed="false">↓</button></div>';document.body.appendChild(walkControls);
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
 let walkSpeedMode=0; // 0 walk, 1 jog, 2 run, 3 sprint
