@@ -293,8 +293,10 @@ body.on-foot #camera-look-zone{left:39%;top:0;bottom:0}
 #punch-focus-dot:before{width:3px;height:3px}
 #punch-focus-dot:after{width:21px;height:1px;opacity:.72}
 #punch-focus-dot.visible{opacity:1}
-#punch-focus-dot.locked{border-color:#ffcf69;box-shadow:0 0 0 1px #07131c,0 0 13px #ffb83e}
-#punch-focus-dot.locked:before,#punch-focus-dot.locked:after{background:#ffcf69}
+#punch-focus-dot.locked{border-color:#ff3434;box-shadow:0 0 0 1px #07131c,0 0 13px #ff2525}
+#punch-focus-dot.locked:before,#punch-focus-dot.locked:after{background:#ff3434}
+#punch-focus-dot.out-of-range{border-color:#f7fbff;box-shadow:0 0 0 1px #07131c,0 0 8px #000b}
+#punch-focus-dot.out-of-range:before,#punch-focus-dot.out-of-range:after{background:#f7fbff}
 #punch-focus-dot.hit{border-color:#ff685d;box-shadow:0 0 0 2px #fff6,0 0 18px #ff514d}
 #walk-controls #walk-punch{right:20vw;bottom:calc(env(safe-area-inset-bottom) + 17vh);border-color:#ffc98b;background:linear-gradient(145deg,#9a5426e8,#4b2518ed);font-size:clamp(20px,3.2vh,28px)}
 #walk-controls #walk-punch.is-pressed{transform:scale(.92);filter:brightness(1.35);box-shadow:0 0 0 3px #ffbf6c66,0 0 18px #ff9a4388}
