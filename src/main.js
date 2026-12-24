@@ -1219,10 +1219,12 @@ function clearAllInputs(){
  for(const key of Object.keys(keys))keys[key]=false;
  walkJumpRequested=false;resetWalkStick();
 }
-for(const [id,k] of [['up','ArrowUp'],['down','ArrowDown'],['left','ArrowLeft'],['right','ArrowRight']]){
+for(const [id,k,label] of [['up','ArrowUp','Accelerate'],['down','ArrowDown','Brake and reverse'],['left','ArrowLeft','Steer left'],['right','ArrowRight','Steer right']]){
  const el=$(id),activePointers=new Set();
- el.addEventListener('pointerdown',e=>{e.preventDefault();activePointers.add(e.pointerId);setKey(k,true,'pointer:'+e.pointerId);try{el.setPointerCapture(e.pointerId)}catch{}});
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,e=>{if(activePointers.delete(e.pointerId))setKey(k,false,'pointer:'+e.pointerId)});
+ el.setAttribute('aria-label',label);el.setAttribute('aria-pressed','false');
+ const release=e=>{if(activePointers.delete(e.pointerId)){setKey(k,false,'pointer:'+e.pointerId);el.classList.toggle('is-held',activePointers.size>0);el.setAttribute('aria-pressed',String(activePointers.size>0));}};
+ el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();activePointers.add(e.pointerId);setKey(k,true,'pointer:'+e.pointerId);el.classList.add('is-held');el.setAttribute('aria-pressed','true');try{el.setPointerCapture(e.pointerId)}catch{}});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,release);
 }
 addEventListener('keydown',e=>{
  if(started&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
