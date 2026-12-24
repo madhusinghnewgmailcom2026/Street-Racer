@@ -79,14 +79,16 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
     pose(state, 1/60, 2.2, .85, state === 'prone' || state === 'crawl' ? 'prone' : state === 'crouch' || state === 'crouch-walk' ? 'crouching' : 'standing', 0, .35);
   }
   const terrainTargets=[
-    { y: .14, z: -.045, normalY: .99, normalZ: .12 },
-    { y: .15, z: .045, normalY: .98, normalZ: -.18 }
+    { y: .14, z: -.045, normalX: .08, normalY: .99, normalZ: .12 },
+    { y: .15, z: .045, normalX: -.06, normalY: .98, normalZ: -.18 }
   ];
   for (let frame=0;frame<24;frame++) pose('walk',1/60,2.4,.7,'standing',0,0,terrainTargets);
   assert.ok(Number.isFinite(humanoid.userData.bones.Knee_L.rotation.x), 'left leg IK rotation must remain finite');
   assert.ok(Number.isFinite(humanoid.userData.bones.Knee_R.rotation.x), 'right leg IK rotation must remain finite');
   assert.ok(Number.isFinite(humanoid.userData.bones.Ankle_L.rotation.x), 'left ankle must follow terrain normal');
   assert.ok(Number.isFinite(humanoid.userData.bones.Ankle_R.rotation.x), 'right ankle must follow terrain normal');
+  assert.ok(Number.isFinite(humanoid.userData.bones.Foot_L.rotation.z), 'left foot must adapt to cross-slope');
+  assert.ok(Number.isFinite(humanoid.userData.bones.Foot_R.rotation.z), 'right foot must adapt to cross-slope');
 
   const skeleton=humanoid.userData.skeleton;
   assert.ok(skeleton.bones.length >= 45, 'full-body rig should include articulated hand and toe bones');
