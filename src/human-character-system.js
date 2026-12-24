@@ -1,5 +1,7 @@
 // Central human locomotion state and posture-aware capsule profile.
 // Physics remains deterministic and independent from the render frame rate.
+export const WALK_MODE_LABELS = Object.freeze(['WALK', 'JOG', 'RUN', 'SPRINT']);
+
 export const HUMAN_CAPSULES = Object.freeze({
   standing: Object.freeze({ radius: 0.38, height: 1.78, eyeHeight: 1.62 }),
   crouching: Object.freeze({ radius: 0.39, height: 1.12, eyeHeight: 0.98 }),
