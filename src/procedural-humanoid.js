@@ -267,9 +267,11 @@ export function createProceduralHumanoid(THREE) {
       damp(leg.rotation,'x',ik?THREE.MathUtils.lerp(thighTarget,ik.hipAngle,ikWeight):thighTarget,10);
       damp(knee.rotation,'x',ik?THREE.MathUtils.lerp(kneeFlex,ik.kneeAngle,ikWeight):kneeFlex,11);
       const terrainPitch=ik?Math.atan2(target.normalZ??0,target.normalY??1):0;
+      const terrainRoll=ik?-Math.atan2(target.normalX??0,target.normalY??1):0;
       const ankleTarget=ik?terrainPitch-ik.hipAngle-ik.kneeAngle:-(thighTarget+kneeFlex*.86)+lift*.16;
       damp(ankle.rotation,'x',prone?0:ankleTarget,10);
       damp(foot.rotation,'x',ik?0:-ankleTarget-thighTarget-kneeFlex+lift*.10,10);
+      damp(foot.rotation,'z',terrainRoll,10);
       damp(bones['Toe_'+s].rotation,'x',moving?lift*.22:0,9);
       damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
