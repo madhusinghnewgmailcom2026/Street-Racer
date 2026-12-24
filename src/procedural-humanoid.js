@@ -98,6 +98,13 @@ export function createProceduralHumanoid(THREE) {
   }
   for(let r=0;r<torso.length-1;r++) for(let j=0;j<ringSegments;j++)
     quad(torso[r][j],torso[r+1][j],torso[r+1][(j+1)%ringSegments],torso[r][(j+1)%ringSegments]);
+  // Close the lower pelvis and crown so the loft has no open silhouette holes.
+  const bottomCenter=addVertex([0,torsoRings[0][0],0],[['Hips',1]],palette.pants);
+  const topIndex=torsoRings.length-1,topCenter=addVertex([0,torsoRings[topIndex][0],0],[['Head',1]],palette.hair);
+  for(let j=0;j<ringSegments;j++){
+    tri(bottomCenter,torso[0][j],torso[0][(j+1)%ringSegments]);
+    tri(topCenter,torso[topIndex][(j+1)%ringSegments],torso[topIndex][j]);
+  }
 
   // Oriented tapered tube; joint ends blend into their neighbouring bones.
   function addTube(a,b,radiusX,radiusZ,startBone,endBone,color,segments=10) {
@@ -224,6 +231,7 @@ export function createProceduralHumanoid(THREE) {
     const moving=speedFactor>.045, fast=state==='sprint'||state==='run';
     const crouch=posture==='crouching',prone=posture==='prone';
     const airborne=state==='jump'||state==='falling';
+    const jumpingUp=state==='jump',falling=state==='falling';
     const landing=state==='landing'||state==='landing-recovery';
     const turning=state==='turn-left'||state==='turn-right'||state==='turn-180';
     const stride=(state==='sprint'?.82:state==='run'?.66:state==='jog'?.54:.44)*Math.min(1,speedFactor);
@@ -237,10 +245,10 @@ export function createProceduralHumanoid(THREE) {
     damp(hips.position,'y',prone?.36:crouch?.66:.94,10);
     damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
     damp(hips.rotation,'z',-sideInput*.045,8);
-    damp(spine.rotation,'x',prone?-.10:crouch?.16:airborne?-.13:landing?.18:recovery?-.10:forwardLean+accelerationLean+breath*.012-.02,8);
+    damp(spine.rotation,'x',prone?-.10:crouch?.16:jumpingUp?-.18:falling?.06:landing?.22:recovery?-.10:state==='start'?-.10:state==='stop'?.07:forwardLean+accelerationLean+breath*.012-.02,8);
     damp(spine.rotation,'z',-sideInput*.055,8);
     damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:forwardLean*.72+accelerationLean*.55+breath*.008,8);
-    damp(chest.rotation,'x',prone?-.06:crouch?.10:airborne?-.16:landing?-.10:forwardLean*.55+accelerationLean*.35+breath*.008,8);
+    damp(chest.rotation,'x',prone?-.06:crouch?.10:jumpingUp?-.20:falling?.07:landing?-.14:state==='start'?-.08:state==='stop'?.05:forwardLean*.55+accelerationLean*.35+breath*.008,8);
     damp(chest.rotation,'z',-sideInput*.04,8);
     damp(neck.rotation,'x',airborne?.05:0,8);
     damp(head.rotation,'x',airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008,7);
@@ -250,8 +258,8 @@ export function createProceduralHumanoid(THREE) {
       const leg=bones['Thigh_'+s],knee=bones['Knee_'+s],ankle=bones['Ankle_'+s],foot=bones['Foot_'+s];
       const arm=bones['UpperArm_'+s],fore=bones['Forearm_'+s],hand=bones['Hand_'+s];
       const swing=Math.sin(cycle)*stride, lift=Math.max(0,Math.sin(cycle));
-      const kneeFlex=prone?.12:crouch?.92:airborne?.82:landing?.58:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
-      const thighTarget=prone?-.08:airborne?-.35:landing?-.12:recovery?-.18:swing;
+      const kneeFlex=prone?.12:crouch?.92:jumpingUp?1.02:falling?.48:landing?.92:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
+      const thighTarget=prone?-.08:jumpingUp?-.52:falling?-.22:landing?-.16:recovery?-.18:swing;
       const target=footTargets?.[side<0?0:1];
       const ik=target&&!prone&&!crouch&&!airborne&&!landing
         ?solveTwoBoneLegIK({hipY:.885,hipZ:0,targetY:target.y,targetZ:target.z,upperLength:.385,lowerLength:.365,kneeBend:-1}):null;
@@ -263,9 +271,9 @@ export function createProceduralHumanoid(THREE) {
       damp(ankle.rotation,'x',prone?0:ankleTarget,10);
       damp(foot.rotation,'x',ik?0:-ankleTarget-thighTarget-kneeFlex+lift*.10,10);
       damp(bones['Toe_'+s].rotation,'x',moving?lift*.22:0,9);
-      damp(arm.rotation,'x',prone?-1.05:airborne?-.88:landing?-.50:recovery?-.32:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
+      damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
-      damp(fore.rotation,'x',prone?-.12:airborne?-.58:landing?-.45:fast?-.68:moving?-.20:-.10,9);
+      damp(fore.rotation,'x',prone?-.12:jumpingUp?-.72:falling?-.30:landing?-.62:fast?-.68:moving?-.20:-.10,9);
       damp(hand.rotation,'x',moving?-.035:0,8);
       for(let finger=0;finger<4;finger++){
         const fingerBone=bones['Finger'+finger+'_'+s];
