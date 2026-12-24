@@ -3,7 +3,7 @@ import { buildFallbackTown } from './fallback-town.js';
 import { buildDamohBusStand } from './damoh-bus-stand.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { HumanCharacterStateMachine, capsuleForPosture } from './human-character-system.js';
+import { HumanCharacterStateMachine, capsuleForPosture, WALK_MODE_LABELS } from './human-character-system.js';
 import { createProceduralHumanoid } from './procedural-humanoid.js';
 import './style.css';
 
@@ -471,7 +471,7 @@ const walkStick={x:0,y:0,pointer:null};
 let walkSpeedMode=0; // 0 walk, 1 jog, 2 run, 3 sprint
 function setWalkSpeedMode(mode){
  walkSpeedMode=THREE.MathUtils.clamp(Math.round(mode),0,3);
- const labels=['JOG','RUN','SPRINT','WALK'];
+ const labels=WALK_MODE_LABELS;
  walkRunButton.textContent=labels[walkSpeedMode];
  walkRunButton.classList.toggle('is-running',walkSpeedMode>0);
  walkRunButton.dataset.mode=['walk','jog','run','sprint'][walkSpeedMode];
@@ -482,7 +482,7 @@ walkJoystick.addEventListener('pointerdown',e=>{if(walkStick.pointer!==null)retu
 walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.pointer)moveWalkStick(e)});
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
-const walkRunButton=walkControls.querySelector('#walk-run');walkRunButton.setAttribute('aria-pressed','false');walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%4);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
+const walkRunButton=walkControls.querySelector('#walk-run');setWalkSpeedMode(0);walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%4);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
 const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
  let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
  const postureClearanceRay=new THREE.Raycaster(),postureRayOrigin=new THREE.Vector3(),postureRayUp=new THREE.Vector3(0,1,0);
