@@ -54,7 +54,7 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
   ];
   for (const name of required) assert.ok(humanoid.userData.bones[name], 'missing bone '+name);
 
-  for (const name of ['Spine2','Clavicle_L','Clavicle_R','Wrist_L','Wrist_R','Thumb_L','Thumb_R','Toe_L','Toe_R']) {
+  for (const name of ['Spine2','Clavicle_L','Clavicle_R','Wrist_L','Wrist_R','Thumb_L','Thumb_R','Toe_L','Toe_R','FingerMid0_L','FingerTip0_L','FingerMid3_R','FingerTip3_R']) {
     assert.ok(humanoid.userData.bones[name], 'missing expanded anatomical bone '+name);
   }
   assert.equal(mesh.material.vertexColors, true, 'continuous body mesh should use per-vertex anatomical materials');
@@ -88,6 +88,11 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
   assert.ok(Number.isFinite(humanoid.userData.bones.Ankle_L.rotation.x), 'left ankle must follow terrain normal');
   assert.ok(Number.isFinite(humanoid.userData.bones.Ankle_R.rotation.x), 'right ankle must follow terrain normal');
 
+  const skeleton=humanoid.userData.skeleton;
+  assert.ok(skeleton.bones.length >= 45, 'full-body rig should include articulated hand and toe bones');
+  assert.equal(skeleton.bones.length, humanoid.userData.mesh.skeleton.bones.length, 'mesh must bind the complete skeleton');
+  assert.equal(typeof humanoid.userData.dispose, 'function', 'character must expose deterministic resource cleanup');
+
   for (const bone of Object.values(humanoid.userData.bones)) {
     for (const axis of ['x','y','z']) {
       assert.ok(Number.isFinite(bone.position[axis]), bone.name+' position '+axis+' must stay finite');
@@ -95,11 +100,7 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
     }
   }
 
-  humanoid.traverse(object => {
-    if (object.geometry) object.geometry.dispose();
-    if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
-    else if (object.material) object.material.dispose();
-  });
+  humanoid.userData.dispose();
 });
 
 
