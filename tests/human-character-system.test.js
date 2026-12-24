@@ -93,6 +93,16 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
   const skeleton=humanoid.userData.skeleton;
   assert.ok(skeleton.bones.length >= 45, 'full-body rig should include articulated hand and toe bones');
   assert.equal(skeleton.bones.length, humanoid.userData.mesh.skeleton.bones.length, 'mesh must bind the complete skeleton');
+  assert.equal(humanoid.userData.bones.Knee_L.parent, humanoid.userData.bones.Thigh_L, 'knee must be parented to thigh');
+  assert.equal(humanoid.userData.bones.Ankle_R.parent, humanoid.userData.bones.Knee_R, 'ankle must be parented to knee');
+  const skinIndices=mesh.geometry.attributes.skinIndex;
+  for(let i=0;i<skinIndices.count;i++){
+    for(const index of [skinIndices.getX(i),skinIndices.getY(i),skinIndices.getZ(i),skinIndices.getW(i)]){
+      assert.ok(index < skeleton.bones.length, 'every skin influence must reference a real bone');
+    }
+  }
+  mesh.updateMatrixWorld(true);
+  skeleton.update();
   assert.equal(typeof humanoid.userData.dispose, 'function', 'character must expose deterministic resource cleanup');
 
   for (const bone of Object.values(humanoid.userData.bones)) {
