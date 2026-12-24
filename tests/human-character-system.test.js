@@ -247,3 +247,17 @@ test('walking arms counter-swing against the same-side legs', () => {
   assert.ok(bones.Thigh_R.rotation.x*bones.UpperArm_R.rotation.x<0,'right arm must oppose the right leg');
   humanoid.userData.dispose();
 });
+
+
+test('swing phase bends the knee more than the weight-bearing stance phase', () => {
+  const swing=createProceduralHumanoid(THREE);
+  const stance=createProceduralHumanoid(THREE);
+  swing.userData.updatePose('run',.05,Math.PI/2,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  stance.userData.updatePose('run',.05,Math.PI*1.5,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  const swingBend=swing.userData.bones.Knee_L.rotation.x;
+  const stanceBend=stance.userData.bones.Knee_L.rotation.x;
+  assert.ok(swingBend>stanceBend,'swing leg should flex to clear the ground');
+  assert.ok(Number.isFinite(swingBend)&&Number.isFinite(stanceBend));
+  swing.userData.dispose();
+  stance.userData.dispose();
+});
