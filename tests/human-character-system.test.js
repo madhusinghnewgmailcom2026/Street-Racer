@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { HumanCharacterStateMachine, capsuleForPosture } from '../src/human-character-system.js';
+import { HumanCharacterStateMachine, capsuleForPosture, WALK_MODE_LABELS } from '../src/human-character-system.js';
 import { createProceduralHumanoid } from '../src/procedural-humanoid.js';
 import { solveTwoBoneLegIK } from '../src/human-foot-ik.js';
+
+test('pedestrian speed selector labels match the actual walk-to-sprint modes', () => {
+  assert.deepEqual(WALK_MODE_LABELS, ['WALK', 'JOG', 'RUN', 'SPRINT']);
+});
 
 test('posture capsules shrink safely from standing to prone', () => {
   const standing = capsuleForPosture('standing');
