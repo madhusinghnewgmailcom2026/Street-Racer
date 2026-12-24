@@ -231,3 +231,48 @@ body.in-interior #walk-jump{display:none!important}
 #camera-sensitivity-toggle{position:absolute;z-index:8;right:14px;top:calc(env(safe-area-inset-top) + 354px);padding:9px 11px;border:1px solid #a8efff99;border-radius:10px;background:#102536e8;color:#f2fbff;font:900 9px system-ui;letter-spacing:.6px;box-shadow:0 4px 14px #0007;touch-action:manipulation;}
 body.on-foot #camera-sensitivity-toggle{top:calc(env(safe-area-inset-top) + 104px);}
 @media(orientation:landscape){#camera-sensitivity-toggle{top:calc(env(safe-area-inset-top) + 294px)}body.on-foot #camera-sensitivity-toggle{top:calc(env(safe-area-inset-top) + 58px)}}
+
+
+/* Free Fire-inspired navigation-only HUD layout (landscape mobile). */
+#camera-look-hint,#camera-sensitivity-toggle{display:none!important}
+#camera-mode-toggle,#headlight-toggle,#time-mode-toggle,#pause-toggle,#recover-car{display:none!important}
+.controls{z-index:7;bottom:calc(env(safe-area-inset-bottom) + 3.2vh);left:0;right:0;padding:0 3.2vw;align-items:flex-end;pointer-events:none}
+.steering,.pedals{gap:1.8vw;align-items:flex-end}
+.controls button{width:clamp(52px,8.5vh,76px);height:clamp(52px,8.5vh,76px);min-width:0;border:2px solid #d9e2e9a8;border-radius:50%;background:linear-gradient(145deg,#273541d9,#101820e8);color:#fff;font:900 clamp(19px,3vh,27px)/1 system-ui;box-shadow:0 3px 12px #0008,inset 0 1px 0 #ffffff30;touch-action:none}
+.steering button{width:clamp(56px,9vh,78px);height:clamp(56px,9vh,78px);border-radius:50%}
+.pedals button{width:clamp(62px,10vh,86px);height:clamp(62px,10vh,86px);min-width:0;border-radius:50%;background:linear-gradient(145deg,#334b5aeb,#142b3beF)}
+.pedals button#up{border-color:#9cf4c6;background:linear-gradient(145deg,#239a69ed,#0c583fef)}
+.pedals button#down{border-color:#f3d5a3;background:linear-gradient(145deg,#87643bed,#49341eef)}
+.pedals small{font-size:7px;letter-spacing:.35px}
+#walk-controls{position:absolute;z-index:10;inset:0;display:none;pointer-events:none;filter:none}
+#walk-controls.active{display:block}
+#walk-joystick{position:absolute;left:4.2vw;bottom:calc(env(safe-area-inset-bottom) + 4vh);width:clamp(116px,22vh,154px);height:clamp(116px,22vh,154px);display:grid;place-items:center;pointer-events:auto}
+#walk-joystick .joystick-ring{width:88%;height:88%;border:2px solid #e6edf0a8;border-radius:50%;background:radial-gradient(circle,#59636b9c 0 34%,#202a34b8 68%,#0d151dc9 100%);box-shadow:inset 0 0 16px #0008,0 4px 12px #0008}
+#walk-joystick .joystick-ring:before,#walk-joystick .joystick-ring:after{background:#ffffff1c}
+#walk-joystick .joystick-knob{width:42%;height:42%;border:2px solid #f1f5f6b8;border-radius:50%;background:radial-gradient(circle at 35% 28%,#aeb9c2,#56636e 72%,#26313a);box-shadow:0 3px 10px #0009}
+#walk-controls .walk-action-row{display:contents}
+#walk-controls .walk-action-row button{position:absolute;display:grid;place-items:center;width:clamp(48px,8.8vh,72px);height:clamp(48px,8.8vh,72px);min-width:0;padding:0;border:2px solid #e7edf0b5;border-radius:50%;background:linear-gradient(145deg,#343f49d9,#101820e8);color:#fff;font:900 clamp(19px,3.1vh,27px)/1 system-ui;box-shadow:0 3px 12px #0008,inset 0 1px 0 #ffffff35;pointer-events:auto;touch-action:none}
+#walk-controls #walk-run{left:calc(4.2vw + clamp(84px,16vh,112px));bottom:calc(env(safe-area-inset-bottom) + clamp(100px,20vh,145px));width:clamp(48px,8vh,66px);height:clamp(48px,8vh,66px);font-size:9px;letter-spacing:.4px;border-color:#ffe0a0;background:linear-gradient(145deg,#9a6a27e8,#4c3519ed)}
+#walk-controls #walk-run.is-running{border-color:#9bffc9;background:linear-gradient(145deg,#23996b,#0a573e)}
+#walk-controls #walk-jump{right:7vw;bottom:calc(env(safe-area-inset-bottom) + 17vh);border-color:#b9e7ff;background:linear-gradient(145deg,#427b9be8,#183c54ed)}
+#walk-controls #walk-crouch{right:20vw;bottom:calc(env(safe-area-inset-bottom) + 6vh)}
+#walk-controls #walk-prone{right:6vw;bottom:calc(env(safe-area-inset-bottom) + 5vh)}
+#walk-controls #walk-crouch.is-active,#walk-controls #walk-prone.is-active{border-color:#9bffc9;background:linear-gradient(145deg,#238b6b,#104b43)}
+#walk-controls button:active,.controls button:active{transform:scale(.94);filter:brightness(1.22)}
+#vehicle-action{z-index:12;top:calc(env(safe-area-inset-top) + 8vh);right:5vw;bottom:auto;left:auto;width:clamp(54px,9vh,76px);height:clamp(54px,9vh,76px);max-width:none;padding:5px;border:2px solid #e9f1f5b8;border-radius:50%;background:linear-gradient(145deg,#303e4be8,#101820ed);font:900 8px/1.15 system-ui;letter-spacing:.2px;display:grid;place-items:center;text-align:center}
+#vehicle-action[hidden]{display:none!important}
+body.on-foot .controls{display:none!important}
+body.on-foot #walk-controls.active{display:block}
+body.on-foot #vehicle-action{top:calc(env(safe-area-inset-top) + 8vh);right:5vw;bottom:auto}
+#camera-look-zone{z-index:1;left:42%;right:0;top:0;bottom:0}
+body.on-foot #camera-look-zone{left:39%;top:0;bottom:0}
+#walk-controls{z-index:10}
+#navigation-hud{z-index:5}
+@media(orientation:portrait){
+ .controls{bottom:calc(env(safe-area-inset-bottom) + 2vh);padding:0 3vw}
+ #walk-joystick{left:4vw;bottom:calc(env(safe-area-inset-bottom) + 3vh)}
+ #walk-controls #walk-run{left:calc(4vw + 80px);bottom:calc(env(safe-area-inset-bottom) + 14vh)}
+ #walk-controls #walk-jump{right:5vw;bottom:calc(env(safe-area-inset-bottom) + 18vh)}
+ #walk-controls #walk-crouch{right:22vw;bottom:calc(env(safe-area-inset-bottom) + 7vh)}
+ #walk-controls #walk-prone{right:5vw;bottom:calc(env(safe-area-inset-bottom) + 6vh)}
+}
