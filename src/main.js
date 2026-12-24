@@ -469,21 +469,22 @@ const interiorExit=document.createElement('button');interiorExit.id='interior-ex
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button" aria-label="Run or sprint">RUN</button><button id="walk-jump" type="button" aria-label="Jump">↑</button><button id="walk-crouch" type="button" aria-label="Crouch" aria-pressed="false">⌄</button><button id="walk-prone" type="button" aria-label="Prone" aria-pressed="false">↓</button></div>';document.body.appendChild(walkControls);
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
-let walkSpeedMode=0; // 0 walk, 1 jog, 2 run, 3 sprint
+let walkSpeedMode=0;
+let walkAutoRun=false;
 function setWalkSpeedMode(mode){
- walkSpeedMode=THREE.MathUtils.clamp(Math.round(mode),0,3);
- const labels=WALK_MODE_LABELS;
- walkRunButton.textContent=labels[walkSpeedMode];
- walkRunButton.classList.toggle('is-running',walkSpeedMode>0);
- walkRunButton.dataset.mode=['walk','jog','run','sprint'][walkSpeedMode];
- walkRunButton.setAttribute('aria-pressed',String(walkSpeedMode>0));
+ walkAutoRun=mode===3;
+ walkSpeedMode=walkAutoRun?3:0;
+ walkRunButton.textContent=walkAutoRun?'RUNNING':'RUN';
+ walkRunButton.classList.toggle('is-running',walkAutoRun);
+ walkRunButton.dataset.mode=walkAutoRun?'sprint':'walk';
+ walkRunButton.setAttribute('aria-pressed',String(walkAutoRun));
 }
 function resetWalkStick(){walkStick.x=0;walkStick.y=0;walkStick.pointer=null;walkKnob.style.transform='translate(-50%,-50%)'}
 walkJoystick.addEventListener('pointerdown',e=>{if(walkStick.pointer!==null)return;e.preventDefault();walkStick.pointer=e.pointerId;walkJoystick.setPointerCapture(e.pointerId);moveWalkStick(e)});
 walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.pointer)moveWalkStick(e)});
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
-const walkRunButton=walkControls.querySelector('#walk-run');setWalkSpeedMode(0);walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);setWalkSpeedMode((walkSpeedMode+1)%4);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
+const walkRunButton=walkControls.querySelector('#walk-run');setWalkSpeedMode(0);walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);if(walkPosture==='standing')setWalkSpeedMode(walkAutoRun?0:3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
 const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
  let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
  const postureClearanceRay=new THREE.Raycaster(),postureRayOrigin=new THREE.Vector3(),postureRayUp=new THREE.Vector3(0,1,0);
@@ -580,11 +581,12 @@ function exitInterior(){
 }
 interiorPrompt.addEventListener('click',enterInterior);interiorExit.addEventListener('click',exitInterior);
 function updateInterior(dt){
- const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1);
- const side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
+ const autoRun=walkAutoRun&&walkPosture==='standing';
+ const forward=autoRun?1:THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1);
+ const side=autoRun?0:THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
  const inputLength=Math.hypot(forward,side),magnitude=THREE.MathUtils.clamp(inputLength,0,1);
  const f=inputLength>1?forward/inputLength:forward,s=inputLength>1?side/inputLength:side;
- const mode=keys.Shift?2:walkSpeedMode,moveSpeed=mode===2?5.35:mode===1?3.65:2.05;
+ const mode=autoRun||keys.Shift?3:walkSpeedMode,moveSpeed=mode===3?6.8:mode===2?5.35:mode===1?3.65:2.05;
  const viewYaw=onFoot?walkCameraYaw:cameraYaw,move=moveSpeed*magnitude*dt;
  interiorState.walkX=THREE.MathUtils.clamp(interiorState.walkX+(Math.sin(viewYaw)*f+Math.cos(viewYaw)*s)*move,-4.75,4.75);
  interiorState.walkZ=THREE.MathUtils.clamp(interiorState.walkZ+(-Math.cos(viewYaw)*f+Math.sin(viewYaw)*s)*move,-4.75,4.75);
@@ -985,11 +987,12 @@ function updateStreetWalk(dt){
   t.mesh.position.set(px,0,pz);t.mesh.rotation.y=Math.atan2(-dx*t.direction,-dz*t.direction);
   (t.mesh.userData.wheels||[]).forEach(w=>w.rotation.x-=t.direction*t.currentSpeed*dt/.43);
  }
- const forward=THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1),side=THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
+ const autoRun=walkAutoRun&&walkPosture==='standing';
+ const forward=autoRun?1:THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1),side=autoRun?0:THREE.MathUtils.clamp((keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+walkStick.x,-1,1);
  const inputLength=Math.hypot(forward,side),inputMagnitude=THREE.MathUtils.clamp(inputLength,0,1);
  const normalizedForward=inputLength>1?forward/inputLength:forward,normalizedSide=inputLength>1?side/inputLength:side;
- const posture=walkPosture,movementMode=posture==='standing'?(keys.Shift?3:walkSpeedMode):0,jogging=movementMode===1,running=movementMode>=2,sprinting=movementMode===3;
- const postureSpeed=posture==='prone'?.62:posture==='crouching'?1.35:1,walkSpeed=(movementMode===3?5.35:movementMode===2?3.65:movementMode===1?2.85:2.05)*postureSpeed,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
+ const posture=walkPosture,movementMode=posture==='standing'?(autoRun||keys.Shift?3:walkSpeedMode):0,jogging=movementMode===1,running=movementMode>=2,sprinting=movementMode===3;
+ const postureSpeed=posture==='prone'?.62:posture==='crouching'?1.35:1,walkSpeed=(movementMode===3?6.8:movementMode===2?5.35:movementMode===1?2.85:2.05)*postureSpeed,rig=walkCharacter.userData.walkRig,velocity=walkCharacter.userData.walkVelocity;
  const moving=inputMagnitude>.035;
  // Camera yaw is world-space and independent of character facing, exactly as in a third-person shooter.
  const walkViewYaw=walkCameraYaw;
@@ -1027,7 +1030,7 @@ function updateStreetWalk(dt){
   const targetHeading=Math.atan2(velocity.x,-velocity.z);
   const delta=Math.atan2(Math.sin(targetHeading-walkHeading),Math.cos(targetHeading-walkHeading));
   movementTurnAmount=Math.abs(delta);movementTurnDirection=Math.sign(delta);
-  walkHeading+=delta*(1-Math.exp(-(running?10:13)*dt));
+  walkHeading+=delta*(1-Math.exp(-(sprinting?7.2:running?8.5:13)*dt));
   walkCharacter.rotation.y=-walkHeading;
  }
  walkCycle+=dt*(sprinting?18.2:running?14.2:jogging?12.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
