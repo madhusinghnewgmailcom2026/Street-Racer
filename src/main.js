@@ -771,8 +771,8 @@ walkCharacter.userData.walkProceduralHumanoid=proceduralHumanoid;
 walkCharacter.userData.walkSlopeNormal=new THREE.Vector3(0,1,0);
 walkCharacter.userData.walkGroundY=0;
 walkCharacter.userData.walkFallback.visible=false;
-// Release the superseded primitive fallback; the original skinned humanoid above
-// is now the guaranteed offline character, while the optional GLB can still load.
+// Release the superseded primitive fallback; the continuous weighted humanoid
+// above is the self-contained offline character used by the player.
 const retiredFallback=walkCharacter.userData.walkFallback;
 if(retiredFallback){
  retiredFallback.traverse(object=>{
@@ -1044,11 +1044,25 @@ function updateStreetWalk(dt){
   let footTargets=null;
   if(posture==='standing'&&!ud.walkJumping&&ud.walkLandingTimer<=0){
    const yaw=walkCharacter.rotation.y,cosYaw=Math.cos(yaw),sinYaw=Math.sin(yaw);
+   const locks=ud.walkFootLocks||(ud.walkFootLocks=[{active:false,x:0,z:0},{active:false,x:0,z:0}]);
    for(let i=0;i<2;i++){
-    const side=i===0?-1:1,cycle=phase+(i===0?0:Math.PI);
-    const localX=side*.115,ankleLocalZ=Math.sin(cycle)*.075,soleLocalZ=ankleLocalZ-.105;
-    const worldX=walkCharacter.position.x+cosYaw*localX+sinYaw*soleLocalZ;
-    const worldZ=walkCharacter.position.z-sinYaw*localX+cosYaw*soleLocalZ;
+    const side=i===0?-1:1,cycle=phase+(i===0?0:Math.PI),gait=Math.sin(cycle);
+    const localX=side*.115,lock=locks[i];
+    let soleLocalZ=gait*.075-.105;
+    if(gait<=0){
+     // Capture the foot in world space at stance entry, then keep that contact
+     // point fixed while the pelvis travels over it to eliminate planted-foot slide.
+     if(!lock.active){
+      lock.x=walkCharacter.position.x+cosYaw*localX+sinYaw*soleLocalZ;
+      lock.z=walkCharacter.position.z-sinYaw*localX+cosYaw*soleLocalZ;
+      lock.active=true;
+     }
+     const dx=lock.x-walkCharacter.position.x,dz=lock.z-walkCharacter.position.z;
+     soleLocalZ=sinYaw*dx+cosYaw*dz;
+    }else lock.active=false;
+    const ankleLocalZ=soleLocalZ+.105;
+    const worldX=lock.active?lock.x:walkCharacter.position.x+cosYaw*localX+sinYaw*soleLocalZ;
+    const worldZ=lock.active?lock.z:walkCharacter.position.z-sinYaw*localX+cosYaw*soleLocalZ;
     const groundY=sampleWalkGround(worldX,worldZ,walkFootNormals[i]),normal=walkFootNormals[i],target=walkFootTargets[i];
     const legReach=.749;
     target.y=groundY-walkCharacter.position.y+.885-Math.sqrt(Math.max(.0001,legReach*legReach-ankleLocalZ*ankleLocalZ));
@@ -1057,6 +1071,8 @@ function updateStreetWalk(dt){
     target.normalZ=sinYaw*normal.x+cosYaw*normal.z;
    }
    footTargets=walkFootTargets;
+  }else if(ud.walkFootLocks){
+   ud.walkFootLocks.forEach(lock=>{lock.active=false});
   }
   ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets);
  }
