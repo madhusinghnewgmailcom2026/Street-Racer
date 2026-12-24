@@ -212,3 +212,17 @@ test('walking gait adds restrained pelvis bounce and alternating torso counter-r
   planted.userData.dispose();
   airbornePhase.userData.dispose();
 });
+
+
+test('late stance produces toe-off extension while early stance keeps the toe neutral', () => {
+  const pushOff=createProceduralHumanoid(THREE);
+  const earlyStance=createProceduralHumanoid(THREE);
+  pushOff.userData.updatePose('run',.05,-.14,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  earlyStance.userData.updatePose('run',.05,-.93,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  const pushToe=pushOff.userData.bones.Toe_L.rotation.x;
+  const earlyToe=earlyStance.userData.bones.Toe_L.rotation.x;
+  assert.ok(pushToe<earlyToe,'toe should extend at push-off, not throughout stance');
+  assert.ok(Number.isFinite(pushToe)&&Number.isFinite(earlyToe));
+  pushOff.userData.dispose();
+  earlyStance.userData.dispose();
+});
