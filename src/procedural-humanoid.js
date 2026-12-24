@@ -151,6 +151,14 @@ export function createProceduralHumanoid(THREE) {
   addEllipsoid([-.132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
   addEllipsoid([ .132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
 
+  // Facial landmarks: brows, eyelids and mouth add readable human expression.
+  addTube([-.083,1.778,-.104],[-.025,1.782,-.113],.006,.006,'Head','Head',palette.hair,7);
+  addTube([ .025,1.782,-.113],[ .083,1.778,-.104],.006,.006,'Head','Head',palette.hair,7);
+  addTube([-.043,1.690,-.112],[ .043,1.690,-.112],.004,.004,'Head','Head',new THREE.Color(0x6e3932),7);
+  addEllipsoid([0,1.675,-.103],[.050,.014,.010],'Head',new THREE.Color(0x60342e),5,10);
+  // A subtle jaw/chin transition and ears keep the silhouette from reading as a sphere.
+  addEllipsoid([0,1.675,-.005],[.092,.060,.090],'Head',palette.skin,7,12);
+
   // Arms: continuous tapered upper-arm and forearm tubes with joint blending.
   for(const side of [-1,1]){
     const s=side<0?'L':'R';
@@ -161,7 +169,9 @@ export function createProceduralHumanoid(THREE) {
     const wrist=makeBone('Wrist_'+s,fore,[0,-.040,0]);
     const hand=makeBone('Hand_'+s,wrist,[0,-.045,-.010]);
     const shoulderP=[side*.255,1.465,0], elbowP=[side*.355,1.165,-.005], wristP=[side*.365,.905,-.015];
+    addEllipsoid(shoulderP,[.090,.095,.085],'Shoulder_'+s,palette.skin,8,12);
     addTube(shoulderP,elbowP,.078,.080,'Shoulder_'+s,'UpperArm_'+s,palette.skin,12);
+    addEllipsoid(elbowP,[.066,.066,.067],'UpperArm_'+s,palette.skin,7,10);
     addTube(elbowP,wristP,.061,.064,'UpperArm_'+s,'Forearm_'+s,palette.skin,12);
     addEllipsoid([side*.365,.865,-.025],[.060,.082,.043],'Hand_'+s,palette.skin,7,10);
     for(let f=0;f<4;f++){
@@ -179,6 +189,7 @@ export function createProceduralHumanoid(THREE) {
     const toe=makeBone('Toe_'+s,foot,[0,-.018,-.085]);
     const hipP=[side*.115,.885,0],kneeP=[side*.12,.50,0],ankleP=[side*.12,.135,0];
     addTube(hipP,kneeP,.108,.112,'Thigh_'+s,'Knee_'+s,palette.pants,14);
+    addEllipsoid(kneeP,[.075,.078,.080],'Knee_'+s,palette.pants,7,12);
     addTube(kneeP,ankleP,.071,.076,'Knee_'+s,'Ankle_'+s,palette.pants,12);
     addEllipsoid([side*.12,.075,-.105],[.078,.065,.150],'Foot_'+s,palette.shoes,7,12);
     addTube([side*.12,.075,-.19],[side*.12,.065,-.245],.050,.045,'Foot_'+s,'Toe_'+s,palette.shoes,8);
@@ -213,14 +224,19 @@ export function createProceduralHumanoid(THREE) {
     const turning=state==='turn-left'||state==='turn-right'||state==='turn-180';
     const stride=(state==='sprint'?.82:state==='run'?.66:state==='jog'?.54:.44)*Math.min(1,speedFactor);
     const breath=Math.sin((group.userData.idleClock=(group.userData.idleClock||0)+step*1.55));
+    const previousSpeed=group.userData.previousSpeed??speedFactor;
+    const acceleration=step>1e-5?THREE.MathUtils.clamp((speedFactor-previousSpeed)/step,-3.5,3.5):0;
+    group.userData.previousSpeed=speedFactor;
+    const forwardLean=fast?-.075:state==='jog'?-.045:0;
+    const accelerationLean=THREE.MathUtils.clamp(-acceleration*.012,-.045,.045);
     const recovery=state==='getting-up'||state==='landing-recovery';
     damp(hips.position,'y',prone?.36:crouch?.66:.94,10);
     damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
     damp(hips.rotation,'z',-sideInput*.045,8);
-    damp(spine.rotation,'x',prone?-.10:crouch?.16:airborne?-.13:landing?.18:recovery?-.10:breath*.012-.02,8);
+    damp(spine.rotation,'x',prone?-.10:crouch?.16:airborne?-.13:landing?.18:recovery?-.10:forwardLean+accelerationLean+breath*.012-.02,8);
     damp(spine.rotation,'z',-sideInput*.055,8);
-    damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:fast?-.055:breath*.008,8);
-    damp(chest.rotation,'x',prone?-.06:crouch?.10:airborne?-.16:landing?-.10:fast?-.08:breath*.008,8);
+    damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:forwardLean*.72+accelerationLean*.55+breath*.008,8);
+    damp(chest.rotation,'x',prone?-.06:crouch?.10:airborne?-.16:landing?-.10:forwardLean*.55+accelerationLean*.35+breath*.008,8);
     damp(chest.rotation,'z',-sideInput*.04,8);
     damp(neck.rotation,'x',airborne?.05:0,8);
     damp(head.rotation,'x',airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008,7);
@@ -245,7 +261,13 @@ export function createProceduralHumanoid(THREE) {
       damp(arm.rotation,'x',prone?-1.05:airborne?-.88:landing?-.50:recovery?-.32:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
       damp(fore.rotation,'x',prone?-.12:airborne?-.58:landing?-.45:fast?-.68:moving?-.20:-.10,9);
-      damp(hand.rotation,'x',0,8);
+      damp(hand.rotation,'x',moving?-.035:0,8);
+      for(let finger=0;finger<4;finger++){
+        const fingerBone=bones['Finger'+finger+'_'+s];
+        if(fingerBone)damp(fingerBone.rotation,'x',moving?-.10:Math.sin((group.userData.idleClock||0)*.7+finger)*.012,8);
+      }
+      const thumbBone=bones['Thumb_'+s];
+      if(thumbBone)damp(thumbBone.rotation,'z',side*(moving?-.08:0),8);
       damp(bones['Clavicle_'+s].rotation,'z',side*(moving?.025:breath*.006),8);
       damp(bones['Wrist_'+s].rotation,'x',moving?-.06:0,8);
     }
