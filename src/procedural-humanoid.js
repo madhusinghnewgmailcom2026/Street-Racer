@@ -296,8 +296,9 @@ export function createProceduralHumanoid(THREE) {
       damp(foot.rotation,'z',terrainRoll,10);
       // Late-stance toe extension creates a visible push-off; during swing
       // the toe lifts clear of the ground instead of staying rigidly flat.
-      const toeOff=moving&&!prone&&!airborne&&!landing&&gaitWeight>0
-        ?THREE.MathUtils.clamp((Math.sin(cycle)+.34)/.34,0,1)*THREE.MathUtils.clamp(-Math.sin(cycle)+.18,0,1):0;
+      const gaitSignal=Math.sin(cycle);
+      const toeOff=moving&&!prone&&!airborne&&!landing&&gaitWeight>0&&gaitSignal<0
+        ?THREE.MathUtils.clamp((gaitSignal+.28)/.28,0,1):0;
       const toeTarget=prone?0:lift*.24-toeOff*(fast?.34:.27);
       damp(bones['Toe_'+s].rotation,'x',toeTarget,11);
       damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
