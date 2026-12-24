@@ -276,3 +276,13 @@ body.on-foot #camera-look-zone{left:39%;top:0;bottom:0}
  #walk-controls #walk-crouch{right:22vw;bottom:calc(env(safe-area-inset-bottom) + 7vh)}
  #walk-controls #walk-prone{right:5vw;bottom:calc(env(safe-area-inset-bottom) + 6vh)}
 }
+
+/* Reliable touch feedback and accessible pressed state for the four driving controls. */
+.controls button.is-held,
+.controls button[aria-pressed="true"]{
+ transform:scale(.93);
+ filter:brightness(1.35);
+ box-shadow:0 0 0 3px #8deaff66,0 0 18px #42d9ff88,inset 0 2px 8px #0008;
+}
+.controls button{transition:transform .07s ease,filter .07s ease,box-shadow .07s ease}
+#walk-controls button[aria-pressed="true"]{filter:brightness(1.22)}
