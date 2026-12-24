@@ -97,7 +97,7 @@ export function createProceduralHumanoid(THREE) {
     torso.push(ring);
   }
   for(let r=0;r<torso.length-1;r++) for(let j=0;j<ringSegments;j++)
-    quad(torso[r][j],torso[r][(j+1)%ringSegments],torso[r+1][(j+1)%ringSegments],torso[r+1][j]);
+    quad(torso[r][j],torso[r+1][j],torso[r+1][(j+1)%ringSegments],torso[r][(j+1)%ringSegments]);
 
   // Oriented tapered tube; joint ends blend into their neighbouring bones.
   function addTube(a,b,radiusX,radiusZ,startBone,endBone,color,segments=10) {
@@ -141,7 +141,7 @@ export function createProceduralHumanoid(THREE) {
       rings.push(ring);
     }
     for(let r=0;r<rings.length-1;r++)for(let j=0;j<lon;j++)
-      quad(rings[r][j],rings[r][(j+1)%lon],rings[r+1][(j+1)%lon],rings[r+1][j]);
+      quad(rings[r][j],rings[r+1][j],rings[r+1][(j+1)%lon],rings[r][(j+1)%lon]);
   }
 
   // Face details are attached to the head; subtle features avoid a blank mannequin.
