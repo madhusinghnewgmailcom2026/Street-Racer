@@ -249,11 +249,19 @@ export function createProceduralHumanoid(THREE) {
     const turnAmount=THREE.MathUtils.clamp(Number.isFinite(turnInput?.amount)?turnInput.amount:0,0,1);
     const turnDirection=THREE.MathUtils.clamp(Number.isFinite(turnInput?.direction)?turnInput.direction:0,-1,1);
     const turnLean=turnAmount*turnDirection*(fast?.105: .075)*Math.min(1,Math.max(.25,speedFactor));
-    damp(hips.position,'y',prone?.36:crouch?.78:.94,10);
+    // Small centre-of-mass motion follows the gait cycle; it fades out when
+    // stationary and is reduced in crouch so the feet do not appear to bounce.
+    const gaitWeight=moving&&!prone&&!airborne&&!landing?Math.min(1,Math.max(0,speedFactor)):0;
+    const gaitBounce=Math.abs(Math.cos(phase*2))*(fast?.026:.016)*gaitWeight;
+    const gaitSway=Math.sin(phase)*.018*gaitWeight;
+    const gaitTwist=Math.sin(phase)*.018*gaitWeight;
+    damp(hips.position,'y',(prone?.36:crouch?.78:.94)+gaitBounce,10);
     damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
-    damp(hips.rotation,'z',-sideInput*.045+turnLean*.18,8);
+    damp(hips.rotation,'z',-sideInput*.045+turnLean*.18+gaitSway,8);
+    damp(hips.rotation,'y',gaitTwist,9);
     damp(spine.rotation,'x',prone?-.10:crouch?.16:jumpingUp?-.18:falling?.06:landing?.22:recovery?-.10:state==='start'?-.10:state==='stop'?.07:forwardLean+accelerationLean+breath*.012-.02,8);
-    damp(spine.rotation,'z',-sideInput*.055+turnLean,8);
+    damp(spine.rotation,'z',-sideInput*.055+turnLean-gaitSway*.48,8);
+    damp(spine.rotation,'y',-gaitTwist*.55,9);
     damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:forwardLean*.72+accelerationLean*.55+breath*.008,8);
     damp(spine2.rotation,'z',turnLean*.62-sideInput*.025,8);
     damp(chest.rotation,'x',prone?-.06:crouch?.10:jumpingUp?-.20:falling?.07:landing?-.14:state==='start'?-.08:state==='stop'?.05:forwardLean*.55+accelerationLean*.35+breath*.008,8);
