@@ -301,7 +301,7 @@ export function createProceduralHumanoid(THREE) {
         ?THREE.MathUtils.clamp((gaitSignal+.28)/.28,0,1):0;
       const toeTarget=prone?0:lift*.24-toeOff*(fast?.34:.27);
       damp(bones['Toe_'+s].rotation,'x',toeTarget,11);
-      damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
+      damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025)-turnDirection*turnAmount*.045,9);
       damp(fore.rotation,'x',prone?-.12:jumpingUp?-.72:falling?-.30:landing?-.62:fast?-.68:moving?-.20:-.10,9);
       damp(hand.rotation,'x',moving?-.035:0,8);
