@@ -283,7 +283,8 @@ export function createProceduralHumanoid(THREE) {
       const target=footTargets?.[side<0?0:1];
       const ik=target&&!prone&&!airborne&&!landing
         ?solveTwoBoneLegIK({hipY:hips.position.y-.055,hipZ:0,targetY:target.y,targetZ:target.z,upperLength:.385,lowerLength:.365,kneeBend:-1}):null;
-      const ikWeight=ik?THREE.MathUtils.clamp(footTargets.weight??1,0,1):0;
+      const requestedIKWeight=footTargets?.weight;
+      const ikWeight=ik?THREE.MathUtils.clamp(Number.isFinite(requestedIKWeight)?requestedIKWeight:1,0,1):0;
       damp(leg.rotation,'x',ik?THREE.MathUtils.lerp(thighTarget,ik.hipAngle,ikWeight):thighTarget,10);
       damp(knee.rotation,'x',ik?THREE.MathUtils.lerp(kneeFlex,ik.kneeAngle,ikWeight):kneeFlex,11);
       // Terrain samples can briefly be incomplete at map seams or while
