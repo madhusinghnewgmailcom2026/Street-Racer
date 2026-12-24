@@ -1,9 +1,11 @@
-// Original, lightweight skinned humanoid fallback for Street Racer X.
-// One SkinnedMesh, a complete humanoid hierarchy and damped procedural poses.
+// Street Racer X — continuous, weighted procedural male humanoid.
+// The mesh is generated as a connected torso surface plus tapered limb surfaces,
+// with blended skin influences at joint transitions. No external runtime assets.
 import { solveTwoBoneLegIK } from './human-foot-ik.js';
+
 export function createProceduralHumanoid(THREE) {
   const group = new THREE.Group();
-  group.name = 'Street Racer X original skinned humanoid';
+  group.name = 'Street Racer X realistic male humanoid';
   const bones = {};
   const allBones = [];
   const makeBone = (name, parent, position) => {
@@ -19,162 +21,244 @@ export function createProceduralHumanoid(THREE) {
   const root = makeBone('Root', null, [0, 0, 0]);
   const hips = makeBone('Hips', root, [0, .94, 0]);
   const spine = makeBone('Spine', hips, [0, .12, 0]);
-  const chest = makeBone('Chest', spine, [0, .22, 0]);
+  const spine2 = makeBone('Spine2', spine, [0, .12, 0]);
+  const chest = makeBone('Chest', spine2, [0, .18, 0]);
   const neck = makeBone('Neck', chest, [0, .18, 0]);
   const head = makeBone('Head', neck, [0, .14, 0]);
-  const parts = [];
-  const materials = [
-    new THREE.MeshStandardMaterial({ color: 0xb87955, roughness: .82 }),
-    new THREE.MeshStandardMaterial({ color: 0x263b55, roughness: .76 }),
-    new THREE.MeshStandardMaterial({ color: 0x182431, roughness: .88 }),
-    new THREE.MeshStandardMaterial({ color: 0x111820, roughness: .92 }),
-    new THREE.MeshStandardMaterial({ color: 0x9b654b, roughness: .86 })
+
+  const positions = [], skinIndices = [], skinWeights = [], colors = [], indices = [];
+  const palette = {
+    skin: new THREE.Color(0xb87955),
+    shirt: new THREE.Color(0x263b55),
+    pants: new THREE.Color(0x182431),
+    shoes: new THREE.Color(0x101820),
+    hair: new THREE.Color(0x17191d),
+    eye: new THREE.Color(0x211a17)
+  };
+  const boneIndex = name => {
+    const i = allBones.indexOf(bones[name]);
+    return i < 0 ? 0 : i;
+  };
+  const addVertex = (p, weights, color) => {
+    positions.push(p[0], p[1], p[2]);
+    const valid = weights.filter(w => bones[w[0]] && w[1] > 0).slice(0, 4);
+    let total = valid.reduce((s, w) => s + w[1], 0);
+    if (!total) { valid.push(['Root', 1]); total = 1; }
+    const ids = [0,0,0,0], ws = [0,0,0,0];
+    valid.forEach((w, i) => { ids[i] = boneIndex(w[0]); ws[i] = w[1] / total; });
+    skinIndices.push(...ids); skinWeights.push(...ws);
+    colors.push(color.r, color.g, color.b);
+    return positions.length / 3 - 1;
+  };
+  const tri = (a,b,c) => indices.push(a,b,c);
+  const quad = (a,b,c,d) => { tri(a,b,d); tri(b,c,d); };
+
+  // A single lofted surface forms pelvis, abdomen, rib cage, neck and skull.
+  // Adjacent rings share vertices, avoiding the old stack-of-spheres silhouette.
+  const torsoRings = [
+    [.765,.145,.105,'pants','Hips'],
+    [.815,.185,.125,'pants','Hips'],
+    [.900,.205,.137,'pants','Hips'],
+    [.975,.185,.125,'shirt','Hips'],
+    [1.045,.158,.112,'shirt','Spine'],
+    [1.125,.165,.118,'shirt','Spine'],
+    [1.215,.190,.132,'shirt','Spine2'],
+    [1.315,.235,.145,'shirt','Chest'],
+    [1.405,.258,.148,'shirt','Chest'],
+    [1.485,.228,.132,'shirt','Chest'],
+    [1.545,.092,.080,'skin','Neck'],
+    [1.605,.070,.071,'skin','Neck'],
+    [1.650,.093,.096,'skin','Head'],
+    [1.705,.126,.116,'skin','Head'],
+    [1.790,.132,.119,'skin','Head'],
+    [1.855,.112,.105,'skin','Head'],
+    [1.895,.060,.061,'hair','Head'],
+    [1.907,.012,.014,'hair','Head']
   ];
-  const boneIndex = name => allBones.indexOf(bones[name]);
-  const addEllipsoid = (name, center, scale, boneName, materialIndex) => {
-    const geometry = new THREE.SphereGeometry(1, 18, 14);
-    geometry.scale(scale[0], scale[1], scale[2]);
-    geometry.translate(center[0], center[1], center[2]);
-    geometry.computeVertexNormals();
-    parts.push({ geometry, bone: boneIndex(boneName), material: materialIndex, name });
-  };
-  const segment = (name, a, b, width, depth, boneName, materialIndex) => {
-    const center = [(a[0]+b[0])*.5, (a[1]+b[1])*.5, (a[2]+b[2])*.5];
-    const length = Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2])*.58;
-    addEllipsoid(name, center, [width, Math.max(width,length), depth], boneName, materialIndex);
-  };
-
-  addEllipsoid('Pelvis', [0,.94,0], [.205,.145,.135], 'Hips', 1);
-  addEllipsoid('Abdomen', [0,1.13,0], [.17,.19,.12], 'Spine', 1);
-  addEllipsoid('Chest volume', [0,1.36,0], [.255,.235,.145], 'Chest', 1);
-  addEllipsoid('Neck volume', [0,1.59,0], [.075,.105,.075], 'Neck', 0);
-  addEllipsoid('Head volume', [0,1.735,0], [.125,.155,.12], 'Head', 0);
-  addEllipsoid('Hair cap', [0,1.82,-.012], [.13,.085,.125], 'Head', 3);
-  addEllipsoid('Nose', [0,1.72,-.112], [.025,.035,.025], 'Head', 4);
-  for (const side of [-1,1]) {
-    const suffix = side < 0 ? 'L' : 'R';
-    const shoulder = makeBone('Shoulder_'+suffix, chest, [side*.235,.105,0]);
-    const upperArm = makeBone('UpperArm_'+suffix, shoulder, [side*.115,-.035,0]);
-    const forearm = makeBone('Forearm_'+suffix, upperArm, [0,-.285,0]);
-    makeBone('Hand_'+suffix, forearm, [0,-.255,-.008]);
-    const hip = makeBone('Thigh_'+suffix, hips, [side*.115,-.055,0]);
-    makeBone('Knee_'+suffix, hip, [0,-.385,0]);
-    const ankle = makeBone('Ankle_'+suffix, bones['Knee_'+suffix], [0,-.365,0]);
-    makeBone('Foot_'+suffix, ankle, [0,-.035,-.055]);
-    const shoulderPos=[side*.255,1.465,0], elbowPos=[side*.35,1.14,0], wristPos=[side*.35,.88,-.008];
-    addEllipsoid('Shoulder pad '+suffix, shoulderPos, [.125,.125,.125], 'Shoulder_'+suffix, 1);
-    segment('Upper arm '+suffix, shoulderPos, elbowPos, .078,.078,'UpperArm_'+suffix,1);
-    addEllipsoid('Elbow '+suffix, elbowPos,[.071,.071,.071],'Forearm_'+suffix,0);
-    segment('Forearm '+suffix,elbowPos,wristPos,.061,.063,'Forearm_'+suffix,0);
-    addEllipsoid('Hand '+suffix,[side*.35,.825,-.02],[.065,.085,.043],'Hand_'+suffix,0);
-    for(let f=0;f<4;f++)addEllipsoid('Finger '+suffix+f,[side*(.31+f*.025),.755,-.035],[.012,.045,.014],'Hand_'+suffix,0);
-    const hipPos=[side*.115,.885,0],kneePos=[side*.12,.50,0],anklePos=[side*.12,.135,0];
-    addEllipsoid('Hip joint '+suffix,hipPos,[.115,.12,.12],'Thigh_'+suffix,1);
-    segment('Thigh '+suffix,hipPos,kneePos,.105,.11,'Thigh_'+suffix,2);
-    addEllipsoid('Knee joint '+suffix,kneePos,[.078,.082,.082],'Knee_'+suffix,2);
-    segment('Shin '+suffix,kneePos,anklePos,.068,.073,'Knee_'+suffix,2);
-    addEllipsoid('Ankle '+suffix,anklePos,[.062,.065,.065],'Ankle_'+suffix,0);
-    addEllipsoid('Foot '+suffix,[side*.12,.075,-.105],[.078,.07,.155],'Foot_'+suffix,3);
-  }
-
-  const positions=[], normals=[], skinIndices=[], skinWeights=[], indices=[], groups=[];
-  let vertexOffset=0,indexOffset=0;
-  for(const part of parts){
-    const g=part.geometry, p=g.attributes.position, n=g.attributes.normal;
-    for(let i=0;i<p.count;i++){
-      positions.push(p.getX(i),p.getY(i),p.getZ(i));
-      normals.push(n.getX(i),n.getY(i),n.getZ(i));
-      skinIndices.push(part.bone,0,0,0);
-      skinWeights.push(1,0,0,0);
+  const ringSegments = 24;
+  const torso = [];
+  for (let r=0; r<torsoRings.length; r++) {
+    const [y,rx,rz,mat,bone] = torsoRings[r];
+    const ring=[];
+    for (let j=0; j<ringSegments; j++) {
+      const a=j/ringSegments*Math.PI*2;
+      const x=Math.cos(a)*rx;
+      const z=Math.sin(a)*rz;
+      let weights;
+      if (bone==='Hips') weights=[['Hips',.82],['Spine',.18]];
+      else if (bone==='Spine') weights=[['Hips',.18],['Spine',.62],['Spine2',.20]];
+      else if (bone==='Spine2') weights=[['Spine',.22],['Spine2',.58],['Chest',.20]];
+      else if (bone==='Chest') weights=[['Spine2',.18],['Chest',.82]];
+      else if (bone==='Neck') weights=[['Chest',.18],['Neck',.62],['Head',.20]];
+      else weights=[['Neck',.16],['Head',.84]];
+      const color=palette[mat];
+      ring.push(addVertex([x,y,z],weights,color));
     }
-    const ix=g.index;
-    if(ix){for(let i=0;i<ix.count;i++)indices.push(ix.getX(i)+vertexOffset);}
-    else{for(let i=0;i<p.count;i++)indices.push(i+vertexOffset);}
-    const count=indices.length-indexOffset;
-    groups.push({start:indexOffset,count,materialIndex:part.material});
-    indexOffset+=count;vertexOffset+=p.count;g.dispose();
+    torso.push(ring);
   }
+  for(let r=0;r<torso.length-1;r++) for(let j=0;j<ringSegments;j++)
+    quad(torso[r][j],torso[r][(j+1)%ringSegments],torso[r+1][(j+1)%ringSegments],torso[r+1][j]);
+
+  // Oriented tapered tube; joint ends blend into their neighbouring bones.
+  function addTube(a,b,radiusX,radiusZ,startBone,endBone,color,segments=10) {
+    const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b);
+    const axis=B.clone().sub(A).normalize();
+    let u=new THREE.Vector3(1,0,0);
+    if(Math.abs(axis.dot(u))>.92)u.set(0,0,1);
+    u.cross(axis).normalize();
+    const v=axis.clone().cross(u).normalize();
+    const rings=[];
+    for(let k=0;k<=8;k++){
+      const t=k/8, center=A.clone().lerp(B,t);
+      const taper=1-.10*Math.abs(t-.5)*2;
+      const ring=[];
+      for(let j=0;j<segments;j++){
+        const angle=j/segments*Math.PI*2;
+        const p=center.clone()
+          .addScaledVector(u,Math.cos(angle)*radiusX*taper)
+          .addScaledVector(v,Math.sin(angle)*radiusZ*taper);
+        const blend=THREE.MathUtils.smoothstep(t,.22,.78);
+        const weights=[[startBone,1-blend],[endBone,blend]];
+        ring.push(addVertex([p.x,p.y,p.z],weights,color));
+      }
+      rings.push(ring);
+    }
+    for(let r=0;r<rings.length-1;r++)for(let j=0;j<segments;j++)
+      quad(rings[r][j],rings[r][(j+1)%segments],rings[r+1][(j+1)%segments],rings[r+1][j]);
+  }
+  function addEllipsoid(center,scale,boneName,color,lat=8,lon=12){
+    const rings=[];
+    for(let i=0;i<=lat;i++){
+      const phi=-Math.PI/2+Math.PI*i/lat, ring=[];
+      for(let j=0;j<lon;j++){
+        const theta=2*Math.PI*j/lon;
+        ring.push(addVertex([
+          center[0]+Math.cos(phi)*Math.cos(theta)*scale[0],
+          center[1]+Math.sin(phi)*scale[1],
+          center[2]+Math.cos(phi)*Math.sin(theta)*scale[2]
+        ],[[boneName,1]],color));
+      }
+      rings.push(ring);
+    }
+    for(let r=0;r<rings.length-1;r++)for(let j=0;j<lon;j++)
+      quad(rings[r][j],rings[r][(j+1)%lon],rings[r+1][(j+1)%lon],rings[r+1][j]);
+  }
+
+  // Face details are attached to the head; subtle features avoid a blank mannequin.
+  addEllipsoid([-.052,1.755,-.103],[.014,.012,.009],'Head',palette.eye,5,8);
+  addEllipsoid([ .052,1.755,-.103],[.014,.012,.009],'Head',palette.eye,5,8);
+  addEllipsoid([0,1.716,-.123],[.021,.030,.022],'Head',palette.skin,6,8);
+  addEllipsoid([-.132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
+  addEllipsoid([ .132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
+
+  // Arms: continuous tapered upper-arm and forearm tubes with joint blending.
+  for(const side of [-1,1]){
+    const s=side<0?'L':'R';
+    const clav=makeBone('Clavicle_'+s,chest,[side*.115,.075,0]);
+    const shoulder=makeBone('Shoulder_'+s,clav,[side*.115,.015,0]);
+    const upper=makeBone('UpperArm_'+s,shoulder,[side*.035,-.105,0]);
+    const fore=makeBone('Forearm_'+s,upper,[side*.015,-.285,0]);
+    const wrist=makeBone('Wrist_'+s,fore,[0,-.245,0]);
+    const hand=makeBone('Hand_'+s,wrist,[0,-.045,-.005]);
+    const shoulderP=[side*.255,1.465,0], elbowP=[side*.355,1.165,-.005], wristP=[side*.365,.905,-.015];
+    addTube(shoulderP,elbowP,.078,.080,'Shoulder_'+s,'UpperArm_'+s,palette.skin,12);
+    addTube(elbowP,wristP,.061,.064,'UpperArm_'+s,'Forearm_'+s,palette.skin,12);
+    addEllipsoid([side*.365,.865,-.025],[.060,.082,.043],'Hand_'+s,palette.skin,7,10);
+    for(let f=0;f<4;f++){
+      const spread=(f-1.5)*.022;
+      const finger=makeBone('Finger'+f+'_'+s,hand,[spread,-.045,-.006]);
+      addTube([side*.365+spread,.835,-.035],[side*.365+spread,.765,-.040],.010,.010,'Hand_'+s,'Finger'+f+'_'+s,palette.skin,7);
+    }
+    const thumb=makeBone('Thumb_'+s,hand,[side*.045,-.012,-.005]);
+    addTube([side*.365,.865,-.025],[side*.365+side*.065,.815,-.045],.014,.014,'Hand_'+s,'Thumb_'+s,palette.skin,7);
+
+    const thigh=makeBone('Thigh_'+s,hips,[side*.115,-.055,0]);
+    const knee=makeBone('Knee_'+s,thigh,[0,-.385,0]);
+    const ankle=makeBone('Ankle_'+s,knee,[0,-.365,0]);
+    const foot=makeBone('Foot_'+s,ankle,[0,-.035,-.055]);
+    const toe=makeBone('Toe_'+s,foot,[0,-.018,-.085]);
+    const hipP=[side*.115,.885,0],kneeP=[side*.12,.50,0],ankleP=[side*.12,.135,0];
+    addTube(hipP,kneeP,.108,.112,'Thigh_'+s,'Knee_'+s,palette.pants,14);
+    addTube(kneeP,ankleP,.071,.076,'Knee_'+s,'Ankle_'+s,palette.pants,12);
+    addEllipsoid([side*.12,.075,-.105],[.078,.065,.150],'Foot_'+s,palette.shoes,7,12);
+    addTube([side*.12,.075,-.19],[side*.12,.065,-.245],.050,.045,'Foot_'+s,'Toe_'+s,palette.shoes,8);
+  }
+
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
   geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndices,4));
   geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeights,4));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setIndex(indices);
-  for(const g of groups)geometry.addGroup(g.start,g.count,g.materialIndex);
+  geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
+  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:0});
   const skeleton=new THREE.Skeleton(allBones);
-  const mesh=new THREE.SkinnedMesh(geometry,materials);
-  mesh.name='Original humanoid skinned body';
-  mesh.castShadow=true;mesh.receiveShadow=true;
-  mesh.add(root);
-  group.add(mesh);
+  const mesh=new THREE.SkinnedMesh(geometry,material);
+  mesh.name='Continuous weighted male character mesh';
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
+  mesh.add(root);group.add(mesh);
   group.updateMatrixWorld(true);
   mesh.bind(skeleton);
-  mesh.frustumCulled=false;
   group.userData.bones=bones;
   group.userData.skeleton=skeleton;
-
-  // Idle breathing has its own clock so the character never freezes when still.
-  let idleClock=0;
+  group.userData.mesh=mesh;
   group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null)=>{
     const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,dt)};
-    idleClock+=Math.min(Math.max(dt,0),.05);
-    const moving=speedFactor>.045;
-    const fast=state==='sprint'||state==='run';
+    const step=Math.min(Math.max(dt,0),.05);
+    const moving=speedFactor>.045, fast=state==='sprint'||state==='run';
     const crouch=posture==='crouching',prone=posture==='prone';
     const airborne=state==='jump'||state==='falling';
     const landing=state==='landing'||state==='landing-recovery';
     const turning=state==='turn-left'||state==='turn-right'||state==='turn-180';
     const stride=(state==='sprint'?.82:state==='run'?.66:state==='jog'?.54:.44)*Math.min(1,speedFactor);
-    const breath=Math.sin(idleClock*1.55);
+    const breath=Math.sin((group.userData.idleClock=(group.userData.idleClock||0)+step*1.55));
     const recovery=state==='getting-up'||state==='landing-recovery';
     damp(hips.position,'y',prone?.36:crouch?.66:.94,10);
-    damp(hips.rotation,'x',prone?-1.48:landing?.10:recovery?-.16:0,8);
-    damp(hips.rotation,'z',turning?Math.sin(idleClock*8)*.035:0,7);
-    damp(spine.rotation,'x',prone?-.10:crouch?.18:airborne?-.13:landing?.18:recovery?-.10:fast?-.10:breath*.012-.025,8);
-    damp(spine.rotation,'z',-sideInput*.065,8);
-    damp(chest.rotation,'x',prone?-.06:crouch?.13:airborne?-.18:landing?-.12:fast?-.09:breath*.009,8);
-    damp(chest.rotation,'z',-sideInput*.045,8);
-    damp(head.rotation,'x',airborne?.08:landing?-.06:Math.sin(idleClock*.8)*.008,7);
-    damp(head.rotation,'y',turning?Math.sin(idleClock*5)*.035:0,7);
-
+    damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
+    damp(hips.rotation,'z',-sideInput*.045,8);
+    damp(spine.rotation,'x',prone?-.10:crouch?.16:airborne?-.13:landing?.18:recovery?-.10:breath*.012-.02,8);
+    damp(spine.rotation,'z',-sideInput*.055,8);
+    damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:fast?-.055:breath*.008,8);
+    damp(chest.rotation,'x',prone?-.06:crouch?.10:airborne?-.16:landing?-.10:fast?-.08:breath*.008,8);
+    damp(chest.rotation,'z',-sideInput*.04,8);
+    damp(neck.rotation,'x',airborne?.05:0,8);
+    damp(head.rotation,'x',airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008,7);
+    damp(head.rotation,'y',turning?Math.sin((group.userData.idleClock||0)*4)*.035:0,7);
     for(const side of [-1,1]){
-      const suffix=side<0?'L':'R';
-      const leg=bones['Thigh_'+suffix],knee=bones['Knee_'+suffix];
-      const ankle=bones['Ankle_'+suffix],foot=bones['Foot_'+suffix];
-      const arm=bones['UpperArm_'+suffix],fore=bones['Forearm_'+suffix],hand=bones['Hand_'+suffix];
-      const cycle=phase+(side<0?0:Math.PI);
-      const swing=Math.sin(cycle)*stride;
-      const swingFoot=Math.max(0,Math.sin(cycle));
+      const s=side<0?'L':'R', cycle=phase+(side<0?0:Math.PI);
+      const leg=bones['Thigh_'+s],knee=bones['Knee_'+s],ankle=bones['Ankle_'+s],foot=bones['Foot_'+s];
+      const arm=bones['UpperArm_'+s],fore=bones['Forearm_'+s],hand=bones['Hand_'+s];
+      const swing=Math.sin(cycle)*stride, lift=Math.max(0,Math.sin(cycle));
       const kneeFlex=prone?.12:crouch?.92:airborne?.82:landing?.58:Math.max(0,-Math.sin(cycle+.5))*(fast?1.08:.72)*Math.min(1,speedFactor);
       const thighTarget=prone?-.08:airborne?-.35:landing?-.12:recovery?-.18:swing;
-      const footTarget=footTargets?.[side<0?0:1];
-      const ik=footTarget&&!prone&&!crouch&&!airborne&&!landing
-        ?solveTwoBoneLegIK({hipY:.885,hipZ:0,targetY:footTarget.y,targetZ:footTarget.z,upperLength:.385,lowerLength:.365,kneeBend:-1})
-        :null;
+      const target=footTargets?.[side<0?0:1];
+      const ik=target&&!prone&&!crouch&&!airborne&&!landing
+        ?solveTwoBoneLegIK({hipY:.885,hipZ:0,targetY:target.y,targetZ:target.z,upperLength:.385,lowerLength:.365,kneeBend:-1}):null;
       const ikWeight=ik?THREE.MathUtils.clamp(footTargets.weight??1,0,1):0;
       damp(leg.rotation,'x',ik?THREE.MathUtils.lerp(thighTarget,ik.hipAngle,ikWeight):thighTarget,10);
       damp(knee.rotation,'x',ik?THREE.MathUtils.lerp(kneeFlex,ik.kneeAngle,ikWeight):kneeFlex,11);
-      // Terrain-sampled two-bone IK solves the thigh and knee independently.
-      // The ankle counter-rotates the solved leg so the sole follows the local
-      // ground normal; airborne and non-standing poses keep their authored gait.
-      const terrainPitch=ik?Math.atan2(footTarget.normalZ??0,footTarget.normalY??1):0;
-      const ankleTarget=ik?terrainPitch-ik.hipAngle-ik.kneeAngle:-(thighTarget+kneeFlex*.86)+swingFoot*.16;
-      damp(ankle.rotation,'x',prone?.03:ankleTarget,10);
-      damp(foot.rotation,'x',ik?0:prone?0:-ankleTarget-thighTarget-kneeFlex+swingFoot*.10,10);
-      const armTarget=prone?-1.12:airborne?-.92:landing?-.55:recovery?-.38:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78);
-      damp(arm.rotation,'x',armTarget,9);
+      const terrainPitch=ik?Math.atan2(target.normalZ??0,target.normalY??1):0;
+      const ankleTarget=ik?terrainPitch-ik.hipAngle-ik.kneeAngle:-(thighTarget+kneeFlex*.86)+lift*.16;
+      damp(ankle.rotation,'x',prone?0:ankleTarget,10);
+      damp(foot.rotation,'x',ik?0:-ankleTarget-thighTarget-kneeFlex+lift*.10,10);
+      damp(arm.rotation,'x',prone?-1.05:airborne?-.88:landing?-.50:recovery?-.32:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
-      damp(fore.rotation,'x',prone?-.12:airborne?-.6:landing?-.48:fast?-.72:moving?-.22:-.12,9);
+      damp(fore.rotation,'x',prone?-.12:airborne?-.58:landing?-.45:fast?-.68:moving?-.20:-.10,9);
       damp(hand.rotation,'x',0,8);
+      damp(bones['Clavicle_'+s].rotation,'z',side*(moving?.025:breath*.006),8);
+      damp(bones['Wrist_'+s].rotation,'x',moving?-.06:0,8);
     }
     if(prone){
-      for(const suffix of ['L','R']){
-        damp(bones['Thigh_'+suffix].rotation,'x',-.06,8);
-        damp(bones['Knee_'+suffix].rotation,'x',.10+Math.sin(idleClock*1.7)*.035,8);
-        damp(bones['UpperArm_'+suffix].rotation,'x',-1.18+Math.sin(idleClock*1.7)*.035,8);
+      for(const s of ['L','R']){
+        damp(bones['Thigh_'+s].rotation,'x',-.06,8);
+        damp(bones['Knee_'+s].rotation,'x',.10+Math.sin((group.userData.idleClock||0)*1.7)*.025,8);
+        damp(bones['UpperArm_'+s].rotation,'x',-1.10,8);
       }
     }
+  };
+  group.userData.dispose=()=>{
+    geometry.dispose();material.dispose();skeleton.dispose();
   };
   return group;
 }
