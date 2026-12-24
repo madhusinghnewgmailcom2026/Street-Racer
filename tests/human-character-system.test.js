@@ -261,3 +261,55 @@ test('swing phase bends the knee more than the weight-bearing stance phase', () 
   swing.userData.dispose();
   stance.userData.dispose();
 });
+
+
+test('humanoid pose remains finite when motion and camera inputs are invalid', () => {
+  const humanoid=createProceduralHumanoid(THREE);
+  humanoid.userData.updatePose('run',Number.NaN,Number.NaN,Number.POSITIVE_INFINITY,'standing',0,Number.NaN,null,{yaw:Number.NaN,pitch:Number.POSITIVE_INFINITY},{amount:Number.NaN,direction:Number.NaN});
+  for(const bone of Object.values(humanoid.userData.bones)){
+    for(const axis of ['x','y','z']){
+      assert.ok(Number.isFinite(bone.rotation[axis]), bone.name+' rotation '+axis+' must survive invalid motion inputs');
+      assert.ok(Number.isFinite(bone.position[axis]), bone.name+' position '+axis+' must survive invalid motion inputs');
+    }
+  }
+  humanoid.userData.dispose();
+});
+
+test('full bilateral rig preserves anatomically ordered parent chains', () => {
+  const humanoid=createProceduralHumanoid(THREE);
+  const b=humanoid.userData.bones;
+  for(const side of ['L','R']){
+    assert.equal(b['Clavicle_'+side].parent,b.Chest);
+    assert.equal(b['Shoulder_'+side].parent,b['Clavicle_'+side]);
+    assert.equal(b['UpperArm_'+side].parent,b['Shoulder_'+side]);
+    assert.equal(b['Forearm_'+side].parent,b['UpperArm_'+side]);
+    assert.equal(b['Wrist_'+side].parent,b['Forearm_'+side]);
+    assert.equal(b['Hand_'+side].parent,b['Wrist_'+side]);
+    assert.equal(b['Thigh_'+side].parent,b.Hips);
+    assert.equal(b['Knee_'+side].parent,b['Thigh_'+side]);
+    assert.equal(b['Ankle_'+side].parent,b['Knee_'+side]);
+    assert.equal(b['Foot_'+side].parent,b['Ankle_'+side]);
+    assert.equal(b['Toe_'+side].parent,b['Foot_'+side]);
+    for(let finger=0;finger<4;finger++){
+      const base=b['Finger'+finger+'_'+side],middle=b['FingerMid'+finger+'_'+side],tip=b['FingerTip'+finger+'_'+side];
+      assert.equal(base.parent,b['Hand_'+side]);
+      assert.equal(middle.parent,base);
+      assert.equal(tip.parent,middle);
+    }
+    assert.equal(b['Thumb_'+side].parent,b['Hand_'+side]);
+  }
+  humanoid.userData.dispose();
+});
+
+test('state machine rejects unsupported states and keeps transitions deterministic', () => {
+  const machine=new HumanCharacterStateMachine();
+  assert.equal(machine.transition('not-a-human-state'),false);
+  assert.equal(machine.current,'idle');
+  assert.equal(machine.transition('entering-vehicle'),true);
+  assert.equal(machine.transition('entering-vehicle'),false);
+  assert.equal(machine.transition('driving'),true);
+  assert.equal(machine.previous,'entering-vehicle');
+  assert.equal(machine.revision,2);
+  assert.equal(machine.transition('exiting-vehicle'),true);
+  assert.equal(machine.current,'exiting-vehicle');
+});
