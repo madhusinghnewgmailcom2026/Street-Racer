@@ -1026,13 +1026,14 @@ function updateStreetWalk(dt){
  walkCharacter.position.x=resolvedX;walkCharacter.position.z=resolvedZ;
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
  let movementTurnAmount=0,movementTurnDirection=0;
- if(movingNow){
-  const targetHeading=Math.atan2(velocity.x,-velocity.z);
-  const delta=Math.atan2(Math.sin(targetHeading-walkHeading),Math.cos(targetHeading-walkHeading));
-  movementTurnAmount=Math.abs(delta);movementTurnDirection=Math.sign(delta);
-  walkHeading+=delta*(1-Math.exp(-(sprinting?7.2:running?8.5:13)*dt));
-  walkCharacter.rotation.y=-walkHeading;
- }
+ // One authoritative facing vector for the pedestrian: the player's camera
+ // yaw. The body keeps facing the viewed direction even while standing still;
+ // forward movement, auto-run and the follow camera therefore cannot disagree.
+ const facingDelta=Math.atan2(Math.sin(walkViewYaw-walkHeading),Math.cos(walkViewYaw-walkHeading));
+ movementTurnAmount=Math.abs(facingDelta);
+ movementTurnDirection=Math.sign(facingDelta);
+ walkHeading+=facingDelta*(1-Math.exp(-(sprinting?7.2:running?8.5:10.5)*dt));
+ walkCharacter.rotation.y=-walkHeading;
  walkCycle+=dt*(sprinting?18.2:running?14.2:jogging?12.2:10.1)*(movingNow?THREE.MathUtils.clamp(actualSpeed/walkSpeed,0,1):0);
  const phase=walkCycle,blend=THREE.MathUtils.clamp(actualSpeed/2.4,0,1),stride=sprinting?.72:running?.58:jogging?.51:.43;
  // Drive the real humanoid skeleton with authored idle, walk and run clips.
