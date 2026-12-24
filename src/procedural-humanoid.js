@@ -171,12 +171,16 @@ export function createProceduralHumanoid(THREE) {
     const shoulderP=[side*.255,1.465,0], elbowP=[side*.355,1.165,-.005], wristP=[side*.365,.905,-.015];
     addEllipsoid(shoulderP,[.090,.095,.085],'Shoulder_'+s,palette.skin,8,12);
     addTube(shoulderP,elbowP,.078,.080,'Shoulder_'+s,'UpperArm_'+s,palette.skin,12);
+    const sleeveEnd=[shoulderP[0]+(elbowP[0]-shoulderP[0])*.48,shoulderP[1]+(elbowP[1]-shoulderP[1])*.48,shoulderP[2]+(elbowP[2]-shoulderP[2])*.48];
+    addTube(shoulderP,sleeveEnd,.084,.086,'Shoulder_'+s,'UpperArm_'+s,palette.shirt,12);
     addEllipsoid(elbowP,[.066,.066,.067],'UpperArm_'+s,palette.skin,7,10);
     addTube(elbowP,wristP,.061,.064,'UpperArm_'+s,'Forearm_'+s,palette.skin,12);
     addEllipsoid([side*.365,.865,-.025],[.060,.082,.043],'Hand_'+s,palette.skin,7,10);
     for(let f=0;f<4;f++){
       const spread=(f-1.5)*.022;
       const finger=makeBone('Finger'+f+'_'+s,hand,[spread,-.045,-.006]);
+      makeBone('FingerMid'+f+'_'+s,finger,[0,-.022,-.002]);
+      makeBone('FingerTip'+f+'_'+s,bones['FingerMid'+f+'_'+s],[0,-.018,-.002]);
       addTube([side*.365+spread,.835,-.035],[side*.365+spread,.765,-.040],.010,.010,'Hand_'+s,'Finger'+f+'_'+s,palette.skin,7);
     }
     const thumb=makeBone('Thumb_'+s,hand,[side*.045,-.012,-.005]);
@@ -258,13 +262,17 @@ export function createProceduralHumanoid(THREE) {
       const ankleTarget=ik?terrainPitch-ik.hipAngle-ik.kneeAngle:-(thighTarget+kneeFlex*.86)+lift*.16;
       damp(ankle.rotation,'x',prone?0:ankleTarget,10);
       damp(foot.rotation,'x',ik?0:-ankleTarget-thighTarget-kneeFlex+lift*.10,10);
+      damp(bones['Toe_'+s].rotation,'x',moving?lift*.22:0,9);
       damp(arm.rotation,'x',prone?-1.05:airborne?-.88:landing?-.50:recovery?-.32:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
       damp(fore.rotation,'x',prone?-.12:airborne?-.58:landing?-.45:fast?-.68:moving?-.20:-.10,9);
       damp(hand.rotation,'x',moving?-.035:0,8);
       for(let finger=0;finger<4;finger++){
         const fingerBone=bones['Finger'+finger+'_'+s];
+        const middleBone=bones['FingerMid'+finger+'_'+s],tipBone=bones['FingerTip'+finger+'_'+s];
         if(fingerBone)damp(fingerBone.rotation,'x',moving?-.10:Math.sin((group.userData.idleClock||0)*.7+finger)*.012,8);
+        if(middleBone)damp(middleBone.rotation,'x',moving?-.14:0,8);
+        if(tipBone)damp(tipBone.rotation,'x',moving?-.10:0,8);
       }
       const thumbBone=bones['Thumb_'+s];
       if(thumbBone)damp(thumbBone.rotation,'z',side*(moving?-.08:0),8);
