@@ -155,11 +155,11 @@ export function createProceduralHumanoid(THREE) {
   for(const side of [-1,1]){
     const s=side<0?'L':'R';
     const clav=makeBone('Clavicle_'+s,chest,[side*.115,.075,0]);
-    const shoulder=makeBone('Shoulder_'+s,clav,[side*.115,.015,0]);
-    const upper=makeBone('UpperArm_'+s,shoulder,[side*.035,-.105,0]);
-    const fore=makeBone('Forearm_'+s,upper,[side*.015,-.285,0]);
-    const wrist=makeBone('Wrist_'+s,fore,[0,-.245,0]);
-    const hand=makeBone('Hand_'+s,wrist,[0,-.045,-.005]);
+    const shoulder=makeBone('Shoulder_'+s,clav,[side*.115,.030,0]);
+    const upper=makeBone('UpperArm_'+s,shoulder,[side*.100,-.300,-.005]);
+    const fore=makeBone('Forearm_'+s,upper,[side*.010,-.260,-.010]);
+    const wrist=makeBone('Wrist_'+s,fore,[0,-.040,0]);
+    const hand=makeBone('Hand_'+s,wrist,[0,-.045,-.010]);
     const shoulderP=[side*.255,1.465,0], elbowP=[side*.355,1.165,-.005], wristP=[side*.365,.905,-.015];
     addTube(shoulderP,elbowP,.078,.080,'Shoulder_'+s,'UpperArm_'+s,palette.skin,12);
     addTube(elbowP,wristP,.061,.064,'UpperArm_'+s,'Forearm_'+s,palette.skin,12);
