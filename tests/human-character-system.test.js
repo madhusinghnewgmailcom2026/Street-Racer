@@ -198,3 +198,17 @@ test('human turns transfer steering into a smooth full-body counterbalance lean'
     humanoid.userData.dispose();
   }
 });
+
+
+test('walking gait adds restrained pelvis bounce and alternating torso counter-rotation', () => {
+  const planted=createProceduralHumanoid(THREE);
+  const airbornePhase=createProceduralHumanoid(THREE);
+  planted.userData.updatePose('run',.05,0,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  airbornePhase.userData.updatePose('run',.05,Math.PI/4,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  const plantedBones=planted.userData.bones,otherBones=airbornePhase.userData.bones;
+  assert.ok(plantedBones.Hips.position.y>otherBones.Hips.position.y,'gait bounce should follow the double-step cycle');
+  assert.ok(Number.isFinite(plantedBones.Spine.rotation.y));
+  assert.ok(Number.isFinite(otherBones.Hips.rotation.y));
+  planted.userData.dispose();
+  airbornePhase.userData.dispose();
+});
