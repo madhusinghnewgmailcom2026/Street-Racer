@@ -1056,16 +1056,6 @@ function updateStreetWalk(dt){
  velocity.x=THREE.MathUtils.damp(velocity.x,desiredX*airControl,airborne?2.8:response,dt);
  velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ*airControl,airborne?2.8:response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
- // A medium-range punch adds a short forward lunge; close-range punches stay planted.
- if(punchLungeRemaining>0&&punchTimer>0&&!punchHitResolved){
-  const lungeStep=Math.min(punchLungeRemaining,punchLungeRemaining*Math.min(1,dt/Math.max(.001,punchLungeTime)));
-  const lx=Math.sin(walkViewYaw)*lungeStep,lz=-Math.cos(walkViewYaw)*lungeStep;
-  const lungeX=resolveWalkCollision(walkCharacter.position.x+lx,walkCharacter.position.z);
-  if(!lungeX.blocked){walkCharacter.position.x=lungeX.x;punchLungeRemaining-=Math.abs(lungeX.x-(walkCharacter.position.x-lx));}
-  const lungeZ=resolveWalkCollision(walkCharacter.position.x,walkCharacter.position.z+lz);
-  if(!lungeZ.blocked){walkCharacter.position.z=lungeZ.z;punchLungeRemaining=Math.max(0,punchLungeRemaining-Math.abs(lungeZ.z-(walkCharacter.position.z-lz)));}
-  punchLungeTime=Math.max(0,punchLungeTime-dt);
- }
  // Fixed-size movement substeps prevent fast sprinting from tunnelling through
  // narrow building footprints while retaining axis-separated wall sliding.
  const travel=Math.hypot(velocity.x,velocity.z)*dt;
@@ -1084,6 +1074,16 @@ function updateStreetWalk(dt){
   if(!hitZ.blocked&&!steep&&!blockedStep)resolvedZ=hitZ.z;else velocity.z=0;
  }
  walkCharacter.position.x=resolvedX;walkCharacter.position.z=resolvedZ;
+ // A medium-range punch adds a short forward lunge; close-range punches stay planted.
+ if(punchLungeRemaining>0&&punchTimer>0&&!punchHitResolved){
+  const lungeStep=Math.min(punchLungeRemaining,punchLungeRemaining*Math.min(1,dt/Math.max(.001,punchLungeTime)));
+  const lx=Math.sin(walkViewYaw)*lungeStep,lz=-Math.cos(walkViewYaw)*lungeStep;
+  const lungeX=resolveWalkCollision(walkCharacter.position.x+lx,walkCharacter.position.z);
+  if(!lungeX.blocked){walkCharacter.position.x=lungeX.x;punchLungeRemaining-=Math.abs(lungeX.x-(walkCharacter.position.x-lx));}
+  const lungeZ=resolveWalkCollision(walkCharacter.position.x,walkCharacter.position.z+lz);
+  if(!lungeZ.blocked){walkCharacter.position.z=lungeZ.z;punchLungeRemaining=Math.max(0,punchLungeRemaining-Math.abs(lungeZ.z-(walkCharacter.position.z-lz)));}
+  punchLungeTime=Math.max(0,punchLungeTime-dt);
+ }
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
  let movementTurnAmount=0,movementTurnDirection=0;
  // One authoritative facing vector for the pedestrian: the player's camera
