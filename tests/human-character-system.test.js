@@ -145,3 +145,21 @@ test('two-bone leg IK solves reachable targets and clamps unreachable terrain ta
     assert.ok(Number.isFinite(value), 'IK output must remain finite');
   }
 });
+
+
+test('leg IK remains finite when terrain or rig inputs are temporarily invalid', () => {
+  const invalid = solveTwoBoneLegIK({
+    hipY: Number.NaN, hipZ: 0, targetY: .12, targetZ: Number.POSITIVE_INFINITY,
+    upperLength: Number.NaN, lowerLength: -.36, kneeBend: Number.NaN
+  });
+  assert.equal(invalid.inputValid, false);
+  assert.equal(invalid.reachable, false);
+  for (const value of [invalid.hipAngle, invalid.kneeAngle, invalid.lowerAngle, invalid.distance, invalid.solvedDistance]) {
+    assert.ok(Number.isFinite(value), 'sanitized IK output must remain finite');
+  }
+  const degenerate = solveTwoBoneLegIK({
+    hipY: .8, targetY: .8, upperLength: 0, lowerLength: 0
+  });
+  assert.ok(Number.isFinite(degenerate.hipAngle));
+  assert.ok(Number.isFinite(degenerate.kneeAngle));
+});
