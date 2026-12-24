@@ -237,3 +237,13 @@ test('swing foot clearance lifts only the forward swing phase and scales gently 
   assert.ok(fast<=.10,'swing clearance must remain subtle');
   assert.equal(getSwingFootLift(Number.NaN,1,'standing'),0,'invalid gait input must stay safe');
 });
+
+
+test('walking arms counter-swing against the same-side legs', () => {
+  const humanoid=createProceduralHumanoid(THREE);
+  humanoid.userData.updatePose('run',.05,Math.PI/2,.8,'standing',0,0,null,{yaw:0,pitch:0});
+  const bones=humanoid.userData.bones;
+  assert.ok(bones.Thigh_L.rotation.x*bones.UpperArm_L.rotation.x<0,'left arm must oppose the left leg');
+  assert.ok(bones.Thigh_R.rotation.x*bones.UpperArm_R.rotation.x<0,'right arm must oppose the right leg');
+  humanoid.userData.dispose();
+});
