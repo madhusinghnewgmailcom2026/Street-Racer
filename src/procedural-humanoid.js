@@ -272,7 +272,9 @@ export function createProceduralHumanoid(THREE) {
     damp(neck.rotation,'x',lookPitch*.28+(airborne?.05:0),7);
     damp(neck.rotation,'y',lookYaw*.28,7);
     damp(head.rotation,'x',lookPitch*.72+(airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008),7);
-    damp(head.rotation,'y',lookYaw*.72+(turning?Math.sin((group.userData.idleClock||0)*4)*.035:0),7);
+    // Correct the head's reversed neutral facing relative to the torso.
+    // Keep camera-look yaw additive so free-look still works after alignment.
+    damp(head.rotation,'y',Math.PI+lookYaw*.72+(turning?Math.sin((group.userData.idleClock||0)*4)*.035:0),7);
     for(const side of [-1,1]){
       const s=side<0?'L':'R', cycle=safePhase+(side<0?0:Math.PI);
       const leg=bones['Thigh_'+s],knee=bones['Knee_'+s],ankle=bones['Ankle_'+s],foot=bones['Foot_'+s];
