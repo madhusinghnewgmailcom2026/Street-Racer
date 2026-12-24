@@ -228,8 +228,8 @@ export function createProceduralHumanoid(THREE) {
   group.userData.skeleton=skeleton;
   group.userData.mesh=mesh;
   group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null,lookInput=null,turnInput=null)=>{
-    const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,dt)};
-    const step=Math.min(Math.max(dt,0),.05);
+    const step=Number.isFinite(dt)?Math.min(Math.max(dt,0),.05):0;
+    const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,step)};
     const safeSpeedFactor=Number.isFinite(speedFactor)?THREE.MathUtils.clamp(speedFactor,0,1):0;
     const safePhase=Number.isFinite(phase)?phase:0;
     const safeSideInput=Number.isFinite(sideInput)?THREE.MathUtils.clamp(sideInput,-1,1):0;
