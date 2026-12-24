@@ -54,6 +54,20 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
   ];
   for (const name of required) assert.ok(humanoid.userData.bones[name], 'missing bone '+name);
 
+  for (const name of ['Spine2','Clavicle_L','Clavicle_R','Wrist_L','Wrist_R','Thumb_L','Thumb_R','Toe_L','Toe_R']) {
+    assert.ok(humanoid.userData.bones[name], 'missing expanded anatomical bone '+name);
+  }
+  assert.equal(mesh.material.vertexColors, true, 'continuous body mesh should use per-vertex anatomical materials');
+  const weights = mesh.geometry.attributes.skinWeight;
+  let blendedVertices = 0;
+  for (let i = 0; i < weights.count; i++) {
+    const sum = weights.getX(i) + weights.getY(i) + weights.getZ(i) + weights.getW(i);
+    assert.ok(Math.abs(sum - 1) < 1e-5, 'skin weights must be normalized');
+    if ([weights.getX(i),weights.getY(i),weights.getZ(i),weights.getW(i)].filter(v => v > 1e-4).length > 1) blendedVertices++;
+  }
+  assert.ok(blendedVertices > 100, 'joint regions must use blended multi-bone skin weights');
+  assert.equal(mesh.geometry.index.count > 1000, true, 'character should have a continuous detailed surface');
+
   const pose = humanoid.userData.updatePose;
   assert.equal(typeof pose, 'function');
   const chest = humanoid.userData.bones.Chest;
