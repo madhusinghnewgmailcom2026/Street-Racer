@@ -224,6 +224,24 @@ export function createProceduralHumanoid(THREE) {
   mesh.add(root);group.add(mesh);
   group.updateMatrixWorld(true);
   mesh.bind(skeleton);
+  // Small independently aimable pupils: their gaze follows the same camera
+  // direction as the head/body without rotating the eyeballs out of their sockets.
+  const eyePivots=[];
+  for(const side of [-1,1]){
+    const pivot=new THREE.Group();
+    pivot.name=side<0?'EyeAim_L':'EyeAim_R';
+    pivot.position.set(side*.039,.075,-.082);
+    head.add(pivot);
+    const pupil=new THREE.Mesh(
+      new THREE.SphereGeometry(.0058,8,8),
+      new THREE.MeshStandardMaterial({color:0x171311,roughness:.38})
+    );
+    pupil.position.set(0,0,-.006);
+    pupil.castShadow=false;
+    pivot.add(pupil);
+    eyePivots.push({pivot,side});
+  }
+  group.userData.eyePivots=eyePivots;
   group.userData.bones=bones;
   group.userData.skeleton=skeleton;
   group.userData.mesh=mesh;
@@ -249,6 +267,11 @@ export function createProceduralHumanoid(THREE) {
     const recovery=state==='getting-up'||state==='landing-recovery';
     const lookYaw=Number.isFinite(lookInput?.yaw)?THREE.MathUtils.clamp(lookInput.yaw,-1.05,1.05):0;
     const lookPitch=Number.isFinite(lookInput?.pitch)?THREE.MathUtils.clamp(lookInput.pitch,-.42,.42):0;
+    // Eyes track the camera residual with restrained anatomical travel.
+    for(const eye of eyePivots){
+      eye.pivot.position.x=eye.side*.039+THREE.MathUtils.clamp(Math.sin(lookYaw)*.006,-.006,.006);
+      eye.pivot.position.y=.075+THREE.MathUtils.clamp(-lookPitch*.012,-.005,.005);
+    }
     const turnAmount=THREE.MathUtils.clamp(Number.isFinite(turnInput?.amount)?turnInput.amount:0,0,1);
     const turnDirection=THREE.MathUtils.clamp(Number.isFinite(turnInput?.direction)?turnInput.direction:0,-1,1);
     const turnLean=turnAmount*turnDirection*(fast?.105: .075)*Math.min(1,Math.max(.25,safeSpeedFactor));
@@ -272,9 +295,10 @@ export function createProceduralHumanoid(THREE) {
     damp(neck.rotation,'x',lookPitch*.28+(airborne?.05:0),7);
     damp(neck.rotation,'y',lookYaw*.28,7);
     damp(head.rotation,'x',lookPitch*.72+(airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008),7);
-    // Correct the head's reversed neutral facing relative to the torso.
-    // Keep camera-look yaw additive so free-look still works after alignment.
-    damp(head.rotation,'y',Math.PI+lookYaw*.72+(turning?Math.sin((group.userData.idleClock||0)*4)*.035:0),7);
+    // Keep the head aligned with the torso's forward axis. Camera yaw is
+    // already applied to the character root, so only the small residual look
+    // offset is applied here (never a 180-degree reversal).
+    damp(head.rotation,'y',lookYaw*.22+(turning?Math.sin((group.userData.idleClock||0)*4)*.025:0),8);
     for(const side of [-1,1]){
       const s=side<0?'L':'R', cycle=safePhase+(side<0?0:Math.PI);
       const leg=bones['Thigh_'+s],knee=bones['Knee_'+s],ankle=bones['Ankle_'+s],foot=bones['Foot_'+s];
