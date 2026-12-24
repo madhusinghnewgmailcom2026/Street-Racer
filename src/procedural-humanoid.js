@@ -68,14 +68,14 @@ export function createProceduralHumanoid(THREE) {
     [1.485,.228,.132,'shirt','Chest'],
     [1.545,.092,.080,'skin','Neck'],
     [1.605,.070,.071,'skin','Neck'],
-    [1.650,.093,.096,'skin','Head'],
-    [1.705,.126,.116,'skin','Head'],
-    [1.790,.132,.119,'skin','Head'],
-    [1.855,.112,.105,'skin','Head'],
-    [1.895,.060,.061,'hair','Head'],
+    [1.650,.075,.078,'skin','Head'],
+    [1.705,.092,.091,'skin','Head'],
+    [1.790,.098,.096,'skin','Head'],
+    [1.855,.082,.080,'skin','Head'],
+    [1.895,.045,.048,'hair','Head'],
     [1.907,.012,.014,'hair','Head']
   ];
-  const ringSegments = 24;
+  const ringSegments = 32;
   const torso = [];
   for (let r=0; r<torsoRings.length; r++) {
     const [y,rx,rz,mat,bone] = torsoRings[r];
@@ -152,15 +152,17 @@ export function createProceduralHumanoid(THREE) {
   }
 
   // Face details are attached to the head; subtle features avoid a blank mannequin.
-  addEllipsoid([-.052,1.755,-.103],[.014,.012,.009],'Head',palette.eye,5,8);
-  addEllipsoid([ .052,1.755,-.103],[.014,.012,.009],'Head',palette.eye,5,8);
+  addEllipsoid([-.039,1.755,-.083],[.016,.010,.008],'Head',new THREE.Color(0xf0e7d8),6,10);
+  addEllipsoid([ .039,1.755,-.083],[.016,.010,.008],'Head',new THREE.Color(0xf0e7d8),6,10);
+  addEllipsoid([-.039,1.755,-.091],[.006,.007,.004],'Head',palette.eye,5,8);
+  addEllipsoid([ .039,1.755,-.091],[.006,.007,.004],'Head',palette.eye,5,8);
   addEllipsoid([0,1.716,-.123],[.021,.030,.022],'Head',palette.skin,6,8);
   addEllipsoid([-.132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
   addEllipsoid([ .132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
 
   // Facial landmarks: brows, eyelids and mouth add readable human expression.
-  addTube([-.083,1.778,-.104],[-.025,1.782,-.113],.006,.006,'Head','Head',palette.hair,7);
-  addTube([ .025,1.782,-.113],[ .083,1.778,-.104],.006,.006,'Head','Head',palette.hair,7);
+  addTube([-.068,1.778,-.078],[-.020,1.782,-.089],.005,.005,'Head','Head',palette.hair,7);
+  addTube([ .020,1.782,-.089],[ .068,1.778,-.078],.005,.005,'Head','Head',palette.hair,7);
   addTube([-.043,1.690,-.112],[ .043,1.690,-.112],.004,.004,'Head','Head',new THREE.Color(0x6e3932),7);
   addEllipsoid([0,1.675,-.103],[.050,.014,.010],'Head',new THREE.Color(0x60342e),5,10);
   // A subtle jaw/chin transition and ears keep the silhouette from reading as a sphere.
