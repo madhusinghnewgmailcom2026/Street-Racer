@@ -245,7 +245,7 @@ export function createProceduralHumanoid(THREE) {
   group.userData.bones=bones;
   group.userData.skeleton=skeleton;
   group.userData.mesh=mesh;
-  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null,lookInput=null,turnInput=null)=>{
+  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null,lookInput=null,turnInput=null,punchInput=null)=>{
     const step=Number.isFinite(dt)?Math.min(Math.max(dt,0),.05):0;
     const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,step)};
     const safeSpeedFactor=Number.isFinite(speedFactor)?THREE.MathUtils.clamp(speedFactor,0,1):0;
@@ -274,6 +274,7 @@ export function createProceduralHumanoid(THREE) {
     }
     const turnAmount=THREE.MathUtils.clamp(Number.isFinite(turnInput?.amount)?turnInput.amount:0,0,1);
     const turnDirection=THREE.MathUtils.clamp(Number.isFinite(turnInput?.direction)?turnInput.direction:0,-1,1);
+    const punchWeight=THREE.MathUtils.clamp(Number.isFinite(punchInput?.weight)?punchInput.weight:0,0,1);
     const turnLean=turnAmount*turnDirection*(fast?.105: .075)*Math.min(1,Math.max(.25,safeSpeedFactor));
     // Small centre-of-mass motion follows the gait cycle; it fades out when
     // stationary and is reduced in crouch so the feet do not appear to bounce.
@@ -331,10 +332,14 @@ export function createProceduralHumanoid(THREE) {
         ?THREE.MathUtils.clamp((gaitSignal+.28)/.28,0,1):0;
       const toeTarget=prone?0:lift*.24-toeOff*(fast?.34:.27);
       damp(bones['Toe_'+s].rotation,'x',toeTarget,11);
-      damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
+      const armBase=prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78);
+      const foreBase=prone?-.12:jumpingUp?-.72:falling?-.30:landing?-.62:fast?-.68:moving?-.20:-.10;
+      const punchArmTarget=side===1?1.38:-.38;
+      const punchForeTarget=side===1?-.06:-.52;
+      damp(arm.rotation,'x',THREE.MathUtils.lerp(armBase,punchArmTarget,punchWeight),9);
       damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025)-turnDirection*turnAmount*.045,9);
-      damp(fore.rotation,'x',prone?-.12:jumpingUp?-.72:falling?-.30:landing?-.62:fast?-.68:moving?-.20:-.10,9);
-      damp(hand.rotation,'x',moving?-.035:0,8);
+      damp(fore.rotation,'x',THREE.MathUtils.lerp(foreBase,punchForeTarget,punchWeight),9);
+      damp(hand.rotation,'x',THREE.MathUtils.lerp(moving?-.035:0,-.08,punchWeight),8);
       for(let finger=0;finger<4;finger++){
         const fingerBone=bones['Finger'+finger+'_'+s];
         const middleBone=bones['FingerMid'+finger+'_'+s],tipBone=bones['FingerTip'+finger+'_'+s];
