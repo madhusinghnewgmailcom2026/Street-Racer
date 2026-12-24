@@ -466,7 +466,12 @@ const interiorState={mode:false,point:null,group:null,entrance:null,walkX:0,walk
 const interiorCameraPosition=new THREE.Vector3();
 const interiorPrompt=document.createElement('button');interiorPrompt.id='interior-enter';interiorPrompt.type='button';interiorPrompt.textContent='ENTER BUILDING';interiorPrompt.hidden=true;document.body.appendChild(interiorPrompt);
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
-const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button" aria-label="Run or sprint">RUN</button><button id="walk-jump" type="button" aria-label="Jump">↑</button><button id="walk-crouch" type="button" aria-label="Crouch" aria-pressed="false">⌄</button><button id="walk-prone" type="button" aria-label="Prone" aria-pressed="false">↓</button></div>';document.body.appendChild(walkControls);
+const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button" aria-label="Run or sprint">RUN</button><button id="walk-jump" type="button" aria-label="Jump">↑</button><button id="walk-crouch" type="button" aria-label="Crouch" aria-pressed="false">⌄</button><button id="walk-prone" type="button" aria-label="Prone" aria-pressed="false">↓</button><button id="walk-punch" type="button" aria-label="Punch with fist">✊</button></div>';document.body.appendChild(walkControls);
+const punchFocusDot=document.createElement('div');punchFocusDot.id='punch-focus-dot';punchFocusDot.setAttribute('aria-label','Punch focus');document.body.appendChild(punchFocusDot);
+let punchTimer=0,punchCooldown=0,punchHitResolved=false,punchAimTarget=null,punchAimFrame=0;
+const punchRaycaster=new THREE.Raycaster(),punchAimCenter=new THREE.Vector2(0,0);
+function triggerPunch(){if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;punchTimer=.42;punchCooldown=.58;punchHitResolved=false;walkPunchButton.classList.add('is-pressed');}
+
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
 let walkSpeedMode=0;
@@ -485,6 +490,10 @@ walkJoystick.addEventListener('pointermove',e=>{if(e.pointerId===walkStick.point
 function moveWalkStick(e){const r=walkJoystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;walkStick.x=THREE.MathUtils.clamp(dx*scale/limit,-1,1);walkStick.y=THREE.MathUtils.clamp(dy*scale/limit,-1,1);walkKnob.style.transform='translate(calc(-50% + '+(dx*scale)+'px),calc(-50% + '+(dy*scale)+'px))'}
 for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJoystick.addEventListener(event,e=>{if(e.pointerId===walkStick.pointer)resetWalkStick()});
 const walkRunButton=walkControls.querySelector('#walk-run');setWalkSpeedMode(0);walkRunButton.addEventListener('pointerdown',e=>{if(walkRunButton.dataset.pointer!==undefined)return;e.preventDefault();e.stopPropagation();walkRunButton.dataset.pointer=String(e.pointerId);if(walkPosture==='standing')setWalkSpeedMode(walkAutoRun?0:3);walkRunButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkRunButton.addEventListener(event,e=>{if(walkRunButton.dataset.pointer===String(e.pointerId))delete walkRunButton.dataset.pointer});
+const walkPunchButton=walkControls.querySelector('#walk-punch');
+walkPunchButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();triggerPunch();});
+walkPunchButton.addEventListener('pointerup',()=>walkPunchButton.classList.remove('is-pressed'));
+walkPunchButton.addEventListener('pointercancel',()=>walkPunchButton.classList.remove('is-pressed'));
 const walkJumpButton=walkControls.querySelector('#walk-jump');let jumpPointer=null,walkJumpRequested=false;walkJumpButton.addEventListener('pointerdown',e=>{if(jumpPointer!==null)return;e.preventDefault();walkJumpRequested=true;jumpPointer=e.pointerId;walkJumpButton.setPointerCapture(e.pointerId)});for(const event of ['pointerup','pointercancel','lostpointercapture'])walkJumpButton.addEventListener(event,e=>{if(jumpPointer===e.pointerId)jumpPointer=null});
  let walkPosture='standing';const crouchButton=walkControls.querySelector('#walk-crouch'),proneButton=walkControls.querySelector('#walk-prone');
  const postureClearanceRay=new THREE.Raycaster(),postureRayOrigin=new THREE.Vector3(),postureRayUp=new THREE.Vector3(0,1,0);
@@ -773,6 +782,44 @@ walkCharacter.add(proceduralHumanoid);
 walkCharacter.userData.walkProceduralHumanoid=proceduralHumanoid;
 walkCharacter.userData.walkSlopeNormal=new THREE.Vector3(0,1,0);
 walkCharacter.userData.walkGroundY=0;
+function updatePunchFocus(dt=0){
+ if(!onFoot||interiorState.mode||!started){punchFocusDot.classList.remove('visible','locked');punchAimTarget=null;return;}
+ punchFocusDot.classList.add('visible');
+ if((punchAimFrame++%2)===0){
+  camera.updateMatrixWorld();
+  punchRaycaster.setFromCamera(punchAimCenter,camera);
+  punchRaycaster.far=8.5;
+  punchAimTarget=null;
+  const hits=punchRaycaster.intersectObjects(scene.children,true);
+  for(const hit of hits){
+   let node=hit.object,ignore=false;
+   while(node&&node!==scene){
+    if(node===walkCharacter||node===player||node===ground||node===roadGroup){ignore=true;break;}
+    node=node.parent;
+   }
+   if(ignore)continue;
+   if(hit.point.distanceTo(walkCharacter.position)<=2.65){punchAimTarget=hit;break;}
+   if(hit.point.distanceTo(walkCharacter.position)>2.65)break;
+  }
+ }
+ const locked=!!punchAimTarget;
+ punchFocusDot.classList.toggle('locked',locked);
+ if(punchTimer>0&&!punchHitResolved&&punchTimer<=.245){
+  punchHitResolved=true;
+  if(locked){
+   $('toast').textContent='PUNCH HIT';
+   punchFocusDot.classList.add('hit');
+  }else{
+   $('toast').textContent='PUNCH MISS';
+  }
+  $('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
+  walkPunchButton.classList.remove('is-pressed');
+  walkPunchButton.classList.add('hit-feedback');
+  if(locked)walkPunchButton.setAttribute('aria-label','Punch hit');
+  else walkPunchButton.setAttribute('aria-label','Punch missed');
+ }
+ if(punchTimer===0){walkPunchButton.classList.remove('hit-feedback');punchFocusDot.classList.remove('hit');walkPunchButton.setAttribute('aria-label','Punch with fist');}
+}
 walkCharacter.userData.walkFallback.visible=false;
 // Release the superseded primitive fallback; the continuous weighted humanoid
 // above is the self-contained offline character used by the player.
@@ -968,6 +1015,10 @@ function sampleWalkGround(x,z,normalTarget=walkGroundNormal){
  normalTarget.set(0,1,0);return -.18;
 }
 function updateStreetWalk(dt){
+ punchCooldown=Math.max(0,punchCooldown-dt);
+ punchTimer=Math.max(0,punchTimer-dt);
+ const punchProgress=punchTimer>0?1-punchTimer/.42:1;
+ const punchWeight=punchTimer>0?Math.sin(Math.PI*THREE.MathUtils.clamp(punchProgress,0,1)):0;
  // Keep ambient traffic and signals alive while the player is walking.
  updateSignals(dt);
  for(const t of traffic){
@@ -1081,7 +1132,7 @@ function updateStreetWalk(dt){
   }else if(ud.walkFootLocks){
    ud.walkFootLocks.forEach(lock=>{lock.active=false});
   }
-  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets,{yaw:Math.atan2(Math.sin(walkCameraYaw-walkHeading),Math.cos(walkCameraYaw-walkHeading)),pitch:.32-cameraPitch},{amount:THREE.MathUtils.clamp(movementTurnAmount/1.15,0,1),direction:movementTurnDirection});
+  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets,{yaw:Math.atan2(Math.sin(walkCameraYaw-walkHeading),Math.cos(walkCameraYaw-walkHeading)),pitch:.32-cameraPitch},{amount:THREE.MathUtils.clamp(movementTurnAmount/1.15,0,1),direction:movementTurnDirection},{weight:punchWeight});
  }
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
@@ -1177,7 +1228,10 @@ function updateStreetWalk(dt){
  const safePosition=target.clone().addScaledVector(walkCameraDirection,safeDistance);
  camera.up.set(0,1,0);
  camera.position.lerp(safePosition,1-Math.exp(-walkCameraRig.followDamping*dt));
- updateNavigationMap();camera.lookAt(target);renderer.render(scene,camera);
+ // Keep the centre reticle aimed beyond the avatar, as in a third-person melee HUD.
+ const punchAimForward=new THREE.Vector3(Math.sin(walkViewYaw),0,-Math.cos(walkViewYaw));
+ const punchLookTarget=target.clone().addScaledVector(punchAimForward,3.1);
+ updateNavigationMap();camera.lookAt(punchLookTarget);updatePunchFocus(dt);renderer.render(scene,camera);
  // Walking mode returns early from the main loop, so it must schedule its own next frame.
  requestAnimationFrame(loop);
 }
@@ -1238,6 +1292,7 @@ addEventListener('keydown',e=>{
  if(!e.repeat&&e.key.toLowerCase()==='e'&&started){if(onFoot)enterNearbyVehicle();else exitCurrentVehicle()}
  if(!e.repeat&&onFoot&&e.key.toLowerCase()==='c')setWalkPosture('crouching');
  if(!e.repeat&&onFoot&&e.key.toLowerCase()==='p')setWalkPosture('prone');
+ if(!e.repeat&&onFoot&&e.key.toLowerCase()==='f')triggerPunch();
  if(!e.repeat&&e.key.toLowerCase()==='l')setHeadlights(!headlightsOn);
 });
 addEventListener('keyup',e=>{
