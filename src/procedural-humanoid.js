@@ -227,7 +227,7 @@ export function createProceduralHumanoid(THREE) {
   group.userData.bones=bones;
   group.userData.skeleton=skeleton;
   group.userData.mesh=mesh;
-  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null,lookInput=null)=>{
+  group.userData.updatePose=(state,dt,phase,speedFactor,posture,verticalVelocity,sideInput,footTargets=null,lookInput=null,turnInput=null)=>{
     const damp=(object,key,value,rate)=>{object[key]=THREE.MathUtils.damp(object[key],value,rate,dt)};
     const step=Math.min(Math.max(dt,0),.05);
     const moving=speedFactor>.045, fast=state==='sprint'||state==='run';
@@ -246,14 +246,18 @@ export function createProceduralHumanoid(THREE) {
     const recovery=state==='getting-up'||state==='landing-recovery';
     const lookYaw=THREE.MathUtils.clamp(lookInput?.yaw??0,-1.05,1.05);
     const lookPitch=THREE.MathUtils.clamp(lookInput?.pitch??0,-.42,.42);
+    const turnAmount=THREE.MathUtils.clamp(Number.isFinite(turnInput?.amount)?turnInput.amount:0,0,1);
+    const turnDirection=THREE.MathUtils.clamp(Number.isFinite(turnInput?.direction)?turnInput.direction:0,-1,1);
+    const turnLean=turnAmount*turnDirection*(fast?.105: .075)*Math.min(1,Math.max(.25,speedFactor));
     damp(hips.position,'y',prone?.36:crouch?.78:.94,10);
     damp(hips.rotation,'x',prone?-1.30:crouch?.12:landing?.10:recovery?-.16:0,8);
-    damp(hips.rotation,'z',-sideInput*.045,8);
+    damp(hips.rotation,'z',-sideInput*.045+turnLean*.18,8);
     damp(spine.rotation,'x',prone?-.10:crouch?.16:jumpingUp?-.18:falling?.06:landing?.22:recovery?-.10:state==='start'?-.10:state==='stop'?.07:forwardLean+accelerationLean+breath*.012-.02,8);
-    damp(spine.rotation,'z',-sideInput*.055,8);
+    damp(spine.rotation,'z',-sideInput*.055+turnLean,8);
     damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:forwardLean*.72+accelerationLean*.55+breath*.008,8);
+    damp(spine2.rotation,'z',turnLean*.62-sideInput*.025,8);
     damp(chest.rotation,'x',prone?-.06:crouch?.10:jumpingUp?-.20:falling?.07:landing?-.14:state==='start'?-.08:state==='stop'?.05:forwardLean*.55+accelerationLean*.35+breath*.008,8);
-    damp(chest.rotation,'z',-sideInput*.04,8);
+    damp(chest.rotation,'z',-sideInput*.04+turnLean*.38,8);
     damp(neck.rotation,'x',lookPitch*.28+(airborne?.05:0),7);
     damp(neck.rotation,'y',lookYaw*.28,7);
     damp(head.rotation,'x',lookPitch*.72+(airborne?.06:Math.sin((group.userData.idleClock||0)*.8)*.008),7);
@@ -284,7 +288,7 @@ export function createProceduralHumanoid(THREE) {
       damp(foot.rotation,'z',terrainRoll,10);
       damp(bones['Toe_'+s].rotation,'x',moving?lift*.22:0,9);
       damp(arm.rotation,'x',prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:-Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78),9);
-      damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025),9);
+      damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025)-turnDirection*turnAmount*.045,9);
       damp(fore.rotation,'x',prone?-.12:jumpingUp?-.72:falling?-.30:landing?-.62:fast?-.68:moving?-.20:-.10,9);
       damp(hand.rotation,'x',moving?-.035:0,8);
       for(let finger=0;finger<4;finger++){
