@@ -468,9 +468,9 @@ const interiorPrompt=document.createElement('button');interiorPrompt.id='interio
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button" aria-label="Run or sprint">RUN</button><button id="walk-jump" type="button" aria-label="Jump">↑</button><button id="walk-crouch" type="button" aria-label="Crouch" aria-pressed="false">⌄</button><button id="walk-prone" type="button" aria-label="Prone" aria-pressed="false">↓</button><button id="walk-punch" type="button" aria-label="Punch with fist">✊</button></div>';document.body.appendChild(walkControls);
 const punchFocusDot=document.createElement('div');punchFocusDot.id='punch-focus-dot';punchFocusDot.setAttribute('aria-label','Punch focus');document.body.appendChild(punchFocusDot);
-let punchTimer=0,punchCooldown=0,punchHitResolved=false,punchAimTarget=null,punchAimFrame=0;
+let punchTimer=0,punchCooldown=0,punchHitResolved=false,punchAimTarget=null,punchAimFrame=0,punchTargetDistance=Infinity,punchLungeRemaining=0,punchLungeTime=0;
 const punchRaycaster=new THREE.Raycaster(),punchAimCenter=new THREE.Vector2(0,0);
-function triggerPunch(){if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;punchTimer=.42;punchCooldown=.58;punchHitResolved=false;walkPunchButton.classList.add('is-pressed');}
+function triggerPunch(){if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;punchTimer=.42;punchCooldown=.58;punchHitResolved=false;punchLungeRemaining=punchTargetDistance>2&&punchTargetDistance<=5?Math.min(3,Math.max(0,punchTargetDistance-1.8)):0;punchLungeTime=.18;walkPunchButton.classList.add('is-pressed');}
 
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
@@ -783,13 +783,13 @@ walkCharacter.userData.walkProceduralHumanoid=proceduralHumanoid;
 walkCharacter.userData.walkSlopeNormal=new THREE.Vector3(0,1,0);
 walkCharacter.userData.walkGroundY=0;
 function updatePunchFocus(dt=0){
- if(!onFoot||interiorState.mode||!started){punchFocusDot.classList.remove('visible','locked');punchAimTarget=null;return;}
+ if(!onFoot||interiorState.mode||!started){punchFocusDot.classList.remove('visible','locked');punchAimTarget=null;punchTargetDistance=Infinity;return;}
  punchFocusDot.classList.add('visible');
  if((punchAimFrame++%2)===0){
   camera.updateMatrixWorld();
   punchRaycaster.setFromCamera(punchAimCenter,camera);
   punchRaycaster.far=8.5;
-  punchAimTarget=null;
+  punchAimTarget=null;punchTargetDistance=Infinity;
   const hits=punchRaycaster.intersectObjects(scene.children,true);
   for(const hit of hits){
    let node=hit.object,ignore=false;
@@ -798,25 +798,24 @@ function updatePunchFocus(dt=0){
     node=node.parent;
    }
    if(ignore)continue;
-   if(hit.point.distanceTo(walkCharacter.position)<=2.65){punchAimTarget=hit;break;}
-   if(hit.point.distanceTo(walkCharacter.position)>2.65)break;
+   const distance=hit.point.distanceTo(walkCharacter.position);
+   if(distance<=5){punchAimTarget=hit;punchTargetDistance=distance;break;}
+   if(distance>5)break;
   }
  }
- const locked=!!punchAimTarget;
- punchFocusDot.classList.toggle('locked',locked);
+ const inRange=!!punchAimTarget&&punchTargetDistance<=5;
+ punchFocusDot.classList.toggle('locked',inRange);
+ punchFocusDot.classList.toggle('out-of-range',!inRange);
  if(punchTimer>0&&!punchHitResolved&&punchTimer<=.245){
   punchHitResolved=true;
-  if(locked){
-   $('toast').textContent='PUNCH HIT';
-   punchFocusDot.classList.add('hit');
-  }else{
-   $('toast').textContent='PUNCH MISS';
-  }
+  const impactDistance=punchAimTarget? punchAimTarget.point.distanceTo(walkCharacter.position):Infinity;
+  const hit=inRange&&impactDistance<=2.15;
+  $('toast').textContent=hit?'PUNCH HIT':inRange?'PUNCH MISS':'OUT OF RANGE';
+  if(hit)punchFocusDot.classList.add('hit');
   $('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
   walkPunchButton.classList.remove('is-pressed');
   walkPunchButton.classList.add('hit-feedback');
-  if(locked)walkPunchButton.setAttribute('aria-label','Punch hit');
-  else walkPunchButton.setAttribute('aria-label','Punch missed');
+  walkPunchButton.setAttribute('aria-label',hit?'Punch hit':'Punch missed');
  }
  if(punchTimer===0){walkPunchButton.classList.remove('hit-feedback');punchFocusDot.classList.remove('hit');walkPunchButton.setAttribute('aria-label','Punch with fist');}
 }
@@ -1057,6 +1056,16 @@ function updateStreetWalk(dt){
  velocity.x=THREE.MathUtils.damp(velocity.x,desiredX*airControl,airborne?2.8:response,dt);
  velocity.z=THREE.MathUtils.damp(velocity.z,desiredZ*airControl,airborne?2.8:response,dt);
  const oldX=walkCharacter.position.x,oldZ=walkCharacter.position.z;
+ // A medium-range punch adds a short forward lunge; close-range punches stay planted.
+ if(punchLungeRemaining>0&&punchTimer>0&&!punchHitResolved){
+  const lungeStep=Math.min(punchLungeRemaining,punchLungeRemaining*Math.min(1,dt/Math.max(.001,punchLungeTime)));
+  const lx=Math.sin(walkViewYaw)*lungeStep,lz=-Math.cos(walkViewYaw)*lungeStep;
+  const lungeX=resolveWalkCollision(walkCharacter.position.x+lx,walkCharacter.position.z);
+  if(!lungeX.blocked){walkCharacter.position.x=lungeX.x;punchLungeRemaining-=Math.abs(lungeX.x-(walkCharacter.position.x-lx));}
+  const lungeZ=resolveWalkCollision(walkCharacter.position.x,walkCharacter.position.z+lz);
+  if(!lungeZ.blocked){walkCharacter.position.z=lungeZ.z;punchLungeRemaining=Math.max(0,punchLungeRemaining-Math.abs(lungeZ.z-(walkCharacter.position.z-lz)));}
+  punchLungeTime=Math.max(0,punchLungeTime-dt);
+ }
  // Fixed-size movement substeps prevent fast sprinting from tunnelling through
  // narrow building footprints while retaining axis-separated wall sliding.
  const travel=Math.hypot(velocity.x,velocity.z)*dt;
