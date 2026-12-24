@@ -39,3 +39,13 @@ export function solveTwoBoneLegIK({
     inputValid
   };
 }
+
+
+// Smooth ankle clearance during the forward swing half-cycle. Stance stays at zero
+// so the world-space foot lock and planted-foot IK remain authoritative.
+export function getSwingFootLift(gaitSignal, speedFactor=0, posture='standing') {
+  if (posture==='prone' || posture==='crouching' || !Number.isFinite(gaitSignal)) return 0;
+  const phase=clamp(gaitSignal,0,1);
+  const speed=clamp(finiteOr(speedFactor,0),0,1);
+  return phase*(.055+.045*speed);
+}
