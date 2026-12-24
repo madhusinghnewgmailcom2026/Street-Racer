@@ -271,8 +271,13 @@ export function createProceduralHumanoid(THREE) {
       const ikWeight=ik?THREE.MathUtils.clamp(footTargets.weight??1,0,1):0;
       damp(leg.rotation,'x',ik?THREE.MathUtils.lerp(thighTarget,ik.hipAngle,ikWeight):thighTarget,10);
       damp(knee.rotation,'x',ik?THREE.MathUtils.lerp(kneeFlex,ik.kneeAngle,ikWeight):kneeFlex,11);
-      const terrainPitch=ik?Math.atan2(target.normalZ??0,target.normalY??1):0;
-      const terrainRoll=ik?-Math.atan2(target.normalX??0,target.normalY??1):0;
+      // Terrain samples can briefly be incomplete at map seams or while
+      // the character is spawned. Never let a non-finite normal reach a bone.
+      const normalY=Number.isFinite(target?.normalY)&&Math.abs(target.normalY)>1e-4?target.normalY:1;
+      const normalX=Number.isFinite(target?.normalX)?target.normalX:0;
+      const normalZ=Number.isFinite(target?.normalZ)?target.normalZ:0;
+      const terrainPitch=ik?Math.atan2(normalZ,normalY):0;
+      const terrainRoll=ik?-Math.atan2(normalX,normalY):0;
       const ankleTarget=ik?terrainPitch-ik.hipAngle-ik.kneeAngle:-(thighTarget+kneeFlex*.86)+lift*.16;
       damp(ankle.rotation,'x',prone?0:ankleTarget,10);
       damp(foot.rotation,'x',ik?0:-ankleTarget-thighTarget-kneeFlex+lift*.10,10);
