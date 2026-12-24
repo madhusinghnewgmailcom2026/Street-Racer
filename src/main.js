@@ -1068,6 +1068,7 @@ function updateStreetWalk(dt){
     target.y=groundY-walkCharacter.position.y+.885-Math.sqrt(Math.max(.0001,legReach*legReach-ankleLocalZ*ankleLocalZ));
     target.z=ankleLocalZ;
     target.normalY=normal.y;
+    target.normalX=cosYaw*normal.x-sinYaw*normal.z;
     target.normalZ=sinYaw*normal.x+cosYaw*normal.z;
    }
    footTargets=walkFootTargets;
