@@ -265,7 +265,9 @@ test('swing phase bends the knee more than the weight-bearing stance phase', () 
 
 test('humanoid pose remains finite when motion and camera inputs are invalid', () => {
   const humanoid=createProceduralHumanoid(THREE);
-  humanoid.userData.updatePose('run',Number.NaN,Number.NaN,Number.POSITIVE_INFINITY,'standing',0,Number.NaN,null,{yaw:Number.NaN,pitch:Number.POSITIVE_INFINITY},{amount:Number.NaN,direction:Number.NaN});
+  const invalidTargets=[{y:.14,z:0,normalX:0,normalY:1,normalZ:0},{y:.14,z:.04,normalX:0,normalY:1,normalZ:0}];
+  invalidTargets.weight=Number.NaN;
+  humanoid.userData.updatePose('run',Number.NaN,Number.NaN,Number.POSITIVE_INFINITY,'standing',0,Number.NaN,invalidTargets,{yaw:Number.NaN,pitch:Number.POSITIVE_INFINITY},{amount:Number.NaN,direction:Number.NaN});
   for(const bone of Object.values(humanoid.userData.bones)){
     for(const axis of ['x','y','z']){
       assert.ok(Number.isFinite(bone.rotation[axis]), bone.name+' rotation '+axis+' must survive invalid motion inputs');
