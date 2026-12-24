@@ -83,6 +83,9 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
     { y: .15, z: .045, normalX: -.06, normalY: .98, normalZ: -.18 }
   ];
   for (let frame=0;frame<24;frame++) pose('walk',1/60,2.4,.7,'standing',0,0,terrainTargets);
+  for (let frame=0;frame<30;frame++) pose('crouch',1/60,2.4,.15,'crouching',0,0,terrainTargets);
+  assert.ok(humanoid.userData.bones.Hips.position.y < .90, 'crouch should lower the pelvis');
+  assert.ok(Number.isFinite(humanoid.userData.bones.Knee_L.rotation.x), 'crouch IK should keep the knee stable');
   assert.ok(Number.isFinite(humanoid.userData.bones.Knee_L.rotation.x), 'left leg IK rotation must remain finite');
   assert.ok(Number.isFinite(humanoid.userData.bones.Knee_R.rotation.x), 'right leg IK rotation must remain finite');
   assert.ok(Number.isFinite(humanoid.userData.bones.Ankle_L.rotation.x), 'left ankle must follow terrain normal');
