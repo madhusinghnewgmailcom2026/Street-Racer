@@ -156,17 +156,17 @@ export function createProceduralHumanoid(THREE) {
   addEllipsoid([ .039,1.755,-.083],[.016,.010,.008],'Head',new THREE.Color(0xf0e7d8),6,10);
   addEllipsoid([-.039,1.755,-.091],[.006,.007,.004],'Head',palette.eye,5,8);
   addEllipsoid([ .039,1.755,-.091],[.006,.007,.004],'Head',palette.eye,5,8);
-  addEllipsoid([0,1.716,-.123],[.021,.030,.022],'Head',palette.skin,6,8);
-  addEllipsoid([-.132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
-  addEllipsoid([ .132,1.735,0],[.020,.043,.032],'Head',palette.skin,6,8);
+  addEllipsoid([0,1.716,-.105],[.017,.025,.017],'Head',palette.skin,6,8);
+  addEllipsoid([-.101,1.735,0],[.014,.035,.025],'Head',palette.skin,6,8);
+  addEllipsoid([ .101,1.735,0],[.014,.035,.025],'Head',palette.skin,6,8);
 
   // Facial landmarks: brows, eyelids and mouth add readable human expression.
   addTube([-.068,1.778,-.078],[-.020,1.782,-.089],.005,.005,'Head','Head',palette.hair,7);
   addTube([ .020,1.782,-.089],[ .068,1.778,-.078],.005,.005,'Head','Head',palette.hair,7);
-  addTube([-.043,1.690,-.112],[ .043,1.690,-.112],.004,.004,'Head','Head',new THREE.Color(0x6e3932),7);
-  addEllipsoid([0,1.675,-.103],[.050,.014,.010],'Head',new THREE.Color(0x60342e),5,10);
+  addTube([-.030,1.690,-.095],[ .030,1.690,-.095],.0035,.0035,'Head','Head',new THREE.Color(0x6e3932),7);
+  addEllipsoid([0,1.675,-.085],[.035,.010,.008],'Head',new THREE.Color(0x60342e),5,10);
   // A subtle jaw/chin transition and ears keep the silhouette from reading as a sphere.
-  addEllipsoid([0,1.675,-.005],[.092,.060,.090],'Head',palette.skin,7,12);
+  addEllipsoid([0,1.675,-.004],[.070,.050,.075],'Head',palette.skin,7,12);
 
   // Arms: continuous tapered upper-arm and forearm tubes with joint blending.
   for(const side of [-1,1]){
