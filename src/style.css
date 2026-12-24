@@ -286,3 +286,19 @@ body.on-foot #camera-look-zone{left:39%;top:0;bottom:0}
 }
 .controls button{transition:transform .07s ease,filter .07s ease,box-shadow .07s ease}
 #walk-controls button[aria-pressed="true"]{filter:brightness(1.22)}
+
+/* Third-person fist focus reticle and dedicated melee punch control. */
+#punch-focus-dot{position:fixed;z-index:11;left:50%;top:50%;width:13px;height:13px;transform:translate(-50%,-50%);border:2px solid #f7fbff;border-radius:50%;box-shadow:0 0 0 1px #07131c,0 0 9px #000b;pointer-events:none;opacity:0;transition:opacity .12s,border-color .12s,box-shadow .12s}
+#punch-focus-dot:before,#punch-focus-dot:after{content:"";position:absolute;left:50%;top:50%;background:#f7fbff;transform:translate(-50%,-50%);border-radius:2px}
+#punch-focus-dot:before{width:3px;height:3px}
+#punch-focus-dot:after{width:21px;height:1px;opacity:.72}
+#punch-focus-dot.visible{opacity:1}
+#punch-focus-dot.locked{border-color:#ffcf69;box-shadow:0 0 0 1px #07131c,0 0 13px #ffb83e}
+#punch-focus-dot.locked:before,#punch-focus-dot.locked:after{background:#ffcf69}
+#punch-focus-dot.hit{border-color:#ff685d;box-shadow:0 0 0 2px #fff6,0 0 18px #ff514d}
+#walk-controls #walk-punch{right:20vw;bottom:calc(env(safe-area-inset-bottom) + 17vh);border-color:#ffc98b;background:linear-gradient(145deg,#9a5426e8,#4b2518ed);font-size:clamp(20px,3.2vh,28px)}
+#walk-controls #walk-punch.is-pressed{transform:scale(.92);filter:brightness(1.35);box-shadow:0 0 0 3px #ffbf6c66,0 0 18px #ff9a4388}
+#walk-controls #walk-punch.hit-feedback{border-color:#ffdd8a;filter:brightness(1.4)}
+@media(orientation:portrait){#walk-controls #walk-punch{right:22vw;bottom:calc(env(safe-area-inset-bottom) + 18vh)}}
+body:not(.on-foot) #punch-focus-dot{display:none}
+body.in-interior #punch-focus-dot{display:none}
