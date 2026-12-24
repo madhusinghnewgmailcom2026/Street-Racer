@@ -70,6 +70,9 @@ test('procedural humanoid exposes a skinned anatomical skeleton and pose driver'
 
   const pose = humanoid.userData.updatePose;
   assert.equal(typeof pose, 'function');
+  pose('idle',1/60,0,0,'standing',0,0,null,{yaw:.75,pitch:.20});
+  assert.ok(humanoid.userData.bones.Head.rotation.y > 0, 'head should smoothly follow camera yaw');
+  assert.ok(humanoid.userData.bones.Neck.rotation.y > 0, 'neck should share a smaller camera gaze rotation');
   const chest = humanoid.userData.bones.Chest;
   const initialBreath = chest.rotation.x;
   for (let frame = 0; frame < 90; frame++) pose('idle', 1/60, 0, 0, 'standing', 0, 0);
