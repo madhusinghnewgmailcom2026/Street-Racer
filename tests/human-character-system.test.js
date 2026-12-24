@@ -315,3 +315,16 @@ test('state machine rejects unsupported states and keeps transitions determinist
   assert.equal(machine.transition('exiting-vehicle'),true);
   assert.equal(machine.current,'exiting-vehicle');
 });
+
+
+test('humanoid cleanup is idempotent and detaches its skinned mesh', () => {
+  const humanoid=createProceduralHumanoid(THREE);
+  const mesh=humanoid.userData.mesh;
+  assert.ok(humanoid.children.includes(mesh));
+  humanoid.userData.dispose();
+  assert.equal(mesh.parent,null);
+  assert.equal(humanoid.userData.mesh,null);
+  assert.equal(humanoid.userData.skeleton,null);
+  assert.equal(humanoid.userData.bones,null);
+  assert.doesNotThrow(()=>humanoid.userData.dispose());
+});
