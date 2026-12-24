@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { HumanCharacterStateMachine, capsuleForPosture, WALK_MODE_LABELS } from '../src/human-character-system.js';
 import { createProceduralHumanoid } from '../src/procedural-humanoid.js';
-import { solveTwoBoneLegIK } from '../src/human-foot-ik.js';
+import { solveTwoBoneLegIK, getSwingFootLift } from '../src/human-foot-ik.js';
 
 test('pedestrian speed selector labels match the actual walk-to-sprint modes', () => {
   assert.deepEqual(WALK_MODE_LABELS, ['WALK', 'JOG', 'RUN', 'SPRINT']);
@@ -225,4 +225,15 @@ test('late stance produces toe-off extension while early stance keeps the toe ne
   assert.ok(Number.isFinite(pushToe)&&Number.isFinite(earlyToe));
   pushOff.userData.dispose();
   earlyStance.userData.dispose();
+});
+
+
+test('swing foot clearance lifts only the forward swing phase and scales gently with speed', () => {
+  assert.equal(getSwingFootLift(-.4,.8,'standing'),0,'stance foot must remain planted');
+  assert.equal(getSwingFootLift(.7,.8,'crouching'),0,'crouch gait must not receive standing swing lift');
+  const slow=getSwingFootLift(.7,.2,'standing');
+  const fast=getSwingFootLift(.7,1,'standing');
+  assert.ok(slow>0&&fast>slow,'swing foot should clear the ground and scale with speed');
+  assert.ok(fast<=.10,'swing clearance must remain subtle');
+  assert.equal(getSwingFootLift(Number.NaN,1,'standing'),0,'invalid gait input must stay safe');
 });
