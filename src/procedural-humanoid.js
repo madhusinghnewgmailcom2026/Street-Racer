@@ -31,7 +31,8 @@ export function createProceduralHumanoid(THREE) {
     skin: new THREE.Color(0xb87955),
     shirt: new THREE.Color(0x263b55),
     pants: new THREE.Color(0x182431),
-    shoes: new THREE.Color(0x101820),
+    shoes: new THREE.Color(0x168a43),
+    shoeSole: new THREE.Color(0x075c2b),
     hair: new THREE.Color(0x17191d),
     eye: new THREE.Color(0x211a17)
   };
@@ -205,6 +206,8 @@ export function createProceduralHumanoid(THREE) {
     addEllipsoid(kneeP,[.075,.078,.080],'Knee_'+s,palette.pants,7,12);
     addTube(kneeP,ankleP,.071,.076,'Knee_'+s,'Ankle_'+s,palette.pants,12);
     addEllipsoid([side*.12,.075,-.105],[.078,.065,.150],'Foot_'+s,palette.shoes,7,12);
+    // Green sneaker sole: dark-green rubber edge beneath the bright green upper.
+    addEllipsoid([side*.12,.027,-.105],[.079,.018,.151],'Foot_'+s,palette.shoeSole,6,12);
     addTube([side*.12,.075,-.19],[side*.12,.065,-.245],.050,.045,'Foot_'+s,'Toe_'+s,palette.shoes,8);
   }
 
