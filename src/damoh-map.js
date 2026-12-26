@@ -68,8 +68,8 @@ function addSidewalks(THREE,group,points,width){
  }
  if(vertices.length){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const mat=new THREE.MeshStandardMaterial({color:0x918e84,roughness:.98,side:THREE.DoubleSide});
-  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='sidewalk';group.add(mesh);
+  const mat=new THREE.MeshStandardMaterial({color:0x737873,roughness:.98,side:THREE.DoubleSide});
+  const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='sidewalk';mesh.renderOrder=1;group.add(mesh);
  }
 }
 function addRoadsideDetails(THREE,group,way,seed){
