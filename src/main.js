@@ -1348,7 +1348,7 @@ function updateStreetWalk(dt){
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':jogging?'JOG':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
- nearbyHouse=null;nearnearbyHouse=null;nearbyHouseWindow=null;let nearestHouseDistance=Infinity;
+ nearbyHouse=null;nearbyHouseWindow=null;let nearestHouseDistance=Infinity;
   for(const building of damohMapState.interactiveBuildings||[]){
    const distance=Math.hypot(walkCharacter.position.x-building.x,walkCharacter.position.z-building.z);
    if(distance<nearestHouseDistance){nearestHouseDistance=distance;nearbyHouse=building;}
