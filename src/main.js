@@ -1364,7 +1364,7 @@ function updateStreetWalk(dt){
    interiorPrompt.hidden=false;
    if(nearbyHouseWindow&&nearbyHouseWindow.distance<2.8)interiorPrompt.textContent=nearbyHouseWindow.pivot.userData.open?'CLOSE WINDOW':'OPEN WINDOW';
    else interiorPrompt.textContent='ENTER HOUSE • '+String(nearbyHouse.name||'HOME').toUpperCase().slice(0,18);
-  }else interiorPrompt.hidden=true;n=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
+  }else{interiorPrompt.hidden=true;}vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
  walkHint.textContent=nearbyVehicle?'NEARBY VEHICLE • TAP ENTER':'WALK • FIND A VEHICLE';
  if(destinationStatus&&activeDestination){
   const dx=activeDestination.x-walkCharacter.position.x,dz=activeDestination.z-walkCharacter.position.z,d=Math.hypot(dx,dz);
