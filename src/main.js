@@ -138,6 +138,21 @@ function updateNavigationMap(){
  }
  // Selected destination: live bearing line and destination point.
  if(activeDestination){const d=project(activeDestination.x,activeDestination.z);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(d.x,d.y);ctx.strokeStyle='#36d9ff';ctx.lineWidth=5;ctx.setLineDash([12,9]);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(d.x,d.y,9,0,Math.PI*2);ctx.fillStyle='#ffd35a';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();}
+ // Permanent showcase-home pin: a house symbol (never a text label) is drawn
+ // at the exact world position of the furnished home, independently of the
+ // currently selected destination, so it remains visible after discovery.
+ const showcaseHomePin=(damohMapState.interactiveBuildings||[]).find(building=>building.showcase);
+ if(showcaseHomePin){
+  const home=project(showcaseHomePin.x,showcaseHomePin.z);
+  if(Math.hypot(home.x-cx,home.y-cy)<radius-12){
+   ctx.save();ctx.translate(home.x,home.y);
+   ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fillStyle='rgba(255,190,64,.22)';ctx.fill();
+   ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fillStyle='#ffc44f';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+   // Simple white house pictogram.
+   ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(0,-7);ctx.lineTo(7,0);ctx.lineTo(7,7);ctx.lineTo(-7,7);ctx.closePath();ctx.fillStyle='#172630';ctx.fill();
+   ctx.fillRect(-2,-1,4,8);ctx.restore();
+  }
+ }
  // Nearby mapped points are small landmarks, not fake roads.
  for(const p of damohMapState.points||[]){const q=project(p.x,p.z);if(Math.hypot(q.x-cx,q.y-cy)<radius-5){ctx.beginPath();ctx.arc(q.x,q.y,3.4,0,Math.PI*2);ctx.fillStyle=p.kind==='fuel'?'#ffc85a':'#79d9df';ctx.fill();}}
  ctx.restore();
