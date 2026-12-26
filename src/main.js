@@ -551,7 +551,15 @@ function makeInterior(point){
  for(const x of [-4,4]){part(new THREE.BoxGeometry(1.45,1.25,.12),glassMat2,x,2.1,-5.82);part(new THREE.BoxGeometry(1.55,.12,.18),trimMat,x,2.1,-5.72)}
  // Named Damoh landmarks get their own interior layout; other buildings use category layouts.
  const kind=point.kind,name=String(point.name||'').toLowerCase();
- if(name.includes('ghanta')||name.includes('clock tower')){
+ if(kind==='house'){
+  const bedMat=mat(0x8c5145),linen=mat(0xd9cbb3),sofaMat=mat(0x42616a),cabinet=mat(0x78583d),tile=mat(0xaaa69a);
+  part(new THREE.BoxGeometry(2.3,.5,1.45),bedMat,-3.65,.25,-2.8);part(new THREE.BoxGeometry(2.25,.12,1.38),linen,-3.65,.57,-2.8);
+  part(new THREE.BoxGeometry(2.4,.55,.9),sofaMat,3.45,.35,2.8);part(new THREE.BoxGeometry(2.4,.12,.95),linen,3.45,.68,2.8);
+  part(new THREE.BoxGeometry(1.65,1.05,.65),cabinet,-4.45,.52,2.3);part(new THREE.BoxGeometry(1.15,.85,.55),tile,4.45,.42,-3.2);
+  part(new THREE.BoxGeometry(1.1,.72,.08),mat(0x18232b),0,1.65,-5.72);
+  for(const x of [-2.7,2.7]){part(new THREE.BoxGeometry(.12,1.1,.12),cabinet,x,.55,-4.4);part(new THREE.BoxGeometry(1.3,.1,.8),cabinet,x,.95,-4.4);}
+  part(new THREE.BoxGeometry(2.1,.12,1.1),cabinet,0,.82,3.9);for(const x of [-.85,.85])part(new THREE.BoxGeometry(.12,.72,.12),cabinet,x,.4,3.9);
+ }else if(name.includes('ghanta')||name.includes('clock tower')){
   part(new THREE.CylinderGeometry(1.05,1.15,2.7,12),trimMat,0,1.35,0);
   part(new THREE.CylinderGeometry(.82,.82,.12,24),mat(0xd6c5a4),0,2.75,0);
   for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.sin(a)*4.55,z=Math.cos(a)*4.55;part(new THREE.BoxGeometry(1.25,1.45,.16),glassMat2,x,2.05,z);part(new THREE.BoxGeometry(1.45,.12,.2),trimMat,x,2.82,z);}
