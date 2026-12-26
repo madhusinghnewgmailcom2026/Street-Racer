@@ -88,11 +88,11 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1
 const hemiLight=new THREE.HemisphereLight(0xd9efff,0x59614b,1.85);scene.add(hemiLight);
 const sun=new THREE.DirectionalLight(0xfff0d6,2.8);sun.position.set(-65,105,55);sun.castShadow=true;sun.shadow.mapSize.set(isMobile?1536:2048,isMobile?1536:2048);sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.camera.near=1;sun.shadow.camera.far=230;sun.shadow.bias=-.00018;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
 const mat=(c,m=0,r=.7)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-function makeSurfaceTexture(base,spread,repeat){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);for(let i=0;i<18000;i++){const v=Math.floor(Math.random()*spread),a=.08+Math.random()*.22;ctx.fillStyle=`rgba(${v>spread/2?255:0},${v>spread/2?255:0},${v>spread/2?255:0},${a})`;const x=Math.random()*512,y=Math.random()*512,r=.35+Math.random()*1.4;ctx.fillRect(x,y,r,r)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
-const asphaltTexture=makeSurfaceTexture('#34383a',90,5),groundTexture=makeSurfaceTexture('#918b7e',42,95);
+function makeSurfaceTexture(base,spread,repeat){const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,512,512);for(let i=0;i<26000;i++){const v=Math.floor(Math.random()*spread),a=.035+Math.random()*.10;const shade=v>spread/2?`rgba(190,190,184,${a})`:`rgba(20,22,22,${a+.025})`;ctx.fillStyle=shade;const x=Math.random()*512,y=Math.random()*512,r=.35+Math.random()*1.8;ctx.fillRect(x,y,r,r)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
+const asphaltTexture=makeSurfaceTexture('#55595a',28,5),groundTexture=makeSurfaceTexture('#827d70',26,95);
 const asphalt=new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.96}),concrete=mat(0xb9b7ad),white=mat(0xf4f0df),yellow=mat(0xe7bd43),grass=mat(0x58764b),glass=mat(0x243e50,.3,.22);
 const cityGround=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTexture,roughness:1});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),cityGround);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),cityGround);ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;scene.add(ground);
 const roadGroup=new THREE.Group();scene.add(roadGroup);
 function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asphalt);m.position.set(x,-.06,z);m.receiveShadow=true;roadGroup.add(m)}
 // Damoh city map: load real OpenStreetMap roads and building footprints.
@@ -1005,13 +1005,19 @@ const walkGroundOrigin=new THREE.Vector3(0,4,0),walkGroundDown=new THREE.Vector3
 const walkGroundTargets=[],walkGroundNormal=new THREE.Vector3(0,1,0);
 const walkFootNormals=[new THREE.Vector3(),new THREE.Vector3()];
 const walkFootTargets=[{y:.16,z:0,normalY:1,normalZ:0},{y:.16,z:0,normalY:1,normalZ:0}];
+let walkGroundTargetsReady=false,walkGroundMapTargetsAdded=false;
+function refreshWalkGroundTargets(){
+ walkGroundTargets.length=0;walkGroundTargets.push(ground,roadGroup);
+ scene.traverse(object=>{if(object.isMesh&&object.userData.walkableGround)walkGroundTargets.push(object);});
+ walkGroundTargetsReady=true;walkGroundMapTargetsAdded=damohMapState.loaded;
+}
 function sampleWalkGround(x,z,normalTarget=walkGroundNormal){
  walkGroundOrigin.set(x,4,z);
- if(!walkGroundTargets.length){walkGroundTargets.push(ground,roadGroup);scene.traverse(object=>{if(object.isMesh&&object.userData.walkableGround)walkGroundTargets.push(object);});}
+ if(!walkGroundTargetsReady||(damohMapState.loaded&&!walkGroundMapTargetsAdded))refreshWalkGroundTargets();
  walkGroundRaycaster.set(walkGroundOrigin,walkGroundDown);walkGroundRaycaster.far=8;
  const hits=walkGroundRaycaster.intersectObjects(walkGroundTargets,true);
- if(hits.length){if(hits[0].face)normalTarget.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld);else normalTarget.set(0,1,0);return Math.max(-.18,hits[0].point.y);}
- normalTarget.set(0,1,0);return -.18;
+ if(hits.length){if(hits[0].face)normalTarget.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld);else normalTarget.set(0,1,0);return Math.max(-.02,hits[0].point.y);}
+ normalTarget.set(0,1,0);return -.02;
 }
 function updateStreetWalk(dt){
  punchCooldown=Math.max(0,punchCooldown-dt);
