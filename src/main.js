@@ -468,9 +468,30 @@ const interiorPrompt=document.createElement('button');interiorPrompt.id='interio
 const interiorExit=document.createElement('button');interiorExit.id='interior-exit';interiorExit.type='button';interiorExit.textContent='EXIT TO STREET';interiorExit.hidden=true;document.body.appendChild(interiorExit);
 const walkControls=document.createElement('div');walkControls.id='walk-controls';walkControls.innerHTML='<div id="walk-joystick" aria-label="Move character"><div class="joystick-ring"><div class="joystick-knob"></div></div></div><div class="walk-action-row"><button id="walk-run" type="button" aria-label="Run or sprint">RUN</button><button id="walk-jump" type="button" aria-label="Jump">↑</button><button id="walk-crouch" type="button" aria-label="Crouch" aria-pressed="false">⌄</button><button id="walk-prone" type="button" aria-label="Prone" aria-pressed="false">↓</button><button id="walk-punch" type="button" aria-label="Punch with fist">✊</button></div>';document.body.appendChild(walkControls);
 const punchFocusDot=document.createElement('div');punchFocusDot.id='punch-focus-dot';punchFocusDot.setAttribute('aria-label','Punch focus');document.body.appendChild(punchFocusDot);
-let punchTimer=0,punchCooldown=0,punchHitResolved=false,punchAimTarget=null,punchAimFrame=0,punchTargetDistance=Infinity,punchLungeRemaining=0,punchLungeTime=0;
-const punchRaycaster=new THREE.Raycaster(),punchAimCenter=new THREE.Vector2(0,0);
-function triggerPunch(){if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;punchTimer=.64;punchCooldown=.82;punchHitResolved=false;punchLungeRemaining=punchTargetDistance>2&&punchTargetDistance<=5?Math.min(3,Math.max(0,punchTargetDistance-1.8)):0;punchLungeTime=.26;walkPunchButton.classList.add('is-pressed');}
+let punchTimer=0,punchCooldown=0,punchHitResolved=false,punchAimTarget=null,punchAimHumanRoot=null,punchAimFrame=0,punchTargetDistance=Infinity,punchLungeRemaining=0,punchLungeTime=0;
+const punchRaycaster=new THREE.Raycaster(),punchAimCenter=new THREE.Vector2(0,0),punchLungeDirection=new THREE.Vector3();
+function findPunchHumanRoot(object){
+ let node=object;
+ while(node&&node!==scene){
+  if(node===walkCharacter||node===player)return null;
+  const data=node.userData||{};
+  const label=(node.name||'').toLowerCase();
+  if(data.isPunchTarget===true||data.isHumanTarget===true||data.characterType==='human'||data.kind==='pedestrian'||/pedestrian|npc[-_ ]?human|human[-_ ]?target|person[-_ ]?target/.test(label))return node;
+  node=node.parent;
+ }
+ return null;
+}
+function triggerPunch(){
+ if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;
+ punchTimer=.64;punchCooldown=.82;punchHitResolved=false;
+ punchLungeRemaining=punchAimTarget&&punchTargetDistance>2&&punchTargetDistance<=5?Math.min(3,Math.max(0,punchTargetDistance-1.65)):0;
+ punchLungeTime=.26;
+ if(punchLungeRemaining>0&&punchAimTarget){
+  punchLungeDirection.set(punchAimTarget.point.x-walkCharacter.position.x,0,punchAimTarget.point.z-walkCharacter.position.z);
+  if(punchLungeDirection.lengthSq()>.0001)punchLungeDirection.normalize();else punchLungeRemaining=0;
+ }
+ walkPunchButton.classList.add('is-pressed');
+}
 
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
@@ -789,18 +810,18 @@ function updatePunchFocus(dt=0){
   camera.updateMatrixWorld();
   punchRaycaster.setFromCamera(punchAimCenter,camera);
   punchRaycaster.far=8.5;
-  punchAimTarget=null;punchTargetDistance=Infinity;
+  punchAimTarget=null;punchAimHumanRoot=null;punchTargetDistance=Infinity;
+  // Melee focus is restricted to explicitly identified human/NPC targets.
+  // Ground, roads, buildings, vehicles and scenery can never lock the reticle.
   const hits=punchRaycaster.intersectObjects(scene.children,true);
   for(const hit of hits){
-   let node=hit.object,ignore=false;
-   while(node&&node!==scene){
-    if(node===walkCharacter||node===player||node===ground||node===roadGroup){ignore=true;break;}
-    node=node.parent;
-   }
-   if(ignore)continue;
+   const humanRoot=findPunchHumanRoot(hit.object);
+   if(!humanRoot)continue;
    const distance=hit.point.distanceTo(walkCharacter.position);
-   if(distance<=5){punchAimTarget=hit;punchTargetDistance=distance;break;}
-   if(distance>5)break;
+   if(distance<=5){
+    punchAimTarget=hit;punchAimHumanRoot=humanRoot;punchTargetDistance=distance;
+    break;
+   }
   }
  }
  const inRange=!!punchAimTarget&&punchTargetDistance<=5;
@@ -809,7 +830,8 @@ function updatePunchFocus(dt=0){
  if(punchTimer>0&&!punchHitResolved&&punchTimer<=.245){
   punchHitResolved=true;
   const impactDistance=punchAimTarget? punchAimTarget.point.distanceTo(walkCharacter.position):Infinity;
-  const hit=inRange&&impactDistance<=2.15;
+  const stillHuman=!!punchAimTarget&&!!punchAimHumanRoot&&!!findPunchHumanRoot(punchAimTarget.object);
+  const hit=inRange&&stillHuman&&impactDistance<=2.35;
   $('toast').textContent=hit?'PUNCH HIT':inRange?'PUNCH MISS':'OUT OF RANGE';
   if(hit)punchFocusDot.classList.add('hit');
   $('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
@@ -1086,11 +1108,14 @@ function updateStreetWalk(dt){
  // A medium-range punch adds a short forward lunge; close-range punches stay planted.
  if(punchLungeRemaining>0&&punchTimer>0&&!punchHitResolved){
   const lungeStep=Math.min(punchLungeRemaining,punchLungeRemaining*Math.min(1,dt/Math.max(.001,punchLungeTime)));
-  const lx=Math.sin(walkViewYaw)*lungeStep,lz=-Math.cos(walkViewYaw)*lungeStep;
-  const lungeX=resolveWalkCollision(walkCharacter.position.x+lx,walkCharacter.position.z);
-  if(!lungeX.blocked){walkCharacter.position.x=lungeX.x;punchLungeRemaining-=Math.abs(lungeX.x-(walkCharacter.position.x-lx));}
-  const lungeZ=resolveWalkCollision(walkCharacter.position.x,walkCharacter.position.z+lz);
-  if(!lungeZ.blocked){walkCharacter.position.z=lungeZ.z;punchLungeRemaining=Math.max(0,punchLungeRemaining-Math.abs(lungeZ.z-(walkCharacter.position.z-lz)));}
+  const beforeX=walkCharacter.position.x,beforeZ=walkCharacter.position.z;
+  const lx=punchLungeDirection.x*lungeStep,lz=punchLungeDirection.z*lungeStep;
+  const lungeX=resolveWalkCollision(beforeX+lx,beforeZ);
+  if(!lungeX.blocked)walkCharacter.position.x=lungeX.x;
+  const lungeZ=resolveWalkCollision(walkCharacter.position.x,beforeZ+lz);
+  if(!lungeZ.blocked)walkCharacter.position.z=lungeZ.z;
+  const travelled=Math.hypot(walkCharacter.position.x-beforeX,walkCharacter.position.z-beforeZ);
+  punchLungeRemaining=Math.max(0,punchLungeRemaining-travelled);
   punchLungeTime=Math.max(0,punchLungeTime-dt);
  }
  const actualSpeed=Math.hypot(velocity.x,velocity.z),movingNow=actualSpeed>.18;
