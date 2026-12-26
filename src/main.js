@@ -577,7 +577,7 @@ function makeInterior(point){
  for(const x of [-4,4]){part(new THREE.BoxGeometry(1.45,1.25,.12),glassMat2,x,2.1,-5.82);part(new THREE.BoxGeometry(1.55,.12,.18),trimMat,x,2.1,-5.72)}
  // Named Damoh landmarks get their own interior layout; other buildings use category layouts.
  const kind=point.kind,name=String(point.name||'').toLowerCase();
- if(kind==='house'){
+ if(kind==='house'||point.interiorStyle==='showcase'){
   // Showcase home interior: connected living room, bedroom, kitchen and bathroom.
   // Keep a clear central walking route from the entrance to every room.
   const wallPaint=mat(0xe5ddce,0,.94),wood=mat(0x79553b,.02,.82),oak=mat(0xa47a50,.02,.76);
@@ -718,7 +718,7 @@ function interactWithNearestBuilding(){
   for(const leaf of nearbyHouse.gateLeaves||[])leaf.rotation.y=leaf.userData.swing||0;
   $('toast').textContent='GATE OPEN • ENTER HOUSE';
  }else{
-  interiorState.nearest={id:nearbyHouse.id,name:nearbyHouse.name,kind:'house',x:nearbyHouse.centerX,z:nearbyHouse.z};
+  interiorState.nearest={id:nearbyHouse.id,name:nearbyHouse.name,kind:'house',interiorStyle:nearbyHouse.interiorStyle||'showcase',x:nearbyHouse.centerX,z:nearbyHouse.z};
   enterInterior();return;
  }
  $('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
