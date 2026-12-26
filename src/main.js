@@ -99,7 +99,7 @@ function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.16,d),asp
 // Keep the previous procedural city only as an offline fallback.
 const buildings=[];
 
-const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],points:[],usingFallbackNetwork:false};
+const damohMapState={loaded:false,error:null,roadNetwork:[],roadConnections:[],trafficSignals:[],buildingCollision:[],interactiveBuildings:[],points:[],usingFallbackNetwork:false};
 // Live circular navigation HUD. It draws the same loaded road graph used by
 // traffic and city exploration; the world itself is never rotated.
 const navigationRoot=document.createElement('section');
@@ -193,6 +193,7 @@ const cityReadyPromise=loadDamohCity(scene,THREE).then(result=>{
  damohMapState.roadConnections=result.roadConnections||[];
  damohMapState.trafficSignals=result.trafficSignals||[];
  damohMapState.buildingCollision=result.buildingCollision||[];
+ damohMapState.interactiveBuildings=result.interactiveBuildings||[];
  damohMapState.points=result.points||[];
  buildExplorePanel(damohMapState.points);
  buildEntranceMarkers(damohMapState.points);
@@ -609,7 +610,24 @@ function exitInterior(){
  interiorPrompt.hidden=true;lookHint.textContent='DRAG SCREEN TO LOOK AROUND';
  if(destinationStatus)destinationStatus.textContent='BACK ON DAMOH STREET';
 }
-interiorPrompt.addEventListener('click',enterInterior);interiorExit.addEventListener('click',exitInterior);
+let nearbyHouse=null,nearbyHouseWindow=null;
+const houseWindowWorld=new THREE.Vector3();
+function interactWithNearestBuilding(){
+ if(!nearbyHouse)return;
+ if(nearbyHouseWindow&&nearbyHouseWindow.distance<2.8){
+  const pivot=nearbyHouseWindow.pivot,open=!pivot.userData.open;
+  pivot.userData.open=open;pivot.rotation.y=open?(pivot.userData.openRotation||-.95):0;
+  $('toast').textContent=open?'WINDOW OPEN':'WINDOW CLOSED';
+ }else if(!nearbyHouse.open){
+  nearbyHouse.open=true;nearbyHouse.door.userData.open=true;nearbyHouse.door.rotation.y=-1.18;
+  $('toast').textContent='GATE OPEN • ENTER HOUSE';
+ }else{
+  interiorState.nearest={id:nearbyHouse.id,name:nearbyHouse.name,kind:'house',x:nearbyHouse.centerX,z:nearbyHouse.z};
+  enterInterior();return;
+ }
+ $('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
+}
+interiorPrompt.addEventListener('click',interactWithNearestBuilding);interiorExit.addEventListener('click',exitInterior);
 function updateInterior(dt){
  const autoRun=walkAutoRun&&walkPosture==='standing';
  const forward=autoRun?1:THREE.MathUtils.clamp((keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0)-walkStick.y,-1,1);
@@ -1233,8 +1251,18 @@ function updateStreetWalk(dt){
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':jogging?'JOG':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
- let nearest=null,nearestDistance=Infinity;for(const point of damohMapState.points){if(!['shop','medical','transport','fuel','landmark','leisure'].includes(point.kind))continue;const ex=point.x+12,ez=point.z+12,d=Math.hypot(walkCharacter.position.x-ex,walkCharacter.position.z-ez);if(d<nearestDistance){nearestDistance=d;nearest={...point,entranceX:ex,entranceZ:ez};}}
- interiorState.nearest=nearest&&nearestDistance<10?nearest:null;interiorPrompt.hidden=!interiorState.nearest;if(interiorState.nearest)interiorPrompt.textContent='ENTER • '+interiorState.nearest.name.toUpperCase().slice(0,24);
+ nearbyHouse=null;nearbyHouseWindow=null;let nearestHouseDistance=Infinity;
+  for(const building of damohMapState.interactiveBuildings||[]){
+   const distance=Math.hypot(walkCharacter.position.x-building.x,walkCharacter.position.z-building.z);
+   if(distance<nearestHouseDistance){nearestHouseDistance=distance;nearbyHouse=building;}
+   for(const pivot of building.windows||[]){pivot.getWorldPosition(houseWindowWorld);const wd=Math.hypot(walkCharacter.position.x-houseWindowWorld.x,walkCharacter.position.z-houseWindowWorld.z);if(wd<2.8&&(!nearbyHouseWindow||wd<nearbyHouseWindow.distance))nearbyHouseWindow={pivot,distance:wd};}
+  }
+  const houseInRange=nearbyHouse&&nearestHouseDistance<7.5;
+  interiorPrompt.hidden=!houseInRange;
+  if(houseInRange){
+   if(nearbyHouseWindow&&nearbyHouseWindow.distance<2.8)interiorPrompt.textContent=nearbyHouseWindow.pivot.userData.open?'CLOSE WINDOW':'OPEN WINDOW';
+   else interiorPrompt.textContent=nearbyHouse.open?'ENTER HOUSE • '+nearbyHouse.name.toUpperCase().slice(0,18):'OPEN GATE • '+nearbyHouse.name.toUpperCase().slice(0,18);
+  }
  vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
  walkHint.textContent=nearbyVehicle?'NEARBY VEHICLE • TAP ENTER':'WALK • FIND A VEHICLE';
  if(destinationStatus&&activeDestination){
