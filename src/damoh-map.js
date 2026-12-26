@@ -127,7 +127,7 @@ function addRoad(THREE,group,way,material,markings){
  if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='road';group.add(mesh)}
  addSidewalks(THREE,group,points,width,way.id);
 }
-function addBuilding(THREE,group,way,index){
+function addBuilding(THREE,group,way,index,interactiveBuildings){
  const tags=way.tags||{},points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
  const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
  const levels=Number(tags['building:levels'])||0;
@@ -157,8 +157,16 @@ function addBuilding(THREE,group,way,index){
   for(let i=0;i<count;i++){
    const x=minX+(i+1)*w/(count+1);
    for(const z of [minZ-.035,maxZ+.035]){
-    const win=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.08),windowMat);win.position.set(x,Math.min(height-1.1,2.05),z);group.add(win);
+    const wy=Math.min(height-1.1,2.05);
+    const win=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.08),windowMat);win.position.set(x,wy,z);group.add(win);
+    const shutterPivots=[];
+    for(const side of [-1,1]){
+     const pivot=new THREE.Group();pivot.position.set(x+side*.36,wy,z+(z>cz?.045:-.045));group.add(pivot);
+     const shutter=new THREE.Mesh(new THREE.BoxGeometry(.34,.82,.055),new THREE.MeshStandardMaterial({color:hut?0x5d5140:0x8a6749,roughness:.82}));
+     shutter.position.x=-side*.17;pivot.add(shutter);pivot.userData.openRotation=side*(z>cz?-.95:.95);shutterPivots.push(pivot);
+    }
     const lintel=new THREE.Mesh(new THREE.BoxGeometry(.88,.10,.12),trimMat);lintel.position.set(x,Math.min(height-.55,2.55),z);group.add(lintel);
+    if(interactiveBuildings.length<950)interactiveBuildings[interactiveBuildings.length-1]?.windows?.push(...shutterPivots);
    }
   }
   // Windows on the two side elevations stop buildings reading as blank rectangular blocks.
@@ -170,8 +178,15 @@ function addBuilding(THREE,group,way,index){
     const lintel=new THREE.Mesh(new THREE.BoxGeometry(.12,.10,.82),trimMat);lintel.position.set(x,Math.min(height-.55,2.52),z);group.add(lintel);
    }
   }
+  const doorPivot=new THREE.Group();doorPivot.position.set(cx-.43,0,maxZ+.075);doorPivot.name='House front door • hinged';
   const door=new THREE.Mesh(new THREE.BoxGeometry(.82,1.9,.10),new THREE.MeshStandardMaterial({color:hut?0x574532:0x72513a,roughness:.85}));
-  door.position.set(cx,.95,maxZ+.06);group.add(door);
+  door.position.set(.41,.95,0);door.castShadow=true;doorPivot.add(door);group.add(doorPivot);
+  const doorFrameMat=new THREE.MeshStandardMaterial({color:hut?0x625846:0xe3d7c3,roughness:.85});
+  for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,2.08,.16),doorFrameMat);post.position.set(cx+side*.49,1.04,maxZ+.06);group.add(post);}
+  const lintelDoor=new THREE.Mesh(new THREE.BoxGeometry(1.08,.14,.16),doorFrameMat);lintelDoor.position.set(cx,2.04,maxZ+.06);group.add(lintelDoor);
+  const handle=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshStandardMaterial({color:0xc5a65d,metalness:.72,roughness:.28}));handle.position.set(.72,1.02,-.065);doorPivot.add(handle);
+  const houseAccess={id:String(way.id),name:String(tags.name||'House '+(index+1)),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:[],open:false,kind:'house'};
+  interactiveBuildings.push(houseAccess);
   if(!hut&&(buildingType==='retail'||buildingType==='commercial'||tags.shop)){
    const awningMat=new THREE.MeshStandardMaterial({color:[0xb84e3e,0xe0c17b,0x477b83,0x64814c][index%4],roughness:.8});
    const awning=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.8,Math.min(w-0.3,5.5)),.16,.85),awningMat);
@@ -404,7 +419,7 @@ export async function loadDamohCity(scene,THREE){
      }
      roadLabels++;
     }
-   }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++);}
+   }else if(way.tags?.building){addBuilding(THREE,buildings,way,buildingCount++,interactiveBuildings);}
   }
   const tags=way.tags||{};
   const municipalName=/ghanta ghar|clock tower|nehru park|bela taal|dayal park|joggers park|jata shankar|maharana pratap chowk/i.test(tags.name||'');
@@ -445,5 +460,5 @@ export async function loadDamohCity(scene,THREE){
  });
  group.add(buildings);group.add(labels);scene.add(group);
  const attribution=document.createElement('div');attribution.id='osm-attribution';attribution.textContent='© OpenStreetMap contributors';document.body.appendChild(attribution);
- return {roads:roadCount,buildings:buildingCount,places:placeCount,points,streetLabels:roadLabels,roadsideDetails:roadsideCount,roadNetwork,roadConnections,trafficSignals,buildingCollision,bbox:BBOX,center:CENTER};
+ return {roads:roadCount,buildings:buildingCount,places:placeCount,points,streetLabels:roadLabels,roadsideDetails:roadsideCount,roadNetwork,roadConnections,trafficSignals,buildingCollision,interactiveBuildings,bbox:BBOX,center:CENTER};
 }
