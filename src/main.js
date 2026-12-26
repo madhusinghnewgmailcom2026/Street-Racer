@@ -225,6 +225,7 @@ const cityReadyPromise=loadDamohCity(scene,THREE).then(result=>{
  }
  if((result.buildings||0)<35||(result.roads||0)<15){
   const fallback=buildFallbackTown(scene,THREE);
+  damohMapState.interactiveBuildings=fallback.interactiveBuildings||damohMapState.interactiveBuildings;
   damohMapState.buildingCollision=fallback.buildingCollision||[];
   damohMapState.roadNetwork=makeFallbackRoadNetwork();
   spawnDamohTraffic();
@@ -240,6 +241,7 @@ const cityReadyPromise=loadDamohCity(scene,THREE).then(result=>{
  damohMapState.error=error;
  console.warn('Damoh OSM map could not load:',error);
  const fallback=buildFallbackTown(scene,THREE);
+ damohMapState.interactiveBuildings=fallback.interactiveBuildings||damohMapState.interactiveBuildings;
  damohMapState.buildingCollision=fallback.buildingCollision||[];
  damohMapState.roadNetwork=makeFallbackRoadNetwork();
  spawnDamohTraffic();
