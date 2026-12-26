@@ -140,7 +140,8 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
  const industrialPalette=[0x92958f,0xa5a49a,0x858d8b];
  const residentialPalette=[0xd5c8b3,0xc7b8a3,0xd0cbbd,0xb9c4bd,0xd9c3a9];
  const paletteFor=buildingType.includes('commercial')||buildingType==='retail'?commercialPalette:buildingType==='industrial'||buildingType==='warehouse'?industrialPalette:buildingType==='house'||buildingType==='apartments'||buildingType==='residential'||buildingType==='detached'?residentialPalette:palette;
- const fallback=hut?[0x9b8970,0x8e806c,0xb39b79,0x77766c][index%4]:paletteFor[index%paletteFor.length];
+ const residentialBuilding=['house','detached','semidetached_house','terrace','residential','bungalow','apartments','dormitory'].includes(buildingType)||(buildingType==='yes'&&!tags.shop&&!tags.office&&!tags.amenity&&!['industrial','warehouse','retail','commercial'].includes(String(tags.landuse||'')));
+ const fallback=hut?[0x9b8970,0x8e806c,0xb39b79,0x77766c][index%4]:residentialBuilding?0xd5c8b3:paletteFor[index%paletteFor.length];
  let wallColor=fallback;
  try{if(tags['building:colour'])wallColor=new THREE.Color(tags['building:colour'])}catch{}
  const material=new THREE.MeshStandardMaterial({color:wallColor,map:makeSurfaceMap(THREE,'plaster'),roughness:.94});
@@ -189,7 +190,7 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
   const isResidential=['house','detached','semidetached_house','terrace','residential','bungalow','apartments','dormitory'].includes(buildingType)||(buildingType==='yes'&&!tags.shop&&!tags.office&&!tags.amenity&&!['industrial','warehouse','retail','commercial'].includes(String(tags.landuse||'')));
   if(isResidential){
    const showcaseHouse=interactiveBuildings.length===0;
-   const houseAccess={id:String(way.id),name:String(tags.name|| (showcaseHouse?'Showcase Home':'House '+(index+1))),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:buildingWindowPivots,open:false,kind:'house',showcase:showcaseHouse};
+   const houseAccess={id:String(way.id),name:String(tags.name|| (showcaseHouse?'Showcase Home':'House '+(index+1))),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:buildingWindowPivots,open:false,kind:'house',interiorStyle:'showcase',showcase:showcaseHouse};
    interactiveBuildings.push(houseAccess);
    {
     // Give every residential house the same recognisable Indian-home exterior:
