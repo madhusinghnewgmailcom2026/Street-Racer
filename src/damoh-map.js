@@ -166,7 +166,7 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
      shutter.position.x=-side*.17;pivot.add(shutter);pivot.userData.openRotation=side*(z>cz?-.95:.95);shutterPivots.push(pivot);
     }
     const lintel=new THREE.Mesh(new THREE.BoxGeometry(.88,.10,.12),trimMat);lintel.position.set(x,Math.min(height-.55,2.55),z);group.add(lintel);
-    if(interactiveBuildings.length<950)interactiveBuildings[interactiveBuildings.length-1]?.windows?.push(...shutterPivots);
+    buildingWindowPivots.push(...shutterPivots);
    }
   }
   // Windows on the two side elevations stop buildings reading as blank rectangular blocks.
@@ -185,7 +185,7 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
   for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,2.08,.16),doorFrameMat);post.position.set(cx+side*.49,1.04,maxZ+.06);group.add(post);}
   const lintelDoor=new THREE.Mesh(new THREE.BoxGeometry(1.08,.14,.16),doorFrameMat);lintelDoor.position.set(cx,2.04,maxZ+.06);group.add(lintelDoor);
   const handle=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshStandardMaterial({color:0xc5a65d,metalness:.72,roughness:.28}));handle.position.set(.72,1.02,-.065);doorPivot.add(handle);
-  const houseAccess={id:String(way.id),name:String(tags.name||'House '+(index+1)),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:[],open:false,kind:'house'};
+  const houseAccess={id:String(way.id),name:String(tags.name||'House '+(index+1)),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:buildingWindowPivots,open:false,kind:'house'};
   interactiveBuildings.push(houseAccess);
   if(!hut&&(buildingType==='retail'||buildingType==='commercial'||tags.shop)){
    const awningMat=new THREE.MeshStandardMaterial({color:[0xb84e3e,0xe0c17b,0x477b83,0x64814c][index%4],roughness:.8});
