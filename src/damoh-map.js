@@ -128,6 +128,7 @@ function addRoad(THREE,group,way,material,markings){
  addSidewalks(THREE,group,points,width,way.id);
 }
 function addBuilding(THREE,group,way,index,interactiveBuildings){
+ const buildingWindowPivots=[];
  const tags=way.tags||{},points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
  const shape=new THREE.Shape();shape.moveTo(points[0].x,points[0].z);for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,points[i].z);shape.closePath();
  const levels=Number(tags['building:levels'])||0;
@@ -185,8 +186,45 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
   for(const side of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.12,2.08,.16),doorFrameMat);post.position.set(cx+side*.49,1.04,maxZ+.06);group.add(post);}
   const lintelDoor=new THREE.Mesh(new THREE.BoxGeometry(1.08,.14,.16),doorFrameMat);lintelDoor.position.set(cx,2.04,maxZ+.06);group.add(lintelDoor);
   const handle=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshStandardMaterial({color:0xc5a65d,metalness:.72,roughness:.28}));handle.position.set(.72,1.02,-.065);doorPivot.add(handle);
-  const houseAccess={id:String(way.id),name:String(tags.name||'House '+(index+1)),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:buildingWindowPivots,open:false,kind:'house'};
-  interactiveBuildings.push(houseAccess);
+  const isResidential=['house','detached','semidetached_house','terrace','residential','bungalow','apartments','dormitory'].includes(buildingType)||(buildingType==='yes'&&!tags.shop&&!tags.office&&!tags.amenity&&!['industrial','warehouse','retail','commercial'].includes(String(tags.landuse||'')));
+  if(isResidential){
+   const showcaseHouse=interactiveBuildings.length===0;
+   const houseAccess={id:String(way.id),name:String(tags.name|| (showcaseHouse?'Showcase Home':'House '+(index+1))),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:buildingWindowPivots,open:false,kind:'house',showcase:showcaseHouse};
+   interactiveBuildings.push(houseAccess);
+   if(showcaseHouse){
+    // One fully dressed first home: shaded veranda, entrance steps, columns,
+    // sill details, planter boxes and a small front-yard boundary.
+    const porchMat=new THREE.MeshStandardMaterial({color:0xe2d5c0,roughness:.9});
+    const woodMat=new THREE.MeshStandardMaterial({color:0x76513a,roughness:.84});
+    const ironMat=new THREE.MeshStandardMaterial({color:0x303d3b,metalness:.55,roughness:.48});
+    const porchWidth=Math.min(4.8,Math.max(2.8,w*.72));
+    const porch=new THREE.Mesh(new THREE.BoxGeometry(porchWidth,.16,1.55),porchMat);
+    porch.position.set(cx,.13,maxZ+.82);porch.receiveShadow=true;group.add(porch);
+    const canopy=new THREE.Mesh(new THREE.BoxGeometry(porchWidth+.35,.16,1.75),new THREE.MeshStandardMaterial({color:0x8c5140,roughness:.82}));
+    canopy.position.set(cx,2.85,maxZ+.83);canopy.castShadow=true;group.add(canopy);
+    for(const px of [cx-porchWidth*.43,cx+porchWidth*.43]){
+     const column=new THREE.Mesh(new THREE.BoxGeometry(.2,2.65,.2),porchMat);column.position.set(px,1.48,maxZ+.96);column.castShadow=true;group.add(column);
+     const base=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.34),porchMat);base.position.set(px,.16,maxZ+.96);group.add(base);
+    }
+    for(let step=0;step<3;step++){const stair=new THREE.Mesh(new THREE.BoxGeometry(1.7,.13,.34),porchMat);stair.position.set(cx,.065+step*.12,maxZ+1.62+step*.34);group.add(stair);}
+    for(const px of [cx-porchWidth*.31,cx+porchWidth*.31]){
+     const planter=new THREE.Mesh(new THREE.BoxGeometry(.72,.38,.58),new THREE.MeshStandardMaterial({color:0x9b7656,roughness:.95}));planter.position.set(px,.22,maxZ+1.12);group.add(planter);
+     const foliage=new THREE.Mesh(new THREE.SphereGeometry(.38,9,7),new THREE.MeshStandardMaterial({color:0x477044,roughness:1}));foliage.position.set(px,.62,maxZ+1.12);foliage.scale.y=1.25;group.add(foliage);
+    }
+    // Front compound wall and a two-leaf metal pedestrian gate.
+    for(const [px,pz,pw,pd] of [[cx-w*.42,maxZ+2.45,.16,1.5],[cx+w*.42,maxZ+2.45,.16,1.5],[cx,maxZ+3.1,w*.84,.16]]){
+     const wall=new THREE.Mesh(new THREE.BoxGeometry(pw,.95,pd),porchMat);wall.position.set(px,.48,pz);wall.castShadow=true;group.add(wall);
+    }
+    for(const side of [-1,1]){
+     const leaf=new THREE.Group();leaf.position.set(cx+side*.78,.05,maxZ+2.4);
+     const panel=new THREE.Mesh(new THREE.BoxGeometry(.76,.95,.07),ironMat);panel.position.x=-side*.38;leaf.add(panel);
+     for(let bar=0;bar<5;bar++){const rail=new THREE.Mesh(new THREE.BoxGeometry(.035,.88,.09),porchMat);rail.position.set(-side*(.12+bar*.13),.48,0);leaf.add(rail);}
+     leaf.userData.gateLeaf=true;group.add(leaf);houseAccess.gateLeaves=houseAccess.gateLeaves||[];houseAccess.gateLeaves.push(leaf);
+    }
+    const houseSignCanvas=typeof document!=='undefined'?document.createElement('canvas'):null;
+    if(houseSignCanvas){houseSignCanvas.width=512;houseSignCanvas.height=128;const ctx=houseSignCanvas.getContext('2d');if(ctx){ctx.fillStyle='#f1e6d2';ctx.fillRect(0,0,512,128);ctx.fillStyle='#594536';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText('HOME',256,82);const texture=new THREE.CanvasTexture(houseSignCanvas);texture.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.32),new THREE.MeshBasicMaterial({map:texture,transparent:true}));sign.position.set(cx,1.1,maxZ+3.02);group.add(sign);}}
+   }
+  }
   if(!hut&&(buildingType==='retail'||buildingType==='commercial'||tags.shop)){
    const awningMat=new THREE.MeshStandardMaterial({color:[0xb84e3e,0xe0c17b,0x477b83,0x64814c][index%4],roughness:.8});
    const awning=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1.8,Math.min(w-0.3,5.5)),.16,.85),awningMat);
