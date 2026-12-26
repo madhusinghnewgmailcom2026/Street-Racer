@@ -126,5 +126,24 @@ export function buildFallbackTown(scene,THREE){
  // Collision bounds are consumed in world coordinates by the driving system.
  for(const b of buildingCollision){b.minX+=townOffset.x;b.maxX+=townOffset.x;b.minZ+=townOffset.z;b.maxZ+=townOffset.z;for(const p of b.points){p.x+=townOffset.x;p.z+=townOffset.z}}
  scene.add(root);
- return {buildings:buildingNo,roads:14,group:root,buildingCollision};
+ // Procedural fallback homes remain enterable even when OSM is offline.
+ const interactiveBuildings=[];
+ for(let bx=-2;bx<=1;bx++)for(let bz=-2;bz<=1;bz++){
+  const cx=bx*step+step/2,cz=bz*step+step/2;
+  for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+   const index=(((bx+2)*4+(bz+2))*6)+(row*3+col);
+   const market=Math.abs(bx)<=1&&Math.abs(bz)<=1&&(row===0||col===1);
+   if(market)continue;
+   const x=cx+(col-1)*13.2,z=cz+(row===0?-18:18),d=8.8;
+   const frontZ=z+(row===0?1:-1)*(d/2+1.35),wx=x+townOffset.x,wz=frontZ+townOffset.z,gateLeaves=[];
+   for(const side of [-1,1]){
+    const leaf=new THREE.Group();leaf.position.set(wx+side*.72,.05,wz);
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(.7,.92,.07),mat(0x303d3b,.5,.5));panel.position.x=-side*.35;leaf.add(panel);
+    for(let bar=0;bar<4;bar++){const rail=new THREE.Mesh(new THREE.BoxGeometry(.035,.84,.08),trim);rail.position.set(-side*(.12+bar*.15),.46,0);leaf.add(rail);}
+    leaf.userData.swing=side*1.05;root.add(leaf);gateLeaves.push(leaf);
+   }
+   interactiveBuildings.push({id:'fallback-house-'+index,name:'House '+(interactiveBuildings.length+1),x:wx,z:wz,centerX:wx,centerZ:wz,width:9.4,depth:d,open:false,kind:'house',interiorStyle:'showcase',gateLeaves,windows:[]});
+  }
+ }
+ return {buildings:buildingNo,roads:14,group:root,buildingCollision,interactiveBuildings};
 }
