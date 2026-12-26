@@ -197,6 +197,17 @@ const cityReadyPromise=loadDamohCity(scene,THREE).then(result=>{
  damohMapState.points=result.points||[];
  buildExplorePanel(damohMapState.points);
  buildEntranceMarkers(damohMapState.points);
+ // Automatically guide the player to the first fully furnished Showcase Home.
+ // This destination is selected on every fresh map load so the house is easy to find.
+ const showcaseHome=damohMapState.interactiveBuildings.find(building=>building.showcase);
+ if(showcaseHome&&destinationMarker){
+  const homeItem=document.createElement('button');homeItem.type='button';homeItem.innerHTML='<small></small>';
+  activeDestination={id:'showcase-home-'+showcaseHome.id,name:'SHOWCASE HOME',x:showcaseHome.x,z:showcaseHome.z,item:homeItem,discovered:false};
+  destinationMarker.position.set(showcaseHome.x,0,showcaseHome.z);
+  destinationMarker.visible=true;
+  if(destinationStatus)destinationStatus.textContent='🏠 SHOWCASE HOME • FOLLOW THE MARKER';
+  if(destinationArrow)destinationArrow.style.opacity='1';
+ }
  if((result.buildings||0)<35||(result.roads||0)<15){
   const fallback=buildFallbackTown(scene,THREE);
   damohMapState.buildingCollision=fallback.buildingCollision||[];
