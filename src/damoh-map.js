@@ -49,8 +49,8 @@ async function getOSM(){
 }
 
 // Sidewalks and kerbs turn mapped road centre-lines into streets with a usable edge.
-function addSidewalks(THREE,group,points,width){
- const vertices=[],indices=[];
+function addSidewalks(THREE,group,points,width,seed=0){
+ const vertices=[],indices=[],surfaceY=.035+(Math.abs(Number(seed)||0)%7)*.0004;
  for(let i=1;i<points.length;i++){
   const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz);
   if(len<1)continue;
@@ -62,7 +62,7 @@ function addSidewalks(THREE,group,points,width){
    const c={x:q.x+nx*outer*side,z:q.z+nz*outer*side};
    const d={x:q.x+nx*inner*side,z:q.z+nz*side*inner};
    const n=vertices.length/3;
-   vertices.push(a.x,.035,a.z,b.x,.035,b.z,c.x,.035,c.z,d.x,.035,d.z);
+   vertices.push(a.x,surfaceY,a.z,b.x,surfaceY,b.z,c.x,surfaceY,c.z,d.x,surfaceY,d.z);
    indices.push(n,n+1,n+2,n,n+2,n+3);
   }
  }
@@ -125,7 +125,7 @@ function addRoad(THREE,group,way,material,markings){
   // Keep mapped streets visually natural and uncluttered: no bright white lane or edge paint.
  }
  if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='road';group.add(mesh)}
- addSidewalks(THREE,group,points,width);
+ addSidewalks(THREE,group,points,width,way.id);
 }
 function addBuilding(THREE,group,way,index){
  const tags=way.tags||{},points=(way.geometry||[]).map(p=>project(p.lat,p.lon));if(points.length<4)return;
