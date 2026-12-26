@@ -191,9 +191,9 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
    const showcaseHouse=interactiveBuildings.length===0;
    const houseAccess={id:String(way.id),name:String(tags.name|| (showcaseHouse?'Showcase Home':'House '+(index+1))),x:cx,z:maxZ+1.25,centerX:cx,centerZ:cz,width:w,depth:d,height,door:doorPivot,windows:buildingWindowPivots,open:false,kind:'house',showcase:showcaseHouse};
    interactiveBuildings.push(houseAccess);
-   if(showcaseHouse){
-    // One fully dressed first home: shaded veranda, entrance steps, columns,
-    // sill details, planter boxes and a small front-yard boundary.
+   {
+    // Give every residential house the same recognisable Indian-home exterior:
+    // shaded veranda, entrance steps, cream columns, planters and compound gate.
     const porchMat=new THREE.MeshStandardMaterial({color:0xe2d5c0,roughness:.9});
     const woodMat=new THREE.MeshStandardMaterial({color:0x76513a,roughness:.84});
     const ironMat=new THREE.MeshStandardMaterial({color:0x303d3b,metalness:.55,roughness:.48});
@@ -221,8 +221,6 @@ function addBuilding(THREE,group,way,index,interactiveBuildings){
      for(let bar=0;bar<5;bar++){const rail=new THREE.Mesh(new THREE.BoxGeometry(.035,.88,.09),porchMat);rail.position.set(-side*(.12+bar*.13),.48,0);leaf.add(rail);}
      leaf.userData.gateLeaf=true;leaf.userData.swing=side*1.05;group.add(leaf);houseAccess.gateLeaves=houseAccess.gateLeaves||[];houseAccess.gateLeaves.push(leaf);
     }
-    const houseSignCanvas=typeof document!=='undefined'?document.createElement('canvas'):null;
-    if(houseSignCanvas){houseSignCanvas.width=512;houseSignCanvas.height=128;const ctx=houseSignCanvas.getContext('2d');if(ctx){ctx.fillStyle='#f1e6d2';ctx.fillRect(0,0,512,128);ctx.fillStyle='#594536';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText('HOME',256,82);const texture=new THREE.CanvasTexture(houseSignCanvas);texture.colorSpace=THREE.SRGBColorSpace;const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.32),new THREE.MeshBasicMaterial({map:texture,transparent:true}));sign.position.set(cx,1.1,maxZ+3.02);group.add(sign);}}
    }
   }
   if(!hut&&(buildingType==='retail'||buildingType==='commercial'||tags.shop)){
