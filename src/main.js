@@ -552,13 +552,74 @@ function makeInterior(point){
  // Named Damoh landmarks get their own interior layout; other buildings use category layouts.
  const kind=point.kind,name=String(point.name||'').toLowerCase();
  if(kind==='house'){
-  const bedMat=mat(0x8c5145),linen=mat(0xd9cbb3),sofaMat=mat(0x42616a),cabinet=mat(0x78583d),tile=mat(0xaaa69a);
-  part(new THREE.BoxGeometry(2.3,.5,1.45),bedMat,-3.65,.25,-2.8);part(new THREE.BoxGeometry(2.25,.12,1.38),linen,-3.65,.57,-2.8);
-  part(new THREE.BoxGeometry(2.4,.55,.9),sofaMat,3.45,.35,2.8);part(new THREE.BoxGeometry(2.4,.12,.95),linen,3.45,.68,2.8);
-  part(new THREE.BoxGeometry(1.65,1.05,.65),cabinet,-4.45,.52,2.3);part(new THREE.BoxGeometry(1.15,.85,.55),tile,4.45,.42,-3.2);
-  part(new THREE.BoxGeometry(1.1,.72,.08),mat(0x18232b),0,1.65,-5.72);
-  for(const x of [-2.7,2.7]){part(new THREE.BoxGeometry(.12,1.1,.12),cabinet,x,.55,-4.4);part(new THREE.BoxGeometry(1.3,.1,.8),cabinet,x,.95,-4.4);}
-  part(new THREE.BoxGeometry(2.1,.12,1.1),cabinet,0,.82,3.9);for(const x of [-.85,.85])part(new THREE.BoxGeometry(.12,.72,.12),cabinet,x,.4,3.9);
+  // Showcase home interior: connected living room, bedroom, kitchen and bathroom.
+  // Keep a clear central walking route from the entrance to every room.
+  const wallPaint=mat(0xe5ddce,0,.94),wood=mat(0x79553b,.02,.82),oak=mat(0xa47a50,.02,.76);
+  const fabric=mat(0x49636b,0,.96),cushion=mat(0xb9a58c,0,.98),white=mat(0xece8dd,0,.9);
+  const tileFloor=mat(0xbab7ad,0,.92),steel=mat(0x69777a,.55,.42),black=mat(0x20282a,.12,.5);
+  const greenPlant=mat(0x426c43,0,.98),brass=mat(0xb08a4d,.72,.3),red=mat(0x8c5145,0,.94);
+  // Interior floor zones and skirting.
+  part(new THREE.BoxGeometry(11.7,.035,11.7),tileFloor,0,-.005,0);
+  for(const [x,z,w,d] of [[0,-5.82,11.8,.12],[-5.82,0,.12,11.8],[5.82,0,.12,11.8],[0,5.82,11.8,.12]]){
+   part(new THREE.BoxGeometry(w,.16,d),wood,x,.08,z);
+  }
+  // Room dividers with generous door openings.
+  part(new THREE.BoxGeometry(.14,2.9,4.25),wallPaint,-.45,1.45,-3.65);
+  part(new THREE.BoxGeometry(.14,2.9,3.6),wallPaint,-.45,1.45,3.95);
+  part(new THREE.BoxGeometry(4.15,2.9,.14),wallPaint,3.65,1.45,.35);
+  part(new THREE.BoxGeometry(1.35,2.9,.14),wallPaint,4.95,1.45,-3.2);
+  part(new THREE.BoxGeometry(1.4,2.9,.14),wallPaint,4.9,1.45,3.2);
+  // Living room: rug, sectional sofa, cushions, coffee table and media console.
+  part(new THREE.BoxGeometry(4.8,.035,3.4),mat(0x9c8a73),-3.05,.035,1.7);
+  part(new THREE.BoxGeometry(3.35,.48,.92),fabric,-3.45,.48,2.55);
+  part(new THREE.BoxGeometry(.88,1.05,.92),fabric,-5.0,.68,2.15);
+  part(new THREE.BoxGeometry(.88,1.05,.92),fabric,-1.9,.68,2.15);
+  for(const x of [-4.45,-3.35,-2.25])part(new THREE.BoxGeometry(.72,.18,.62),cushion,x,.82,2.42);
+  part(new THREE.BoxGeometry(1.8,.16,.9),oak,-3.35,.52,.55);
+  for(const x of [-4.05,-2.65])for(const z of [.25,.85])part(new THREE.BoxGeometry(.08,.48,.08),wood,x,.25,z);
+  part(new THREE.BoxGeometry(2.3,.52,.42),wood,-3.2,.38,-4.65);
+  part(new THREE.BoxGeometry(1.55,.95,.08),black,-3.2,1.35,-4.85);
+  // Bedroom: bed frame, mattress, pillows, bedside tables and wardrobe.
+  part(new THREE.BoxGeometry(2.55,.42,3.1),wood,3.05,.34,-3.45);
+  part(new THREE.BoxGeometry(2.42,.22,2.92),white,3.05,.66,-3.45);
+  part(new THREE.BoxGeometry(2.46,.9,.16),red,3.05,.86,-4.98);
+  for(const x of [2.42,3.62])part(new THREE.BoxGeometry(.82,.16,.42),white,x,.83,-4.55);
+  for(const x of [1.65,4.45]){part(new THREE.BoxGeometry(.72,.58,.65),oak,x,.3,-4.35);part(new THREE.CylinderGeometry(.045,.045,.32,8),brass,x,.76,-4.35);}
+  part(new THREE.BoxGeometry(1.15,2.1,.72),wood,5.0,1.05,-1.25);
+  for(const y of [.45,1.05,1.65])part(new THREE.BoxGeometry(1.18,.045,.75),brass,5.0,y,-1.25);
+  // Kitchen: base cabinets, countertop, sink, faucet, fridge and cooking range.
+  for(const z of [-1.7,-.55,.6]){part(new THREE.BoxGeometry(2.65,.88,.78),wood,3.25,.48,z);part(new THREE.BoxGeometry(2.72,.12,.84),white,3.25,.98,z);part(new THREE.BoxGeometry(.035,.55,.035),brass,2.7,.48,z);}
+  part(new THREE.BoxGeometry(.92,1.95,.82),white,5.0,1.0,2.1);
+  part(new THREE.BoxGeometry(.98,.08,.88),steel,5.0,2.0,2.1);
+  part(new THREE.BoxGeometry(.78,.08,.62),steel,3.1,1.08,-1.7);
+  part(new THREE.TorusGeometry(.18,.025,8,18),steel,3.1,1.15,-1.7);
+  part(new THREE.BoxGeometry(.42,.07,.42),black,4.15,1.08,-.55);
+  for(const x of [4.02,4.28])part(new THREE.CylinderGeometry(.07,.07,.035,12),steel,x,1.14,-.55);
+  // Dining table and four chairs.
+  part(new THREE.BoxGeometry(1.8,.14,1.25),oak,1.05,.92,2.95);
+  for(const x of [.35,1.75])for(const z of [2.48,3.42]){part(new THREE.BoxGeometry(.12,.82,.12),wood,x,.42,z);part(new THREE.BoxGeometry(.62,.12,.62),wood,x,.85,z);}
+  // Bathroom fittings: tiled floor, shower tray, glass screen, basin and toilet.
+  part(new THREE.BoxGeometry(1.65,.05,2.1),white,4.8,.08,4.55);
+  part(new THREE.BoxGeometry(.9,1.95,.06),glassMat2,4.0,1.0,4.55);
+  part(new THREE.BoxGeometry(.72,.28,.62),white,5.0,.32,3.25);
+  part(new THREE.BoxGeometry(.78,.12,.7),white,5.0,.54,3.25);
+  part(new THREE.CylinderGeometry(.3,.34,.36,16),white,5.0,.82,4.8);
+  part(new THREE.BoxGeometry(.62,.08,.48),white,5.0,1.0,4.8);
+  part(new THREE.BoxGeometry(.68,.9,.55),oak,3.55,.45,4.75);
+  part(new THREE.BoxGeometry(.72,.12,.6),white,3.55,.94,4.75);
+  // Ceiling fan, wall clock, framed picture, indoor plants and warm ceiling lamps.
+  const fanHub=part(new THREE.CylinderGeometry(.12,.12,.12,12),steel,0,3.45,0);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,blade=part(new THREE.BoxGeometry(1.25,.045,.2),white,Math.cos(a)*.68,3.42,Math.sin(a)*.68);blade.rotation.y=a;}
+  part(new THREE.CircleGeometry(.34,24),white,-5.55,2.25,-2.1);
+  part(new THREE.TorusGeometry(.36,.045,8,24),brass,-5.55,2.25,-2.1);
+  for(const [x,z] of [[-5,-4.5],[-5,4.5],[5,-5.2],[1.8,4.9]]){
+   part(new THREE.CylinderGeometry(.22,.28,.42,10),red,x,.21,z);
+   const leaves=part(new THREE.SphereGeometry(.38,9,7),greenPlant,x,.67,z);leaves.scale.set(.8,1.4,.8);
+  }
+  part(new THREE.BoxGeometry(1.3,.06,.08),brass,-3.2,2.45,-5.72);
+  // Visible switchboard and door trims give the rooms a lived-in finish.
+  part(new THREE.BoxGeometry(.24,.32,.045),white,-.6,1.45,5.72);
+  part(new THREE.BoxGeometry(1.35,.12,.16),wood,0,3.55,5.72);
  }else if(name.includes('ghanta')||name.includes('clock tower')){
   part(new THREE.CylinderGeometry(1.05,1.15,2.7,12),trimMat,0,1.35,0);
   part(new THREE.CylinderGeometry(.82,.82,.12,24),mat(0xd6c5a4),0,2.75,0);
