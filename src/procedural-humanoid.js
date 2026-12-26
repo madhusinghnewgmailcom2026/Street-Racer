@@ -275,6 +275,8 @@ export function createProceduralHumanoid(THREE) {
     const turnAmount=THREE.MathUtils.clamp(Number.isFinite(turnInput?.amount)?turnInput.amount:0,0,1);
     const turnDirection=THREE.MathUtils.clamp(Number.isFinite(turnInput?.direction)?turnInput.direction:0,-1,1);
     const punchWeight=THREE.MathUtils.clamp(Number.isFinite(punchInput?.weight)?punchInput.weight:0,0,1);
+    const punchWindup=THREE.MathUtils.clamp(Number.isFinite(punchInput?.windup)?punchInput.windup:0,0,1);
+    const punchExtension=THREE.MathUtils.clamp(Number.isFinite(punchInput?.extension)?punchInput.extension:0,0,1);
     const turnLean=turnAmount*turnDirection*(fast?.105: .075)*Math.min(1,Math.max(.25,safeSpeedFactor));
     // Small centre-of-mass motion follows the gait cycle; it fades out when
     // stationary and is reduced in crouch so the feet do not appear to bounce.
@@ -288,7 +290,9 @@ export function createProceduralHumanoid(THREE) {
     damp(hips.rotation,'y',gaitTwist,9);
     damp(spine.rotation,'x',prone?-.10:crouch?.16:jumpingUp?-.18:falling?.06:landing?.22:recovery?-.10:state==='start'?-.10:state==='stop'?.07:forwardLean+accelerationLean+breath*.012-.02,8);
     damp(spine.rotation,'z',-safeSideInput*.055+turnLean-gaitSway*.48,8);
-    damp(spine.rotation,'y',-gaitTwist*.55,9);
+    damp(spine.rotation,'y',-gaitTwist*.55-punchWindup*.10+punchExtension*.16,8);
+    damp(spine2.rotation,'y',punchWindup*.07-punchExtension*.12,8);
+    damp(chest.rotation,'y',-punchWindup*.12+punchExtension*.22,7);
     damp(spine2.rotation,'x',prone?-.08:crouch?.12:airborne?-.10:forwardLean*.72+accelerationLean*.55+breath*.008,8);
     damp(spine2.rotation,'z',turnLean*.62-safeSideInput*.025,8);
     damp(chest.rotation,'x',prone?-.06:crouch?.10:jumpingUp?-.20:falling?.07:landing?-.14:state==='start'?-.08:state==='stop'?.05:forwardLean*.55+accelerationLean*.35+breath*.008,8);
@@ -334,18 +338,25 @@ export function createProceduralHumanoid(THREE) {
       damp(bones['Toe_'+s].rotation,'x',toeTarget,11);
       const armBase=prone?-1.05:jumpingUp?-.72:falling?-.38:landing?-.62:recovery?-.32:state==='start'?-.24:state==='stop'?.10:Math.sin(cycle+Math.PI)*stride*(fast?1.08:.78);
       const foreBase=prone?-.12:jumpingUp?-.72:falling?-.30:landing?-.62:fast?-.68:moving?-.20:-.10;
-      const punchArmTarget=side===1?1.38:-.38;
-      const punchForeTarget=side===1?-.06:-.52;
-      damp(arm.rotation,'x',THREE.MathUtils.lerp(armBase,punchArmTarget,punchWeight),9);
-      damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025)-turnDirection*turnAmount*.045,9);
-      damp(fore.rotation,'x',THREE.MathUtils.lerp(foreBase,punchForeTarget,punchWeight),9);
-      damp(hand.rotation,'x',THREE.MathUtils.lerp(moving?-.035:0,-.08,punchWeight),8);
+      const dominantPunch=side===1&&!prone;
+      const punchArmTarget=dominantPunch?1.58:armBase;
+      const punchForeTarget=dominantPunch?-.10:foreBase;
+      const punchWindupArm=dominantPunch?-.62:armBase;
+      const punchWindupFore=dominantPunch?1.02:foreBase;
+      const armPunchPose=THREE.MathUtils.lerp(punchWindupArm,punchArmTarget,punchExtension);
+      const forePunchPose=THREE.MathUtils.lerp(punchWindupFore,punchForeTarget,punchExtension);
+      const armPose=dominantPunch?THREE.MathUtils.lerp(armBase,armPunchPose,Math.max(punchWindup,punchExtension)):armBase;
+      const forePose=dominantPunch?THREE.MathUtils.lerp(foreBase,forePunchPose,Math.max(punchWindup,punchExtension)):foreBase;
+      damp(arm.rotation,'x',armPose,dominantPunch?18:9);
+      damp(arm.rotation,'z',side*(prone?-.08:fast?-.10:turning?-.13:.025)+(dominantPunch?-.16*punchWindup+.055*punchExtension:0)-turnDirection*turnAmount*.045,dominantPunch?16:9);
+      damp(fore.rotation,'x',forePose,dominantPunch?20:9);
+      damp(hand.rotation,'x',THREE.MathUtils.lerp(moving?-.035:0,-.20,punchWeight),dominantPunch?18:8);
       for(let finger=0;finger<4;finger++){
         const fingerBone=bones['Finger'+finger+'_'+s];
         const middleBone=bones['FingerMid'+finger+'_'+s],tipBone=bones['FingerTip'+finger+'_'+s];
-        if(fingerBone)damp(fingerBone.rotation,'x',moving?-.10:Math.sin((group.userData.idleClock||0)*.7+finger)*.012,8);
-        if(middleBone)damp(middleBone.rotation,'x',moving?-.14:0,8);
-        if(tipBone)damp(tipBone.rotation,'x',moving?-.10:0,8);
+        if(fingerBone)damp(fingerBone.rotation,'x',(moving?-.10:Math.sin((group.userData.idleClock||0)*.7+finger)*.012)+(side===1?-.62*punchWeight:0),side===1?18:8);
+        if(middleBone)damp(middleBone.rotation,'x',(moving?-.14:0)+(side===1?-.48*punchWeight:0),side===1?18:8);
+        if(tipBone)damp(tipBone.rotation,'x',(moving?-.10:0)+(side===1?-.34*punchWeight:0),side===1?18:8);
       }
       const thumbBone=bones['Thumb_'+s];
       if(thumbBone)damp(thumbBone.rotation,'z',side*(moving?-.08:0),8);
