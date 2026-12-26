@@ -972,9 +972,9 @@ function nearestVehicleTo(x,z,maxDistance=7){
 }
 function setVehicleProfile(kind){
  activeVehicleKind=kind;
- const profile=kind==='bus'?{mass:9000,yawInertia:18000,wheelbase:5.8,frontAxle:2.4,rearAxle:3.4,track:2.25,cgHeight:1.05,frontCorneringPerWheel:72000,rearCorneringPerWheel:76000,tyreMu:.68,drag:.9,rollingResistance:900,springRate:90000,maxSpeed:24,accel:3.25,brake:6.2,reverse:3.5}:kind==='auto'?{mass:720,yawInertia:820,wheelbase:2.05,frontAxle:.95,rearAxle:1.1,track:1.28,cgHeight:.78,frontCorneringPerWheel:15000,rearCorneringPerWheel:16000,tyreMu:.78,drag:.34,rollingResistance:85,springRate:15000,maxSpeed:18,accel:4.7,brake:7.2,reverse:4.5}:kind==='bike'?{mass:185,yawInertia:190,wheelbase:1.34,frontAxle:.67,rearAxle:.67,track:.72,cgHeight:.72,frontCorneringPerWheel:9500,rearCorneringPerWheel:10500,tyreMu:.9,drag:.28,rollingResistance:38,springRate:9500,maxSpeed:34,accel:5.8,brake:8,reverse:3.5}:{mass:1450,yawInertia:2500,wheelbase:2.65,frontAxle:1.12,rearAxle:1.53,track:1.82,cgHeight:.52,frontCorneringPerWheel:35000,rearCorneringPerWheel:37000,tyreMu:.88,drag:.4,rollingResistance:165,springRate:23500,maxSpeed:43,accel:6.4,brake:8.5,reverse:7};
+ const profile=kind==='bus'?{mass:9000,yawInertia:18000,wheelbase:5.8,frontAxle:2.4,rearAxle:3.4,track:2.25,cgHeight:1.05,frontCorneringPerWheel:72000,rearCorneringPerWheel:76000,tyreMu:.68,drag:.9,rollingResistance:900,springRate:90000,maxSpeed:24,accel:3.25,brake:6.2,reverse:3.5}:kind==='auto'?{mass:720,yawInertia:820,wheelbase:2.05,frontAxle:.95,rearAxle:1.1,track:1.28,cgHeight:.78,frontCorneringPerWheel:15000,rearCorneringPerWheel:16000,tyreMu:.78,drag:.34,rollingResistance:85,springRate:15000,maxSpeed:18,accel:4.7,brake:7.2,reverse:4.5}:kind==='bike'?{mass:185,yawInertia:190,wheelbase:1.34,frontAxle:.67,rearAxle:.67,track:.72,cgHeight:.72,frontCorneringPerWheel:9500,rearCorneringPerWheel:10500,tyreMu:.9,drag:.28,rollingResistance:38,springRate:9500,maxSpeed:34,accel:5.8,brake:8,reverse:3.5}:{mass:1450,yawInertia:2500,wheelbase:2.65,frontAxle:1.12,rearAxle:1.53,track:1.82,cgHeight:.52,frontCorneringPerWheel:35000,rearCorneringPerWheel:37000,tyreMu:.88,drag:.4,rollingResistance:165,springRate:23500,maxSpeed:43,accel:34,brake:48,reverse:7};
  Object.assign(vehiclePhysics,profile);vehicleMaxSpeed=profile.maxSpeed;vehicleAcceleration=profile.accel;vehicleBrake=profile.brake;vehicleReverse=profile.reverse;
- if(kind==='creta'){Object.assign(vehiclePhysics,{mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000});vehicleMaxSpeed=48;vehicleAcceleration=8.8;vehicleBrake=9.2;vehicleReverse=8;}
+ if(kind==='creta'){Object.assign(vehiclePhysics,{mass:1650,yawInertia:2850,wheelbase:2.8,frontAxle:1.18,rearAxle:1.62,track:2.08,cgHeight:.55,frontCorneringPerWheel:38000,rearCorneringPerWheel:41000,tyreMu:.92,drag:.42,rollingResistance:180,springRate:26000});vehicleMaxSpeed=48;vehicleAcceleration=34;vehicleBrake=48;vehicleReverse=8;}
 }
 function exitCurrentVehicle(){
  if(vehicleTransition||onFoot||!player)return;
@@ -1463,9 +1463,9 @@ function loop(){try{if(!started||gameHidden||contextLost)return;const dt=Math.mi
   // Sport-mode launch calibration: strong low-speed torque, then a smooth
   // taper as aerodynamic load and gearing take over at higher road speeds.
   const forwardSpeed=Math.max(0,speed);
-  const torqueCurve=8.8*(1-.72*Math.pow(THREE.MathUtils.clamp(forwardSpeed/52,0,1),.82));
+  const torqueCurve=vehicleAcceleration*(1-.18*Math.pow(THREE.MathUtils.clamp(forwardSpeed/27.78,0,1),.82));
   const launchTorque=forwardSpeed<8?1.04:1;
-  const driveAccel=speed<0?vehicleReverse:Math.max(1.45,torqueCurve*launchTorque)*(vehicleAcceleration/8.8);
+  const driveAccel=speed<0?vehicleReverse:Math.max(vehicleAcceleration*.72,torqueCurve*launchTorque);
   speed+=driveAccel*dt;
  }else if(braking){
   speed=Math.max(0,speed-vehicleBrake*dt);
