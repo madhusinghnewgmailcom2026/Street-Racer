@@ -689,6 +689,7 @@ function interactWithNearestBuilding(){
   $('toast').textContent=open?'WINDOW OPEN':'WINDOW CLOSED';
  }else if(!nearbyHouse.open){
   nearbyHouse.open=true;nearbyHouse.door.userData.open=true;nearbyHouse.door.rotation.y=-1.18;
+  for(const leaf of nearbyHouse.gateLeaves||[])leaf.rotation.y=leaf.userData.swing||0;
   $('toast').textContent='GATE OPEN • ENTER HOUSE';
  }else{
   interiorState.nearest={id:nearbyHouse.id,name:nearbyHouse.name,kind:'house',x:nearbyHouse.centerX,z:nearbyHouse.z};
