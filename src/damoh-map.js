@@ -14,7 +14,7 @@ function makeSurfaceMap(THREE,kind){
  const ctx=canvas.getContext('2d'),img=ctx.createImageData(size,size);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const i=(y*size+x)*4,n=((x*17+y*31+(x*y)%97)%29)-14;
-  const base=kind==='road'?54:194,stain=kind==='plaster'?(Math.sin(x*.035+y*.021)+Math.sin(y*.047-x*.013))*5:0;
+  const base=kind==='road'?82:164,stain=kind==='plaster'?(Math.sin(x*.035+y*.021)+Math.sin(y*.047-x*.013))*5:0;
   const v=Math.max(0,Math.min(255,base+n+stain));
   img.data[i]=v;img.data[i+1]=Math.max(0,Math.min(255,v+(kind==='road'?2:-5)));
   img.data[i+2]=Math.max(0,Math.min(255,v+(kind==='road'?4:-13)));img.data[i+3]=255;
@@ -68,7 +68,7 @@ function addSidewalks(THREE,group,points,width){
  }
  if(vertices.length){
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const mat=new THREE.MeshStandardMaterial({color:0xaaa79d,roughness:.98,side:THREE.DoubleSide});
+  const mat=new THREE.MeshStandardMaterial({color:0x918e84,roughness:.98,side:THREE.DoubleSide});
   const mesh=new THREE.Mesh(geo,mat);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='sidewalk';group.add(mesh);
  }
 }
@@ -120,24 +120,9 @@ function addRoad(THREE,group,way,material,markings){
   const nx=-dz/len*width/2,nz=dx/len*width/2,base=roadVertices.length/3;
   roadVertices.push(p.x+nx,.015,p.z+nz,p.x-nx,.015,p.z-nz,q.x-nx,.015,q.z-nz,q.x+nx,.015,q.z+nz);
    const repeat=len/8;roadUvs.push(0,0,1,0,1,repeat,0,repeat);
-  roadIndices.push(base,base+1,base+2,base,base+2,base+3);
-  // Markings are limited to wider streets so narrow residential lanes stay uncluttered.
-  if(width>=7){
-   const angle=Math.atan2(dx,dz),dashLength=3.2,spacing=10;
-   const centerMat=kind==='primary'||kind==='secondary'||kind==='trunk'?markings.yellow:markings.white;
-   for(let d=5;d<len-1;d+=spacing){
-    const x=p.x+dx*d/len,z=p.z+dz*d/len;
-    const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,dashLength),centerMat);
-    dash.position.set(x,.045,z);dash.rotation.y=angle;group.add(dash);
-   }
-   if(width>=9){
-    for(const side of [-1,1]){
-     const edge=new THREE.Mesh(new THREE.BoxGeometry(.10,.02,len),markings.edge);
-     edge.position.set((p.x+q.x)/2+(-dz/len)*side*(width/2-.35),.04,(p.z+q.z)/2+(dx/len)*side*(width/2-.35));
-     edge.rotation.y=angle;group.add(edge);
-    }
-   }
-  }
+  // Upward-facing winding is essential for visible asphalt and downward ground raycasts.
+  roadIndices.push(base,base+2,base+1,base,base+3,base+2);
+  // Keep mapped streets visually natural and uncluttered: no bright white lane or edge paint.
  }
  if(roadIndices.length){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));geometry.setIndex(roadIndices);geometry.setAttribute('uv',new THREE.Float32BufferAttribute(roadUvs,2));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.userData.walkableGround=true;mesh.userData.surfaceType='road';group.add(mesh)}
  addSidewalks(THREE,group,points,width);
