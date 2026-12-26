@@ -713,12 +713,11 @@ function interactWithNearestBuilding(){
   const pivot=nearbyHouseWindow.pivot,open=!pivot.userData.open;
   pivot.userData.open=open;pivot.rotation.y=open?(pivot.userData.openRotation||-.95):0;
   $('toast').textContent=open?'WINDOW OPEN':'WINDOW CLOSED';
- }else if(!nearbyHouse.open){
-  nearbyHouse.open=true;nearbyHouse.door.userData.open=true;nearbyHouse.door.rotation.y=-1.18;
-  for(const leaf of nearbyHouse.gateLeaves||[])leaf.rotation.y=leaf.userData.swing||0;
-  $('toast').textContent='GATE OPEN • ENTER HOUSE';
  }else{
-  interiorState.nearest={id:nearbyHouse.id,name:nearbyHouse.name,kind:'house',interiorStyle:nearbyHouse.interiorStyle||'showcase',x:nearbyHouse.centerX,z:nearbyHouse.z};
+  nearbyHouse.open=true;
+  if(nearbyHouse.door){nearbyHouse.door.userData.open=true;nearbyHouse.door.rotation.y=-1.18;}
+  for(const leaf of nearbyHouse.gateLeaves||[])leaf.rotation.y=leaf.userData.swing||0;
+  interiorState.nearest={id:nearbyHouse.id,name:nearbyHouse.name,kind:'house',interiorStyle:nearbyHouse.interiorStyle||'showcase',x:nearbyHouse.centerX??nearbyHouse.x,z:nearbyHouse.centerZ??nearbyHouse.z};
   enterInterior();return;
  }
  $('toast').classList.remove('pop');void $('toast').offsetWidth;$('toast').classList.add('pop');
@@ -1347,19 +1346,23 @@ function updateStreetWalk(dt){
  walkCharacter.userData.walkLandingTimer=Math.max(0,walkCharacter.userData.walkLandingTimer-dt);
  if(hudSpeed)hudSpeed.textContent=String(Math.round(actualSpeed*3.6));if(hudGear)hudGear.textContent=sprinting?'SPRINT':running?'RUN':jogging?'JOG':'WALK';
  nearbyVehicle=nearestVehicleTo(walkCharacter.position.x,walkCharacter.position.z,7);
- nearbyHouse=null;nearbyHouseWindow=null;let nearestHouseDistance=Infinity;
+ nearbyHouse=null;nearnearbyHouse=null;nearbyHouseWindow=null;let nearestHouseDistance=Infinity;
   for(const building of damohMapState.interactiveBuildings||[]){
    const distance=Math.hypot(walkCharacter.position.x-building.x,walkCharacter.position.z-building.z);
    if(distance<nearestHouseDistance){nearestHouseDistance=distance;nearbyHouse=building;}
    for(const pivot of building.windows||[]){pivot.getWorldPosition(houseWindowWorld);const wd=Math.hypot(walkCharacter.position.x-houseWindowWorld.x,walkCharacter.position.z-houseWindowWorld.z);if(wd<2.8&&(!nearbyHouseWindow||wd<nearbyHouseWindow.distance))nearbyHouseWindow={pivot,distance:wd};}
   }
-  const houseInRange=nearbyHouse&&nearestHouseDistance<7.5;
-  interiorPrompt.hidden=!houseInRange;
+  const houseInRange=nearbyHouse&&nearestHouseDistance<8.5;
   if(houseInRange){
+   if(!nearbyHouse.open&&nearestHouseDistance<4.8){
+    nearbyHouse.open=true;
+    if(nearbyHouse.door){nearbyHouse.door.userData.open=true;nearbyHouse.door.rotation.y=-1.18;}
+    for(const leaf of nearbyHouse.gateLeaves||[])leaf.rotation.y=leaf.userData.swing||0;
+   }
+   interiorPrompt.hidden=false;
    if(nearbyHouseWindow&&nearbyHouseWindow.distance<2.8)interiorPrompt.textContent=nearbyHouseWindow.pivot.userData.open?'CLOSE WINDOW':'OPEN WINDOW';
-   else interiorPrompt.textContent=nearbyHouse.open?'ENTER HOUSE • '+nearbyHouse.name.toUpperCase().slice(0,18):'OPEN GATE • '+nearbyHouse.name.toUpperCase().slice(0,18);
-  }
- vehicleAction.hidden=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
+   else interiorPrompt.textContent='ENTER HOUSE • '+String(nearbyHouse.name||'HOME').toUpperCase().slice(0,18);
+  }else interiorPrompt.hidden=true;n=!nearbyVehicle;vehicleAction.textContent=nearbyVehicle?'ENTER • '+nearbyVehicle.name.toUpperCase():'ENTER VEHICLE';
  walkHint.textContent=nearbyVehicle?'NEARBY VEHICLE • TAP ENTER':'WALK • FIND A VEHICLE';
  if(destinationStatus&&activeDestination){
   const dx=activeDestination.x-walkCharacter.position.x,dz=activeDestination.z-walkCharacter.position.z,d=Math.hypot(dx,dz);
