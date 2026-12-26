@@ -470,7 +470,7 @@ const walkControls=document.createElement('div');walkControls.id='walk-controls'
 const punchFocusDot=document.createElement('div');punchFocusDot.id='punch-focus-dot';punchFocusDot.setAttribute('aria-label','Punch focus');document.body.appendChild(punchFocusDot);
 let punchTimer=0,punchCooldown=0,punchHitResolved=false,punchAimTarget=null,punchAimFrame=0,punchTargetDistance=Infinity,punchLungeRemaining=0,punchLungeTime=0;
 const punchRaycaster=new THREE.Raycaster(),punchAimCenter=new THREE.Vector2(0,0);
-function triggerPunch(){if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;punchTimer=.42;punchCooldown=.58;punchHitResolved=false;punchLungeRemaining=punchTargetDistance>2&&punchTargetDistance<=5?Math.min(3,Math.max(0,punchTargetDistance-1.8)):0;punchLungeTime=.18;walkPunchButton.classList.add('is-pressed');}
+function triggerPunch(){if(!onFoot||interiorState.mode||walkPosture!=='standing'||punchCooldown>0)return;punchTimer=.64;punchCooldown=.82;punchHitResolved=false;punchLungeRemaining=punchTargetDistance>2&&punchTargetDistance<=5?Math.min(3,Math.max(0,punchTargetDistance-1.8)):0;punchLungeTime=.26;walkPunchButton.classList.add('is-pressed');}
 
 const walkJoystick=walkControls.querySelector('#walk-joystick'),walkKnob=walkJoystick.querySelector('.joystick-knob');
 const walkStick={x:0,y:0,pointer:null};
@@ -1022,8 +1022,11 @@ function sampleWalkGround(x,z,normalTarget=walkGroundNormal){
 function updateStreetWalk(dt){
  punchCooldown=Math.max(0,punchCooldown-dt);
  punchTimer=Math.max(0,punchTimer-dt);
- const punchProgress=punchTimer>0?1-punchTimer/.42:1;
- const punchWeight=punchTimer>0?Math.sin(Math.PI*THREE.MathUtils.clamp(punchProgress,0,1)):0;
+ const punchProgress=punchTimer>0?1-punchTimer/.64:1;
+ const punchPhase=THREE.MathUtils.clamp(punchProgress,0,1);
+ const punchWeight=punchTimer>0?Math.sin(Math.PI*punchPhase):0;
+ const punchWindup=punchTimer>0?1-THREE.MathUtils.smoothstep(punchPhase,0,.30):0;
+ const punchExtension=punchTimer>0?THREE.MathUtils.smoothstep(punchPhase,.18,.48)*(1-THREE.MathUtils.smoothstep(punchPhase,.72,.98)):0;
  // Keep ambient traffic and signals alive while the player is walking.
  updateSignals(dt);
  for(const t of traffic){
@@ -1147,7 +1150,7 @@ function updateStreetWalk(dt){
   }else if(ud.walkFootLocks){
    ud.walkFootLocks.forEach(lock=>{lock.active=false});
   }
-  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets,{yaw:Math.atan2(Math.sin(walkCameraYaw-walkHeading),Math.cos(walkCameraYaw-walkHeading)),pitch:.32-cameraPitch},{amount:THREE.MathUtils.clamp(movementTurnAmount/1.15,0,1),direction:movementTurnDirection},{weight:punchWeight});
+  ud.walkProceduralHumanoid.userData.updatePose(animationState,dt,phase,actualSpeed/Math.max(.1,walkSpeed),posture,ud.walkVerticalVelocity,normalizedSide,footTargets,{yaw:Math.atan2(Math.sin(walkCameraYaw-walkHeading),Math.cos(walkCameraYaw-walkHeading)),pitch:.32-cameraPitch},{amount:THREE.MathUtils.clamp(movementTurnAmount/1.15,0,1),direction:movementTurnDirection},{weight:punchWeight,windup:punchWindup,extension:punchExtension});
  }
  if(mixer){
   const walkAction=actions.walk||actions.run||actions.sprint;
